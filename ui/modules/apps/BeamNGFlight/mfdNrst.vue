@@ -30,7 +30,8 @@ const emit = defineEmits(["select", "dto"])
 <style scoped>
 .empty { color: var(--bnf-dim); text-align: center; margin-top: 2em; }
 .airport { display: flex; gap: 6px; padding: 2px 4px; cursor: pointer; font-size: 12px; border-radius: 3px; }
-.airport.sel { background: var(--bnf-sel); box-shadow: inset 2px 0 0 var(--bnf-bug); }
+.airport:hover { background: var(--bnf-sel); }
+.airport.sel { background: var(--bnf-bug-bg); box-shadow: inset 0 0 0 1px var(--bnf-bug-line), inset 3px 0 0 var(--bnf-bug); }
 .airport.active { color: var(--bnf-dto); }
 .ident { width: 58px; overflow: hidden; }
 .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }

@@ -24,7 +24,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, arr, airport } from "./common.js"
+import { SETTINGS, arr, airport, wheelStepper } from "./common.js"
 import MfdNrst from "./mfdNrst.vue"
 import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
@@ -113,28 +113,25 @@ const softkeys = computed(() => {
   return keys
 })
 
-// the wheel as the knob (swallowed, so the game camera doesn't zoom): one step per notch's worth (100 px of delta)
+// the wheel as the knob (swallowed, so the game camera doesn't zoom): one step per notch
 const bar = ref(null), body = ref(null)
-let wheelSum = 0
+const notches = wheelStepper()
 function wheel(e) {
-  const delta = e.deltaMode === 1 ? (e.deltaY || e.deltaX) * 40 : (e.deltaY || e.deltaX)
   const onBar = bar.value && bar.value.contains(e.target)
   if (!onBar && page.value !== "NRST") {   // scroll the page
-    if (body.value) body.value.scrollTop += delta
+    if (body.value) body.value.scrollTop += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY
     return
   }
-  wheelSum += delta
-  while (Math.abs(wheelSum) >= 100) {
-    const dir = wheelSum > 0 ? 1 : -1   // down / towards you: next
-    wheelSum -= dir * 100
-    if (onBar) {
-      setPage(PAGES[(PAGES.indexOf(page.value) + dir + PAGES.length) % PAGES.length])
-    } else {
-      const l = list.value
-      if (!l.length) return
-      const at = l.findIndex(a => a.ident === selected.value)
-      sel.value = l[Math.max(0, Math.min(l.length - 1, at + dir))].ident
-    }
+  const n = notches(e)
+  if (!n) return
+  if (onBar) {
+    const i = PAGES.indexOf(page.value) + Math.sign(n)   // (one page per event, however fast the spin)
+    setPage(PAGES[(i + PAGES.length) % PAGES.length])
+  } else {
+    const l = list.value
+    if (!l.length) return
+    const at = l.findIndex(a => a.ident === selected.value)
+    sel.value = l[Math.max(0, Math.min(l.length - 1, at + n))].ident
   }
 }
 </script>

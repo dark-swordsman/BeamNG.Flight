@@ -23,7 +23,7 @@
 
 <script setup>
 import { reactive, computed } from "vue"
-import { SETTINGS, FT, FPM, num, ap } from "./common.js"
+import { SETTINGS, FT, FPM, num, ap, wheelStepper } from "./common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})
@@ -52,17 +52,14 @@ function on(mode) {
 // Scroll wheel on a bug's pill steps it, up = more, along the row's ladder (smallest step first): wheelFastRun notches
 // in a row, each within wheelSlowMs of the last, climb one rung; a notch after a gap of wheelSlowMs or more steps one
 // rung down first, and after wheelResetMs it starts at the bottom again. Shift: the top rung. Swallowed (.prevent
-// .stop), so the game camera doesn't zoom too. Deltas add up, so a touchpad's small ones step once per notch's worth
-// (100 px).
-const wheels = {}   // per bug: { sum, rung, run, last }
+// .stop), so the game camera doesn't zoom too.
+const wheels = {}   // per bug: { notches, rung, run, last }
 function wheel(e, r) {
   const ladder = r.ladder
-  const w = wheels[r.bug] || (wheels[r.bug] = { sum: 0, rung: 0, run: 0, last: 0 })
-  const delta = e.deltaY || e.deltaX   // (Shift+wheel scrolls sideways in Chromium)
-  w.sum += e.deltaMode === 1 ? delta * 40 : delta
-  while (Math.abs(w.sum) >= 100) {
-    const dir = w.sum < 0 ? 1 : -1
-    w.sum += dir * 100
+  const w = wheels[r.bug] || (wheels[r.bug] = { notches: wheelStepper(), rung: 0, run: 0, last: 0 })
+  const n = w.notches(e)
+  for (let i = 0; i < Math.abs(n); i++) {
+    const dir = n < 0 ? 1 : -1
     const now = Date.now(), gap = now - w.last
     w.last = now
     if (gap >= SETTINGS.wheelResetMs) { w.rung = 0; w.run = 0 }

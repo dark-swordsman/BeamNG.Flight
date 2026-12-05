@@ -1,12 +1,12 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 14"
+export const BUILD = "flight 15"
 
 // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
 export const SETTINGS = {
   pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
-  mfdHeightVh: 46,                 // MFD height, % of the screen's height (top right); 4:3
+  mfdHeightVh: 40,                 // MFD height, % of the screen's height (top right); 4:3
   theme: "auto",                   // "auto" (day / night by the game's time of day), "day" or "night"
   buttonSteps: { hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
   wheelLadders: { hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
@@ -31,6 +31,23 @@ export function eta(s) {
   return m >= 60 ? Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0") : m + " min"
 }
 export function brgText(b) { return num(b) ? pad3(b) + "°" : "---" }
+
+// Wheel notches from wheel events, down / towards you positive. A mouse notch is one event with a big delta, whose
+// size depends on the system (100 or 120 px, 3 lines): counting 100 px as a notch made a 120 px mouse take an extra
+// step every 5 notches. So a big event counts as one notch (or a few, for a coalesced fast spin, in 120s); small ones
+// (a touchpad) add up to 100 px a notch. One stepper per thing scrolled.
+export function wheelStepper() {
+  let sum = 0
+  return function (e) {
+    const d = e.deltaY || e.deltaX   // (Shift+wheel scrolls sideways in Chromium)
+    const px = e.deltaMode === 1 ? d * 40 : e.deltaMode === 2 ? d * 800 : d
+    if (Math.abs(px) >= 50) { sum = 0; return Math.sign(px) * Math.max(1, Math.round(Math.abs(px) / 120)) }
+    sum += px
+    const n = Math.trunc(sum / 100)
+    sum -= n * 100
+    return n
+  }
+}
 
 // Great circle on a sphere, as lua/ge/extensions/beamngFlight/geo.lua: metres, degrees true
 const R = 6371008.8, RAD = Math.PI / 180
