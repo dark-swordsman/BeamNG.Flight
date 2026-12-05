@@ -38,8 +38,8 @@ whether that's MSL.
 
 1. Strato on a BeamNG.Earth runway: altitude reads the airport's published elevation within ~50 ft; IAS ~0;
    pitch ≈ the tail-dragger's sit angle; status shows probe ok, earth ok.
-2. In flight: IAS agrees with the Strato's cockpit ASI; banking right moves the horizon the right way and the bank
-   pointer to the right; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.
+2. In flight: IAS agrees with the Strato's cockpit ASI; banking right tilts the horizon left-side-up and the sky
+   pointer (it turns with the horizon) moves left of the yellow top mark; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.
 3. Open the 3D map: earth goes inactive ("map open"), the display keeps working on world values, back when closed.
 4. Switch to a car: "Not a plane". Back to the plane: the display returns within ~2 s. Ctrl+R (vehicle reload) and
    Ctrl+L (GE reload) both recover on their own.
