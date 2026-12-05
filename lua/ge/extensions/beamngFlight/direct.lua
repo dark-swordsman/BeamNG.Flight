@@ -78,6 +78,17 @@ function M.list()
   return { reason = reason, showAll = showAll, airports = nearest or {} }
 end
 
+-- one airport in full for the MFD's INFO page (airports.get: runways and their ends), by ident / ICAO / IATA / GPS
+-- code; nil and a message when there's none
+function M.info(code)
+  if not airports.ready() then return nil, 'airports not loaded' end
+  local i = airports.find(tostring(code or ''))
+  if not i then return nil, 'no airport ' .. tostring(code) end
+  local a = airports.get(i)
+  a.index = nil
+  return a
+end
+
 -- commands from the panel: 'dto' (arg: an ident / ICAO / IATA / GPS code), 'clear', 'showAll' (arg: true / false)
 -- returns an error message for the panel, or nil
 function M.command(name, arg)

@@ -39,6 +39,8 @@ local UI_EVENT = 'BeamNGFlightState'
 local UI_SEND_S = 1 / 30
 local UI_AIRPORTS_EVENT = 'BeamNGFlightAirports'   -- the nearest list, about once a second (bigger, changes slowly)
 local UI_AIRPORTS_S = 1
+local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when the MFD asks (airport('info', code))
+local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
 local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
 
@@ -53,6 +55,8 @@ local airportsMsg = nil   -- the last airport command's error, shown once in the
 local state = nil
 local lastErr = nil
 local lastDirectErr = nil
+local lightIn = 0
+local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
 
 local function log(level, msg) _G.log(level, TAG, msg) end
 
@@ -199,8 +203,14 @@ local function sendAirports()
 end
 
 -- airport commands from the panel (beamngFlight/direct.lua): 'dto' code, 'clear', 'showAll' true / false, 'hdg' (the
--- heading bug to the direct-to bearing)
+-- heading bug to the direct-to bearing), 'info' code (answered with UI_INFO_EVENT: the airport, or { code, error })
 function M.airport(cmd, arg)
+  if cmd == 'info' then
+    local ok, a, err = pcall(direct.info, arg)
+    if not ok then log('E', 'airport info: ' .. tostring(a)); a, err = nil, tostring(a) end
+    guihooks.trigger(UI_INFO_EVENT, a or { code = tostring(arg), error = err })
+    return
+  end
   if cmd == 'hdg' then
     local dto = state and state.dto
     if dto and dto.brg then M.ap('hdgSet', dto.brg) end
@@ -227,6 +237,16 @@ end
 -- the UI panel announces itself every few seconds while it's open
 function M.hello(open)
   panelFor = open == false and 0 or PANEL_TIMEOUT_S
+end
+
+-- day or night by the game's lighting (core_environment.getLightState, game 0.40; BeamNG.Earth sets the time of day
+-- to the real sun): nil where it doesn't exist or has no TimeOfDay (the main menu)
+local function readLight()
+  local env = rawget(_G, 'core_environment')
+  if not (env and env.getLightState) then return nil end
+  local ls = env.getLightState()
+  if type(ls) ~= 'table' or ls.isNight == nil then return nil end
+  return ls.isNight and 'night' or 'day'
 end
 
 -- ---- extension hooks ----------------------------------------------------------------------------------
@@ -263,7 +283,15 @@ function M.onUpdate(dtReal)
   -- (a part of its own: a broken airport loader never stops the flight state)
   local aok, aerr = pcall(airports.update)
   if not aok then log('E', 'airports.update: ' .. tostring(aerr)) end
+  lightIn = lightIn - dtReal
+  if lightIn <= 0 then
+    lightIn = LIGHT_EVERY_S
+    local lok, l = pcall(readLight)
+    if not lok and light ~= 'error' then log('E', 'light state: ' .. tostring(l)) end   -- (once)
+    light = lok and l or (not lok and 'error') or nil
+  end
   if state then
+    state.light = light ~= 'error' and light or nil
     state.airports = airports.status()
     local dok, dto = pcall(function() direct.update(dtReal, state); return direct.ui(state) end)
     if not dok and tostring(dto) ~= lastDirectErr then log('E', 'direct: ' .. tostring(dto)) end   -- (once per message)

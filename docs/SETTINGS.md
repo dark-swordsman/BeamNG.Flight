@@ -9,6 +9,8 @@ a new value looks like a preference rather than a fact.
 | setting | default | where |
 |---|---|---|
 | PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/common.js` |
+| MFD size (% of screen height, 4:3) | 46 | `SETTINGS.mfdHeightVh`, same file |
+| Theme | Auto (Day / Night by the game's lighting) | `SETTINGS.theme` (`"auto"`, `"day"`, `"night"`), same file |
 | Autopilot step buttons per bug | HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
 | Pill scroll wheel steps | HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
 | Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |
@@ -20,7 +22,7 @@ a new value looks like a preference rather than a fact.
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
 
-- MFD theme: Auto (by the game's time of day) / Day / Night; later custom map styles (`docs/feature-specs/nav-unit.md`).
+- Custom map styles (`docs/feature-specs/nav-unit.md`).
 - MFD map orientation: track up / north up (also a softkey on the map page).
 
 - Units: knots / km/h / mph, feet / metres, ft/min / m/s (roadmap: later).

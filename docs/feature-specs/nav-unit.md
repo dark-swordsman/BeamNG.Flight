@@ -50,6 +50,12 @@ Research done (2026-12-04): findings in docs/QUIRKS.md.
 
 Softkeys along the bottom edge, labelled per page. A page bar along the top, or a softkey group, to change page.
 
+Built (#29, 2026-12-04): a page bar (wheel over it: next / previous page), five softkeys. NRST: click selects, double-click
+goes direct, the wheel moves the selection; softkeys DTO, INFO (the selection), HELI. DTO: the active target and a code
+box; ENTER, HDG, INFO, CLEAR. INFO: the target's or the selection's details and runways (bearing and distance worked
+out in the UI, so they stay live); DTO, NRST. Lua answers `airport('info', code)` with its own event,
+`BeamNGFlightAirportInfo`. The airports panel is gone. Theme: `state.light` from `core_environment.getLightState()`.
+
 ## The map
 
 Drawn on a canvas, 2D: the game's UI has no WebGL, no Workers, no WebAssembly (docs/QUIRKS.md). Canvas 2D is quick

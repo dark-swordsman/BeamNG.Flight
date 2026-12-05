@@ -79,11 +79,11 @@ function wheel(e, r) {
 .row { display: flex; align-items: center; gap: 4px; margin-top: 5px; }
 .mode { width: 48px; font-weight: bold; }
 .mode.ap { width: 60px; }
-.mode.on { background: #2e7d32; border-color: #66bb6a; }
-.mode.pending { background: #8d6e00; }
+.mode.on { background: var(--bnf-on); border-color: var(--bnf-on-line); color: var(--bnf-on-text); }
+.mode.pending { background: var(--bnf-pending); color: var(--bnf-on-text); }
 .pill {
   display: inline-block; width: 84px; box-sizing: border-box; text-align: center; border-radius: 11px; padding: 2px 8px;
-  background: rgba(0, 229, 255, 0.10); border: 1px solid rgba(0, 229, 255, 0.45); color: #00e5ff; font-weight: bold;
+  background: var(--bnf-bug-bg); border: 1px solid var(--bnf-bug-line); color: var(--bnf-bug); font-weight: bold;
   cursor: ns-resize;
 }
 .sign { width: 26px; font-weight: bold; }
