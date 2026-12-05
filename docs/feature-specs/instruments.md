@@ -5,7 +5,8 @@ A primary flight display (PFD) UI app for any plane, built on the sources / flig
 
 ## What dark sees
 
-One UI app, "BeamNG.Flight PFD" (category BeamNG.Flight), display-only:
+The PFD, drawn on a canvas inside the full-screen "BeamNG.Flight" app (category BeamNG.Flight; bottom centre by
+default), display-only:
 
 - centre: attitude: sky / ground split by the horizon, rotated by bank, moved by pitch; pitch ladder every 5°; bank
   scale (10, 20, 30, 45, 60°) with a pointer; slip indicator under the pointer; a fixed aircraft symbol.

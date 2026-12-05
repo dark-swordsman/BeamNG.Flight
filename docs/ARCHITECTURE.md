@@ -52,7 +52,10 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
 
 ## Consumers
 
-- UI: GE sends the flight state and source statuses to the UI as the `BeamNGFlightState` event, only while a panel
-  has said hello in the last few seconds. Units are converted in the UI.
+- UI: one app, "BeamNG.Flight" (`ui/modules/apps/BeamNGFlight/`), covers the screen and holds every instrument (PFD,
+  autopilot panel), each placed by its `LAYOUT` entry; transparent and click-through except on the instruments. Split
+  instruments into their own apps only when there's a reason. GE sends the flight state, source statuses and the
+  autopilot's state as the `BeamNGFlightState` event, only while the app has said hello in the last few seconds.
+  Units are converted in the UI.
 - Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane
   controls via a plane profile), never straight into another part.

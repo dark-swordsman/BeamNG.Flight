@@ -1,9 +1,12 @@
-// BeamNG.Flight PFD: draws the flight state that beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) sends as
-// 'BeamNGFlightState' (fields in SI units and degrees, see fields.lua). Units are converted here: knots, feet, ft/min.
-// Display only. Drawn on a canvas in a fixed 500 x 360 layout, scaled to the app's size.
+// BeamNG.Flight: all flight instruments in one app that covers the screen (transparent; only the instruments take
+// clicks). Instruments, each placed by LAYOUT below:
+//   PFD        a canvas drawing the flight state (fields in SI units and degrees, see fields.lua)
+//   autopilot  buttons for beamngFlight_core.ap(cmd, arg) (lua/ge/extensions/beamngFlight/autopilot.lua)
+// State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'. Units are
+// converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
-.directive('beamngFlightPfd', [function () {
-  var BUILD = 'pfd 2'
+.directive('beamngFlight', [function () {
+  var BUILD = 'flight 1'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -23,15 +26,57 @@ angular.module('beamng.apps')
     ok: '#4caf50', inactive: '#ffb300', error: '#f44336', bug: '#00e5ff', mode: '#4caf50'
   }
 
+  // where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape
+  var PFD_H = '40vh', PFD_W = 'calc(40vh * 500 / 360)'
+  var LAYOUT = {
+    pfd: 'left:50%;bottom:2vh;height:' + PFD_H + ';width:' + PFD_W + ';transform:translateX(-50%);',
+    ap: 'bottom:2vh;right:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;'
+  }
+
+  var BOX = 'background:rgba(10,12,16,0.82);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.3;'
+  var BTN = 'display:inline-block;cursor:pointer;user-select:none;text-align:center;border-radius:3px;' +
+    'border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);padding:2px 6px;font-size:12px;'
+  var MODE = BTN + 'width:44px;font-weight:bold;'
+  function row (label, cmd, value, steps, sync) {
+    return '<div style="display:flex;align-items:center;gap:4px;margin-top:5px;">' +
+      '<span ng-click="ap(\'' + cmd + '\')" style="' + MODE + '" ng-style="modeStyle(\'' + label + '\')">' + label + '</span>' +
+      '<span style="width:70px;text-align:right;color:#00e5ff;font-weight:bold;">' + value + '</span>' +
+      steps.map(function (s) {
+        return '<span ng-click="ap(\'' + s[0] + '\', ' + s[1] + ')" style="' + BTN + '">' + (s[1] > 0 ? '+' : '−') + Math.abs(s[1]) + '</span>'
+      }).join('') +
+      (sync ? '<span ng-click="ap(\'' + sync + '\')" style="' + BTN + '" title="set to the current value">SYNC</span>' : '') +
+      '</div>'
+  }
   return {
     template:
-      '<div class="bngApp" style="width:100%;height:100%;background:transparent;box-shadow:none;">' +
-        '<canvas style="width:100%;height:100%;display:block;"></canvas>' +
+      '<div class="bngApp" style="position:relative;width:100%;height:100%;background:transparent;box-shadow:none;pointer-events:none;">' +
+        '<canvas class="bnf-pfd" style="position:absolute;display:block;' + LAYOUT.pfd + '"></canvas>' +
+        '<div class="bnf-ap" style="position:absolute;pointer-events:auto;' + LAYOUT.ap + BOX + 'padding:6px 8px;box-sizing:border-box;">' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<span ng-click="ap(\'toggle\')" style="' + MODE + 'width:60px;" ng-style="apStyle()">AP</span>' +
+            '<span style="flex:1;opacity:.8;font-size:12px;">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>' +
+          '</div>' +
+          row('HDG', 'hdg', '{{ hdgText() }}', [['hdgBug', -10], ['hdgBug', -1], ['hdgBug', 1], ['hdgBug', 10]], 'hdgSync') +
+          row('ALT', 'alt', '{{ altText() }}', [['altBug', -1000], ['altBug', -100], ['altBug', 100], ['altBug', 1000]], 'altSync') +
+          row('VS', 'vs', '{{ vsText() }}', [['vsBug', -500], ['vsBug', -100], ['vsBug', 100], ['vsBug', 500]], null) +
+          '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
+        '</div>' +
       '</div>',
     replace: true,
     link: function (scope, element) {
       'use strict'
-      var canvas = element[0].querySelector('canvas')
+      // cover the whole screen whatever the app layout saved for us (the game's app frame, .ui-app-host, sets its own
+      // place and size and clips), and let clicks through everywhere but the instruments
+      var host = element[0].closest ? element[0].closest('.ui-app-host') : null
+      function cover () {
+        if (!host) return
+        var st = host.style
+        st.position = 'fixed'; st.left = '0'; st.top = '0'; st.width = '100vw'; st.height = '100vh'
+        st.overflow = 'visible'; st.pointerEvents = 'none'
+      }
+      cover()
+
+      var canvas = element[0].querySelector('canvas.bnf-pfd')
       var ctx = canvas.getContext('2d')
       var state = null
 
@@ -285,9 +330,39 @@ angular.module('beamng.apps')
         }
       }
 
+      // ---- autopilot panel ----------------------------------------------------------------------------
+      scope.s = {}
+
+      scope.ap = function (cmd, arg) {
+        bngApi.engineLua('if beamngFlight_core then beamngFlight_core.ap(' + JSON.stringify(cmd) +
+          (arg !== undefined ? ', ' + Number(arg) : '') + ') end')
+      }
+      function on (mode) {
+        var s = scope.s
+        if (!(s.engaged || s.pending)) return false
+        return mode === 'HDG' ? s.lat === 'HDG' : s.vert === mode
+      }
+      scope.modeStyle = function (mode) {
+        return on(mode) ? { background: '#2e7d32', borderColor: '#66bb6a' } : {}
+      }
+      scope.apStyle = function () {
+        var s = scope.s
+        return s.engaged ? { background: '#2e7d32', borderColor: '#66bb6a' } : s.pending ? { background: '#8d6e00' } : {}
+      }
+      function n (x) { return typeof x === 'number' && isFinite(x) }
+      scope.hdgText = function () { return n(scope.s.hdg) ? ('00' + Math.round(scope.s.hdg) % 360).slice(-3) + '°' : '---' }
+      scope.altText = function () { return n(scope.s.alt) ? Math.round(scope.s.alt * FT) + ' ft' : '---' }
+      scope.vsText = function () {
+        if (!n(scope.s.vs)) return '---'
+        var v = Math.round(scope.s.vs * FPM / 10) * 10
+        return (v > 0 ? '+' : '') + v
+      }
+
+
       var logged = false
       scope.$on('BeamNGFlightState', function (event, data) {
         state = data
+        if (data && data.ap) scope.$evalAsync(function () { scope.s = data.ap })
         if (!logged) { logged = true; console.log('beamngFlight ' + BUILD + ': first state') }
         draw()
       })
