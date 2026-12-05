@@ -33,6 +33,11 @@ local ailF, eleF = 0, 0        -- command targets after the low-pass
 local lastIas, iasRate = nil, 0
 local traceIn = 0
 local ctl = DEFAULT_CONTROLS
+-- auto-throttle (SPD): holds an indicated airspeed with the plane's throttle lever (profile.throttle: the electrics
+-- that hold the lever, its range, what shows the pilot moving it). Moving the throttle disconnects SPD only.
+local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008 }   -- throttle per m/s of IAS error, per m/s-second
+local THROTTLE_RATE = 0.25                               -- the most the lever moves per second
+local at = { on = false, lever = 0, i = 0 }
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
 local pilotRef = { roll = 0, pitch = 0 }   -- the pilot's value at engage (held controls)
 
@@ -55,6 +60,7 @@ local function stop(reason, tell)
   local c = ctl.controller and controller.getController(ctl.controller)
   for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = false end end
   engaged, tgt, ail, ele = false, nil, 0, 0
+  at.on = false   -- (the lever stays where SPD left it, as a real auto-throttle leaves the levers)
   log('I', 'beamngFlight', 'ap: disengaged: ' .. tostring(reason))
   if tell then report('off', reason) end
 end
@@ -102,6 +108,46 @@ local function applyControls(roll, pitch)
   end
 end
 
+local function throttleRange(t) return t.min or 0, t.max or 1 end
+
+-- the lever's position now (the first electric named)
+local function leverNow(t) return tonumber(electrics.values[t.lever[1]]) or 0 end
+
+local function atStop(reason)
+  if not at.on then return end
+  at.on = false
+  log('I', 'beamngFlight', 'ap: SPD off: ' .. tostring(reason))
+  report('atOff', reason)
+end
+
+-- the pilot moving the throttle: any of the profile's pilot electrics or controller fields away from zero
+local function throttlePilot(t)
+  for _, e in ipairs(t.pilot or {}) do if abs(tonumber(electrics.values[e]) or 0) > 0.05 then return true end end
+  local c = t.controller and controller.getController(t.controller)
+  for _, f in ipairs(t.pilotFields or {}) do if c and abs(tonumber(c[f]) or 0) > 0.05 then return true end end
+  return false
+end
+
+-- one step of the speed loop: PI on IAS, starting from the lever where the pilot left it, rate limited
+local function speedHold(dt, m, spd)
+  local t = prof.throttle
+  if not (t and t.lever) then return end
+  if not at.on then
+    at.on, at.lever, at.i = true, leverNow(t), 0
+    at.base = at.lever
+    log('I', 'beamngFlight', string.format('ap: SPD on, lever at %.2f', at.lever))
+  end
+  if throttlePilot(t) then return atStop('pilot throttle') end
+  local lo, hi = throttleRange(t)
+  local G = prof.gains.speedHold or DEFAULT_SPEED_GAINS
+  local e = spd - (m.ias or 0)
+  at.i = clamp(at.i + e * G.ki * dt, lo - hi, hi - lo)
+  local want = clamp(at.base + G.kp * e + at.i, lo, hi)
+  local step = THROTTLE_RATE * dt
+  at.lever = at.lever + clamp(want - at.lever, -step, step)
+  for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
+end
+
 function M.engage(profile)
   prof = profile
   ctl = profile and profile.controls or DEFAULT_CONTROLS
@@ -115,8 +161,9 @@ end
 
 function M.disengage(reason) stop(reason or 'GE', false) end
 
-function M.setTargets(roll, mode, value)
-  tgt = { roll = roll, mode = mode, value = value }
+-- spd: the IAS to hold with the throttle (m/s), or nil for no auto-throttle
+function M.setTargets(roll, mode, value, spd)
+  tgt = { roll = roll, mode = mode, value = value, spd = spd }
   tgtAge = 0
 end
 
@@ -173,6 +220,9 @@ local function updateGFX(dt)
     eleT = clamp(G.pitch.kp * eP - G.pitch.kd * (m.pitchRate or 0) + iPitch, -L.authority, L.authority)
   end
 
+  -- auto-throttle
+  if tgt.spd then speedHold(dt, m, tgt.spd) elseif at.on then at.on = false end
+
   -- low-pass and rate limit, then onto the plane's controls
   local k = min(1, dt / CMD_TAU_S)
   ailF, eleF = ailF + (ailT - ailF) * k, eleF + (eleT - eleF) * k
@@ -185,10 +235,11 @@ local function updateGFX(dt)
   if traceIn <= 0 then
     traceIn = TRACE_S
     log('I', 'beamngFlight', string.format(
-      'ap: bank %.1f>%.1f rate %.1f ail %.3f iR %.3f | pitch %.1f>%s rate %.1f ele %.3f iP %.3f | vs %.1f>%s ias %.0f (%+.1f/s)',
+      'ap: bank %.1f>%.1f rate %.1f ail %.3f iR %.3f | pitch %.1f>%s rate %.1f ele %.3f iP %.3f | vs %.1f>%s ias %.0f (%+.1f/s)%s',
       m.roll, rollT, m.rollRate or 0, ail, iRoll, m.pitch, pitchT and string.format('%.1f', pitchT) or '-',
       m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value) or '-',
-      (m.ias or 0) * 1.943844, iasRate * 1.943844))
+      (m.ias or 0) * 1.943844, iasRate * 1.943844,
+      at.on and string.format(' | spd %.0f thr %.2f i %.2f', tgt.spd * 1.943844, at.lever, at.i) or ''))
   end
 end
 

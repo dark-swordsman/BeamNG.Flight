@@ -24,12 +24,14 @@
 
 <script setup>
 import { reactive, computed } from "vue"
-import { SETTINGS, FT, FPM, num, ap, wheelStepper } from "./common.js"
+import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper } from "./common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})
 
 const ROWS = [
+  { label: "SPD", cmd: "spd", bug: "spdBug", sync: "spdSync", steps: SETTINGS.buttonSteps.spd, ladder: SETTINGS.wheelLadders.spd,
+    text: () => num(s.value.spd) ? Math.round(s.value.spd * KT) + " kt" : "---" },
   { label: "HDG", cmd: "hdg", bug: "hdgBug", sync: "hdgSync", steps: SETTINGS.buttonSteps.hdg, ladder: SETTINGS.wheelLadders.hdg,
     text: () => num(s.value.hdg) ? String(Math.round(s.value.hdg) % 360).padStart(3, "0") + "°" : "---" },
   { label: "ALT", cmd: "alt", bug: "altBug", sync: "altSync", steps: SETTINGS.buttonSteps.alt, ladder: SETTINGS.wheelLadders.alt,
@@ -42,11 +44,12 @@ const ROWS = [
     } },
 ]
 
-const sign = reactive({ hdgBug: 1, altBug: 1, vsBug: 1 })   // the +/- toggles
+const sign = reactive({ spdBug: 1, hdgBug: 1, altBug: 1, vsBug: 1 })   // the +/- toggles
 
 function on(mode) {
   const a = s.value
   if (!(a.engaged || a.pending)) return false
+  if (mode === "SPD") return !!a.at
   return mode === "HDG" || mode === "NAV" ? a.lat === mode : a.vert === mode
 }
 

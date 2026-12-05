@@ -1,7 +1,7 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 17"
+export const BUILD = "flight 18"
 
 // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
 export const SETTINGS = {
@@ -11,8 +11,8 @@ export const SETTINGS = {
   mapRangesNm: [1, 2, 5, 10, 20, 50, 100, 200],   // the map's range steps (plane to the nearer edge)
   mapRangeNm: 20,                  // the map's range at start, one of mapRangesNm
   mapTrackUp: true,                // the map at start: track up (true) or north up                   // "auto" (day / night by the game's time of day), "day" or "night"
-  buttonSteps: { hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
-  wheelLadders: { hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
+  buttonSteps: { spd: [1, 10], hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
+  wheelLadders: { spd: [1, 5], hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
   wheelSlowMs: 250,                // a notch this long after the last: one step down
   wheelResetMs: 1000,              // this long: back to the smallest step
   wheelFastRun: 7,                 // this many quick notches in a row: one step up

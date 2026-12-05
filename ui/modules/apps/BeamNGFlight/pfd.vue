@@ -144,9 +144,13 @@ function vtape(r, v, pxPer, minor, major, side, label) {
   if (!num(v)) cross(r)
 }
 
-function speed(f) {
+function speed(f, ap) {
   const kt = num(f.ias) ? f.ias * KT : null
   vtape(SPD, kt, 3, 5, 10, "left", t => t < 0 ? "" : String(t))
+  if (ap && num(ap.spd) && kt !== null) {   // the speed bug, on the tape's inner edge (pinned to the ends)
+    const by = SPD.y + SPD.h / 2 - (ap.spd * KT - kt) * 3
+    bugMark(SPD.x + SPD.w, Math.max(SPD.y + 7, Math.min(SPD.y + SPD.h - 7, by)), -1)
+  }
   readout(SPD.x - 4, SPD.y + SPD.h / 2, SPD.w + 4, 26, kt === null ? "---" : String(Math.max(0, Math.round(kt))))
   text("IAS kt", SPD.x + SPD.w / 2, SPD.y - 10, 11, C.dim)
   text("GS " + (num(f.gs) ? Math.round(f.gs * KT) : "---"), SPD.x + SPD.w / 2, SPD.y + SPD.h + 12, 12, C.text)
@@ -286,6 +290,7 @@ function modes(ap) {
   text("AP", MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
   text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
   if (vert) text(vert, MODE_COLS[2], y, 13, C.mode)
+  if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
 }
 
 // speed warnings, in their own spot at the top of the speed tape
@@ -323,7 +328,7 @@ function draw() {
     return
   }
   const f = state.fields || {}, from = state.from || {}, ap = state.ap
-  attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
+  attitude(f); speed(f, ap); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
   cdi(state.nav); dtoLine(state.nav, state.dto); corners(f); modes(ap); status(state)
   if (state.plane === false || state.plane === undefined || state.plane === null) {
     ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)

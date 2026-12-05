@@ -2,9 +2,12 @@
 -- pitch / yaw directly and its hydros read those, so nothing rewrites them every frame (held). "Elevators Up" sets
 -- pitch = -VALUE: pitchSign -1; "Ailerons Right" roll = +VALUE: rollSign 1 (unverified in flight). Starting values,
 -- to be tuned in game (fields: default.lua; notes: jgbspitfire.md).
+-- Throttle: spitfire_lua.lua keeps the lever in electrics.throttlespit (copied to throttle), moved by throttleup /
+-- throttledown from the keys.
 return {
   name = 'Spitfire',
   controls = { roll = 'roll', pitch = 'pitch', held = true },
+  throttle = { lever = { 'throttlespit', 'throttle' }, pilot = { 'throttleup', 'throttledown' } },
   rollSign = 1,
   pitchSign = -1,
   gains = {

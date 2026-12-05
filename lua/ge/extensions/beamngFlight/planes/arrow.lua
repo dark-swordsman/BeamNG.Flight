@@ -3,6 +3,8 @@
 -- axis has them; with the flags set it leaves them alone, so we hold them and drive them. Its key bindings set
 -- elevatorInput = +VALUE for "elevator up": pitchSign 1 (unverified in flight). Starting values, to be tuned in game
 -- (fields: default.lua; notes: arrow.md).
+-- Throttle: dm_aircraft's electrics.aircraft_throttle (0.01..0.99; above 0.95 is afterburner), moved by its controller's
+-- `throttle` field (+1 / -1 while a key is held).
 return {
   name = 'Avro Arrow',
   controls = {
@@ -10,6 +12,7 @@ return {
     controller = 'dm_aircraft', holdFields = { 'aileronAxis', 'elevatorAxis' },
     pilotFields = { 'aileronInput', 'elevatorInput' },
   },
+  throttle = { lever = { 'aircraft_throttle' }, min = 0.01, max = 0.99, controller = 'dm_aircraft', pilotFields = { 'throttle' } },
   rollSign = 1,
   pitchSign = 1,
   gains = {

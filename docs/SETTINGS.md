@@ -14,8 +14,8 @@ a new value looks like a preference rather than a fact.
 | Map range steps (nm) | 1, 2, 5, 10, 20, 50, 100, 200 | `SETTINGS.mapRangesNm`, same file |
 | Map range at start (nm) | 20 | `SETTINGS.mapRangeNm`, same file |
 | Map orientation at start | track up (the TRK UP / NORTH UP softkey switches) | `SETTINGS.mapTrackUp`, same file |
-| Autopilot step buttons per bug | HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
-| Pill scroll wheel steps | HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
+| Autopilot step buttons per bug | SPD 1 / 10, HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
+| Pill scroll wheel steps | SPD 1 / 5, HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
 | Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |
 | Wheel: pause that starts over (ms) | 1000 | `SETTINGS.wheelResetMs`, same file |
 | Wheel: quick notches that step up | 7 | `SETTINGS.wheelFastRun`, same file |

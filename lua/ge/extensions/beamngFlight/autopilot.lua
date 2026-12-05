@@ -10,6 +10,7 @@ local MSG_S = 5
 local LOW_SPD_MARGIN = 3   -- m/s: LOW SPD shows this far above protectIas, since the protection acts on the speed
                           -- trend before speed gets there (planes held 3-6 kt above it, 2026-12-04)
 local FT, FPM = 0.3048, 0.00508   -- metres per foot, m/s per ft/min
+local KT = 0.514444               -- m/s per knot
 local NAV_INTERCEPT = 30          -- NAV: deg of intercept angle per nm off the leg
 local NAV_MAX_INTERCEPT = 45      -- NAV: the most (a direct capture: no armed phase yet, docs/feature-specs/navigation.md)
 -- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
@@ -25,6 +26,7 @@ local ap = {
   engaged = false, pending = false,   -- pending: engage sent, the vehicle hasn't confirmed yet
   lat = 'ROL', vert = 'PIT',
   hdg = nil, alt = nil, vs = 500 * FPM, -- bugs: deg true, m, m/s
+  spd = nil, at = false,               -- auto-throttle: the IAS bug (m/s) and whether SPD holds it
   pitchHold = 0,
   lowSpeed = false,                    -- near or below the profile's protectIas: the protection may be acting
   rollT = 0,                           -- the bank target sent last (rate limited)
@@ -80,13 +82,13 @@ local function send(veh, code) veh:queueLuaCommand(code) end
 local function save(ctx)
   local ok, err = pcall(jsonWriteFile, RESUME_FILE, {
     t = os.time(), vehId = ctx.vehId, engaged = ap.engaged or ap.pending, lat = ap.lat, vert = ap.vert,
-    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, pitchHold = ap.pitchHold })
+    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, pitchHold = ap.pitchHold, spd = ap.spd, at = ap.at })
   if not ok then log('E', 'autopilot: saving ' .. RESUME_FILE .. ' failed: ' .. tostring(err)) end
 end
 
 local function disengage(ctx, reason)
   if not (ap.engaged or ap.pending) then return end
-  ap.engaged, ap.pending = false, false
+  ap.engaged, ap.pending, ap.at = false, false, false
   if ctx.veh then send(ctx.veh, string.format('if %s then %s.disengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
   say('off (' .. reason .. ')')
   if reason ~= 'mod unloaded' then save(ctx) end   -- (switched off on purpose: don't come back after a reload)
@@ -105,7 +107,7 @@ local function engage(ctx, flight)
     return false
   end
   prof, profModel = p, name
-  ap.lat, ap.vert = 'ROL', p.pitchSign and 'PIT' or 'NONE'
+  ap.lat, ap.vert, ap.at = 'ROL', p.pitchSign and 'PIT' or 'NONE', false
   ap.pitchHold, ap.rollT = f.pitch, f.roll
   ap.pending = true
   send(ctx.veh, string.format('if not %s then extensions.load(%q) end; %s.engage(%s)', VEH_EXT, VEH_EXT, VEH_EXT,
@@ -136,7 +138,7 @@ local function tryResume(dt, ctx, flight)
   if ctx.plane ~= true or not (f.roll and f.pitch and f.heading and f.ias) then return end
   local r = resume
   resume = nil
-  ap.hdg, ap.alt, ap.vs = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs
+  ap.hdg, ap.alt, ap.vs, ap.spd = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs, tonumber(r.spd)
   if not r.engaged then log('I', 'autopilot: bugs restored after a reload'); return end
   if not engage(ctx, flight) then return end   -- (engage says why)
   ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or r.lat == 'NAV' and flight.nav and flight.nav.dtk and 'NAV' or 'ROL'
@@ -144,7 +146,8 @@ local function tryResume(dt, ctx, flight)
     ap.vert = (r.vert == 'ALT' and ap.alt) and 'ALT' or r.vert == 'VS' and 'VS' or 'PIT'
     ap.pitchHold = tonumber(r.pitchHold) or f.pitch
   end
-  log('I', 'autopilot: resuming after a reload (' .. ap.lat .. ' / ' .. ap.vert .. ')')
+  ap.at = r.at == true and ap.spd ~= nil and prof.throttle ~= nil
+  log('I', 'autopilot: resuming after a reload (' .. ap.lat .. ' / ' .. ap.vert .. (ap.at and ' / SPD' or '') .. ')')
 end
 
 -- commands from the panel and the key bindings
@@ -172,6 +175,18 @@ function M.command(name, arg, ctx, flight)
     if ap.vert == mode then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold
     elseif mode == 'ALT' then ap.alt = ap.alt or ftAlt(); ap.vert = ap.alt and 'ALT' or ap.vert   -- (the bug as set)
     else ap.vs = f.vs and math.floor(f.vs / FPM / 100 + 0.5) * 100 * FPM or ap.vs; ap.vert = 'VS' end
+  elseif name == 'spd' then
+    -- SPD: the auto-throttle holds the speed bug (engages the autopilot: the speed loop runs in its vehicle side)
+    if ap.at then ap.at = false; say('SPD off'); return end
+    if not engage(ctx, flight) then return end
+    if not (prof and prof.throttle) then say('SPD: no throttle mapping for ' .. tostring(ctx.model) .. ' (planes/<model>.lua throttle)'); return end
+    ap.spd = ap.spd or (f.ias and math.floor(f.ias / KT + 0.5) * KT)
+    ap.at = ap.spd ~= nil
+  elseif name == 'spdBug' then
+    local base = ap.spd or (f.ias and math.floor(f.ias / KT + 0.5) * KT)
+    if base then ap.spd = math.max(0, base + arg * KT) end
+  elseif name == 'spdSync' then
+    if f.ias then ap.spd = math.floor(f.ias / KT + 0.5) * KT end
   elseif name == 'hdgBug' then
     ap.hdg = math.floor(((ap.hdg or f.heading or 0) + arg) % 360 + 0.5) % 360
   elseif name == 'altBug' then
@@ -193,10 +208,14 @@ end
 -- from the vehicle: kind 'on' (engage confirmed) or 'off' (it disconnected itself, msg = why)
 function M.report(vehId, kind, msg, ctx)
   if vehId ~= ctx.vehId then return end
+  if kind == 'atOff' then
+    if ap.at then ap.at = false; say('SPD off (' .. tostring(msg) .. ')'); save(ctx) end
+    return
+  end
   if kind == 'on' then
     if ap.pending then ap.pending, ap.engaged = false, true; say('on (' .. tostring(prof and prof.name) .. ')') end
   elseif kind == 'off' then
-    if ap.engaged or ap.pending then ap.engaged, ap.pending = false, false; say('off (' .. tostring(msg) .. ')'); save(ctx) end
+    if ap.engaged or ap.pending then ap.engaged, ap.pending, ap.at = false, false, false; say('off (' .. tostring(msg) .. ')'); save(ctx) end
   end
 end
 
@@ -206,7 +225,7 @@ function M.vehicleChanged(ctx)
     ap.engaged, ap.pending = false, false
     say('off (vehicle changed)')
   end
-  ap.hdg, ap.alt = nil, nil
+  ap.hdg, ap.alt, ap.spd, ap.at = nil, nil, nil, false
 end
 
 function M.update(dt, ctx, flight)
@@ -253,7 +272,8 @@ function M.update(dt, ctx, flight)
   sendIn = sendIn - dt
   if sendIn <= 0 and ctx.veh then
     sendIn = SEND_S
-    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f) end', VEH_EXT, VEH_EXT, ap.rollT, mode, value))
+    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f, %s) end', VEH_EXT, VEH_EXT, ap.rollT, mode, value,
+      ap.at and ap.spd and string.format('%.3f', ap.spd) or 'nil'))
   end
 end
 
@@ -269,7 +289,7 @@ end
 function M.ui()
   return {
     engaged = ap.engaged, pending = ap.pending, lat = ap.lat, vert = ap.vert,
-    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
+    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     vertical = prof == nil or prof.pitchSign ~= nil,
   }
 end
