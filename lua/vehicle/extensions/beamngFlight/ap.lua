@@ -159,8 +159,15 @@ local function speedHold(dt, m, spd)
   at.ias = at.ias + ((m.ias or 0) - at.ias) * min(1, dt / SPD_IAS_TAU_S)
   at.trend = at.trend + ((at.ias - prev) / dt - at.trend) * min(1, dt / SPD_TREND_TAU_S)
   local e = spd - at.ias
-  at.i = clamp(at.i + e * G.ki * dt, lo - hi, hi - lo)
-  local want = clamp(at.base + G.kp * e + at.i - (G.kd or DEFAULT_SPEED_GAINS.kd) * at.trend, lo, hi)
+  local kd = G.kd or DEFAULT_SPEED_GAINS.kd
+  -- anti-windup: no integrating further into a pinned lever. With the bug 140 kt under the speed in a climb, the lever
+  -- sat at idle for 40 s while the integral kept growing, and the throttle only came back 21 kt below the bug (dipped
+  -- to 27 under, 2026-12-05)
+  local raw = at.base + G.kp * e + at.i - kd * at.trend
+  if not ((raw <= lo and e < 0) or (raw >= hi and e > 0)) then
+    at.i = clamp(at.i + e * G.ki * dt, lo - hi, hi - lo)
+  end
+  local want = clamp(at.base + G.kp * e + at.i - kd * at.trend, lo, hi)
   local step = THROTTLE_RATE * dt
   at.lever = at.lever + clamp(want - at.lever, -step, step)
   for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
