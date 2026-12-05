@@ -220,6 +220,14 @@ function heading(f, from, ap, dto) {
     const off = ((ap.hdg - h + 540) % 360 - 180) * 3
     bugMark(r.x + r.w / 2 + Math.max(-r.w / 2 + 7, Math.min(r.w / 2 - 7, off)), r.y, 0)
   }
+  const nav = props.state && props.state.nav
+  if (nav && num(nav.dtk)) {   // the desired track: a magenta line across the tape's lower half
+    const toff = ((nav.dtk - h + 540) % 360 - 180) * 3
+    if (Math.abs(toff) < r.w / 2) {
+      ctx.strokeStyle = C.dto; ctx.lineWidth = 2.5
+      ctx.beginPath(); ctx.moveTo(r.x + r.w / 2 + toff, r.y + 12); ctx.lineTo(r.x + r.w / 2 + toff, r.y + r.h); ctx.stroke()
+    }
+  }
   if (dto && num(dto.brg)) {   // the direct-to bearing: a magenta diamond (pinned to the ends when off the tape)
     const doff = ((dto.brg - h + 540) % 360 - 180) * 3
     const dx = r.x + r.w / 2 + Math.max(-r.w / 2 + 6, Math.min(r.w / 2 - 6, doff))
@@ -231,11 +239,33 @@ function heading(f, from, ap, dto) {
     from.heading === "earth" ? C.dim : C.inactive, "left")
 }
 
-// direct-to under the heading tape: ident, bearing, distance, ETA
-function dtoLine(dto) {
-  if (!dto) return
-  const str = "DTO " + dto.ident + (num(dto.brg) ? "  " + pad3(dto.brg) + "°  " + nm(dto.dist) + " nm  " + eta(dto.eta) : "  no position")
-  text(str, CX, HDG.y + HDG.h + 11, 12, C.dto)
+// the active leg under the heading tape: waypoint, desired track, distance, ETE (navigator: state.nav)
+function dtoLine(nav, dto) {
+  if (nav && num(nav.dtk)) {
+    const str = (nav.direct ? "DTO " : "") + nav.to + "  DTK " + pad3(nav.dtk) + "°  " + nm(nav.dis) + " nm  " + eta(nav.ete) +
+      (nav.ended ? "  END" : "")
+    text(str, CX, HDG.y + HDG.h + 11, 12, C.dto)
+  } else if (dto) {
+    text((dto.ident || "") + "  no position", CX, HDG.y + HDG.h + 11, 12, C.dto)
+  }
+}
+
+// the course deviation indicator: a lateral deviation scale low in the attitude area (two dots each side, full
+// scale = the navigator's CDI scale, ENR 2 nm / TERM 1 nm) and a magenta bar where the course is; pinned to the end
+// when off scale
+const CDI = { y: ATT.y + ATT.h - 16, dot: 26 }
+function cdi(nav) {
+  if (!(nav && num(nav.xtk) && num(nav.cdiScale))) return
+  const y = CDI.y
+  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(CX - CDI.dot * 2 - 14, y - 9, CDI.dot * 4 + 28, 18)
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+  for (const k of [-2, -1, 1, 2]) { ctx.beginPath(); ctx.arc(CX + k * CDI.dot, y, 3.5, 0, 2 * Math.PI); ctx.stroke() }
+  ctx.beginPath(); ctx.moveTo(CX, y - 7); ctx.lineTo(CX, y + 7); ctx.stroke()
+  // plane right of the course (xtk > 0): the course is left of us
+  const dev = Math.max(-1, Math.min(1, -nav.xtk / nav.cdiScale)) * CDI.dot * 2
+  ctx.fillStyle = C.dto
+  ctx.beginPath(); ctx.moveTo(CX + dev, y - 7); ctx.lineTo(CX + dev + 5, y); ctx.lineTo(CX + dev, y + 7); ctx.lineTo(CX + dev - 5, y); ctx.closePath(); ctx.fill()
+  text(nav.cdiName || "", CX - CDI.dot * 2 - 20, y, 10, C.dto, "right")
 }
 
 function corners(f) {
@@ -254,7 +284,7 @@ function modes(ap) {
     : ap.vert === "VS" ? "VS " + (ap.vs > 0 ? "+" : "") + Math.round(ap.vs * FPM)
     : ap.vert === "PIT" ? "PIT" : ""
   text("AP", MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
-  text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : "ROL", MODE_COLS[1], y, 13, C.mode)
+  text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
   if (vert) text(vert, MODE_COLS[2], y, 13, C.mode)
 }
 
@@ -294,7 +324,7 @@ function draw() {
   }
   const f = state.fields || {}, from = state.from || {}, ap = state.ap
   attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
-  dtoLine(state.dto); corners(f); modes(ap); status(state)
+  cdi(state.nav); dtoLine(state.nav, state.dto); corners(f); modes(ap); status(state)
   if (state.plane === false || state.plane === undefined || state.plane === null) {
     ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)
     text(state.plane === false ? "Not a plane (no airplaneSurfaces, no profile)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),

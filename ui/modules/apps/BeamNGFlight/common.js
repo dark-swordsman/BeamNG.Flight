@@ -1,7 +1,7 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 16"
+export const BUILD = "flight 17"
 
 // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
 export const SETTINGS = {
@@ -73,6 +73,11 @@ export function ap(cmd, arg) { core("ap", [JSON.stringify(cmd)].concat(arg !== u
 // airports and direct-to: beamngFlight_core.airport(cmd, arg) (lua/ge/extensions/beamngFlight/direct.lua); 'info'
 // answers with the 'BeamNGFlightAirportInfo' event
 export function airport(cmd, arg) { core("airport", [JSON.stringify(cmd)].concat(arg !== undefined ? [JSON.stringify(arg)] : [])) }
+// the flight plan: beamngFlight_core.fpl(cmd, a, b) (lua/ge/extensions/beamngFlight/nav.lua); the plan comes back as
+// the 'BeamNGFlightPlan' event
+export function fpl(cmd, a, b) {
+  core("fpl", [JSON.stringify(cmd)].concat([a, b].filter(x => x !== undefined && x !== null).map(x => JSON.stringify(x))))
+}
 // the map: the airports and runways within radius m of lat / lon, answered with the 'BeamNGFlightMap' event
 export function mapView(lat, lon, radius) { core("map", [lat, lon, radius].map(x => String(Number(x)))) }
 // the app tells Lua it's open (true) or closed (false)

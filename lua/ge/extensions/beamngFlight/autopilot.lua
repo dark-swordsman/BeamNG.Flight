@@ -10,6 +10,8 @@ local MSG_S = 5
 local LOW_SPD_MARGIN = 3   -- m/s: LOW SPD shows this far above protectIas, since the protection acts on the speed
                           -- trend before speed gets there (planes held 3-6 kt above it, 2026-12-04)
 local FT, FPM = 0.3048, 0.00508   -- metres per foot, m/s per ft/min
+local NAV_INTERCEPT = 30          -- NAV: deg of intercept angle per nm off the leg
+local NAV_MAX_INTERCEPT = 45      -- NAV: the most (a direct capture: no armed phase yet, docs/feature-specs/navigation.md)
 -- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
 -- (or Ctrl+L), a snapshot younger than RESUME_MAX_AGE_S (wall clock) for the same vehicle restores the bugs and, if it
 -- was engaged, engages again in the same modes once the plane's data is back (waiting up to RESUME_WAIT_S).
@@ -137,7 +139,7 @@ local function tryResume(dt, ctx, flight)
   ap.hdg, ap.alt, ap.vs = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs
   if not r.engaged then log('I', 'autopilot: bugs restored after a reload'); return end
   if not engage(ctx, flight) then return end   -- (engage says why)
-  ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or 'ROL'
+  ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or r.lat == 'NAV' and flight.nav and flight.nav.dtk and 'NAV' or 'ROL'
   if prof.pitchSign then
     ap.vert = (r.vert == 'ALT' and ap.alt) and 'ALT' or r.vert == 'VS' and 'VS' or 'PIT'
     ap.pitchHold = tonumber(r.pitchHold) or f.pitch
@@ -152,6 +154,11 @@ function M.command(name, arg, ctx, flight)
   local ftAlt = function() return f.alt and math.floor(f.alt / FT / 10 + 0.5) * 10 * FT end  -- (to 10 ft)
   if name == 'toggle' then
     if ap.engaged or ap.pending then disengage(ctx, 'pilot') else engage(ctx, flight) end
+  elseif name == 'nav' then
+    -- NAV: follow the navigator's active leg (nav.lua). Like real units it needs a leg to couple to.
+    if not (ap.lat == 'NAV') and not (flight and flight.nav and flight.nav.dtk) then say('NAV: no active leg (direct-to or a flight plan)'); return end
+    if not engage(ctx, flight) then return end
+    ap.lat = ap.lat == 'NAV' and 'ROL' or 'NAV'
   elseif name == 'hdg' then
     if not engage(ctx, flight) then return end
     if ap.lat == 'HDG' then ap.lat = 'ROL' else
@@ -214,8 +221,19 @@ function M.update(dt, ctx, flight)
 
   -- lateral: a bank target, changed at most bankRate deg/s
   local want = 0
+  local nav = flight and flight.nav
+  if ap.lat == 'NAV' and not (nav and nav.dtk) then
+    ap.lat = 'ROL'
+    say('NAV lost (no active leg): wings level')
+  end
   if ap.lat == 'HDG' and ap.hdg and f.heading then
     want = clamp(prof.hdgGain * wrap180(ap.hdg - f.heading), -L.bank, L.bank)
+  elseif ap.lat == 'NAV' then
+    -- fly a track, not a heading (wind corrects itself): the leg's DTK plus an intercept angle of NAV_INTERCEPT deg
+    -- per nm off the leg (at most NAV_MAX_INTERCEPT), compared with the ground track (heading when slow)
+    local intercept = clamp(-nav.xtk / 1852 * NAV_INTERCEPT, -NAV_MAX_INTERCEPT, NAV_MAX_INTERCEPT)
+    local trk = f.track or f.heading
+    if trk then want = clamp(prof.hdgGain * wrap180(nav.dtk + intercept - trk), -L.bank, L.bank) end
   end
   local step = L.bankRate * dt
   ap.rollT = ap.rollT + clamp(want - ap.rollT, -step, step)

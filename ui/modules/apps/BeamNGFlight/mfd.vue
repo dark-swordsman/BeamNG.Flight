@@ -10,7 +10,8 @@
     </div>
     <div ref="body" class="body" :class="{ full: page === 'MAP' }">
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
-        :show-all="!!apt.showAll" />
+        :show-all="!!apt.showAll" :plan="plan" />
+      <MfdFpl v-else-if="page === 'FPL'" :plan="plan" :cursor="cursor" @cursor="cursor = $event" />
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
@@ -25,11 +26,12 @@
 <script setup>
 import { ref, shallowRef, computed, watch } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, arr, airport, wheelStepper } from "./common.js"
+import { SETTINGS, arr, airport, fpl, wheelStepper } from "./common.js"
 import MfdNrst from "./mfdNrst.vue"
 import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
 import MfdMap from "./mfdMap.vue"
+import MfdFpl from "./mfdFpl.vue"
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -37,7 +39,8 @@ const props = defineProps({
   theme: { type: String, default: "night" },
 })
 
-const PAGES = ["MAP", "NRST", "DTO", "INFO"]
+const PAGES = ["MAP", "FPL", "NRST", "DTO", "INFO"]
+const events = useEvents()
 const page = ref("MAP")
 
 // the map's range (an index into SETTINGS.mapRangesNm) and orientation, kept while on other pages
@@ -56,10 +59,24 @@ const selected = computed(() => sel.value && list.value.some(a => a.ident === se
 
 function directTo(code) { if (code) airport("dto", code) }
 
+// the flight plan ('BeamNGFlightPlan', nav.lua) and the FPL page's cursor (0-based; = the length: the end row)
+const plan = shallowRef(null)
+events.on("BeamNGFlightPlan", p => { plan.value = p || null })
+const cursor = ref(0)
+const planLen = computed(() => arr(plan.value && plan.value.waypoints).length)
+watch(planLen, n => { if (cursor.value > n) cursor.value = n })
+// CLR asks for a second press within a few seconds, as real units confirm deleting a whole plan
+const clearArmed = ref(false)
+let clearTimer = null
+function clearPlan() {
+  if (!clearArmed.value) { clearArmed.value = true; clearTimeout(clearTimer); clearTimer = setTimeout(() => { clearArmed.value = false }, 3000); return }
+  clearArmed.value = false
+  fpl("clear")
+}
+
 // INFO: one airport in full, asked from Lua when the page opens or its airport changes
 const infoCode = ref(null)
 const info = shallowRef(null)
-const events = useEvents()
 events.on("BeamNGFlightAirportInfo", data => { info.value = data || null; if (data && data.error) asked = null })
 function showInfo(code) {
   if (!code) return
@@ -103,10 +120,22 @@ const softkeys = computed(() => {
       { label: trackUp.value ? "TRK UP" : "NORTH UP", title: "map orientation: track up / north up", act: () => { trackUp.value = !trackUp.value } },
       { label: "HELI", title: "show heliports too", on: !!props.apt.showAll, act: () => airport("showAll", !props.apt.showAll) },
     ]
+  } else if (page.value === "FPL") {
+    const c = cursor.value, n = planLen.value, onWp = c < n, lua = c + 1   // (Lua: 1-based)
+    keys = [
+      { label: "ACT LEG", title: "make the leg to the cursor's waypoint the active one", act: onWp && c > 0 && (() => fpl("activate", lua)) },
+      { label: "DTO", title: "direct to the cursor's waypoint (the plan carries on after it)", act: onWp && (() => fpl("dto", lua)) },
+      { label: "DEL", title: "remove the cursor's waypoint", act: onWp && (() => fpl("remove", lua)) },
+      { label: "▲", title: "move the cursor's waypoint up", act: onWp && c > 0 && (() => { fpl("up", lua); cursor.value = c - 1 }) },
+      { label: "▼", title: "move the cursor's waypoint down", act: onWp && c < n - 1 && (() => { fpl("down", lua); cursor.value = c + 1 }) },
+      { label: "INV", title: "invert the plan", act: n > 1 && (() => fpl("invert")) },
+      { label: clearArmed.value ? "SURE?" : "CLR", title: "clear the plan (press twice)", on: clearArmed.value, act: n > 0 && clearPlan },
+    ]
   } else if (page.value === "NRST") {
     keys = [
       { label: "DTO", title: "direct to the selected airport", act: s && (() => directTo(s)) },
       { label: "INFO", title: "the selected airport's details", act: s && (() => showInfo(s)) },
+      { label: "+FPL", title: "add the selected airport to the end of the flight plan", act: s && (() => fpl("add", s)) },
       { label: "HELI", title: "show heliports too", on: !!props.apt.showAll, act: () => airport("showAll", !props.apt.showAll) },
     ]
   } else if (page.value === "DTO") {
@@ -136,6 +165,11 @@ function wheel(e) {
   if (!onBar && page.value === "MAP") {   // range: wheel up / away zooms in
     const n = notches(e)
     if (n) zoom(Math.sign(n))
+    return
+  }
+  if (!onBar && page.value === "FPL") {   // move the cursor (the last row is the empty "end of plan" one)
+    const n = notches(e)
+    if (n) cursor.value = Math.max(0, Math.min(planLen.value, cursor.value + n))
     return
   }
   if (!onBar && page.value !== "NRST") {   // scroll the page

@@ -18,6 +18,8 @@ package.loaded['beamngFlight/airports'] = nil
 local airports = require('beamngFlight/airports')
 package.loaded['beamngFlight/direct'] = nil
 local direct = require('beamngFlight/direct')
+package.loaded['beamngFlight/nav'] = nil
+local nav = require('beamngFlight/nav')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -44,6 +46,8 @@ local UI_AIRPORTS_EVENT = 'BeamNGFlightAirports'   -- the nearest list, about on
 local UI_AIRPORTS_S = 1
 local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when the MFD asks (airport('info', code))
 local UI_MAP_EVENT = 'BeamNGFlightMap'   -- the airports and runways around a point, when the MFD's map asks
+local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when it changes
+local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
 local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
@@ -60,6 +64,7 @@ local state = nil
 local lastErr = nil
 local lastDirectErr = nil
 local lightIn = 0
+local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
 
 local function log(level, msg) _G.log(level, TAG, msg) end
@@ -227,10 +232,62 @@ function M.airport(cmd, arg)
     if dto and dto.brg then M.ap('hdgSet', dto.brg) end
     return
   end
-  local ok, err = pcall(direct.command, cmd, arg)
+  local ok, err = pcall(direct.command, cmd, arg, state)
   if not ok then log('E', 'airport ' .. tostring(cmd) .. ': ' .. tostring(err)) end
   if ok then airportsMsg = err else airportsMsg = tostring(err) end   -- (err: direct.command's message, nil when fine)
   airportsIn = 0   -- (the panel sees the change at once)
+end
+
+-- "39.57N 104.85W", "N39.57 W104.85", "39.57,-104.85", "39.57 -104.85": lat, lon (degrees) or nil
+local function parseLatLon(str)
+  local s = tostring(str or ''):upper()
+  local h1, a, h1b, h2, b, h2b = s:match('^%s*([NS]?)%s*(%-?[%d%.]+)%s*([NS]?)[%s,]+([EW]?)%s*(%-?[%d%.]+)%s*([EW]?)%s*$')
+  local lat, lon = tonumber(a), tonumber(b)
+  if not (lat and lon) then return nil end
+  if (h1 .. h1b) == 'S' then lat = -math.abs(lat) end
+  if (h2 .. h2b) == 'W' then lon = -math.abs(lon) end
+  if math.abs(lat) > 90 or math.abs(lon) > 180 then return nil end
+  return lat, lon
+end
+
+-- a waypoint from what the pilot typed: an airport (ident, ICAO, IATA, GPS code), else a lat / lon
+local function findWaypoint(code)
+  local i = airports.ready() and airports.find(tostring(code or ''))
+  if i then return airports.get(i) end
+  local lat, lon = parseLatLon(code)
+  if lat then return nav.userWaypoint(lat, lon) end
+end
+
+-- flight plan commands from the MFD (beamngFlight/nav.lua): 'add' code [index] (an airport or a lat / lon; at the
+-- end by default), 'remove' i, 'up' i, 'down' i, 'activate' i (the leg to waypoint i), 'dto' i (direct to waypoint
+-- i), 'activatePlan' (the leg nearest ahead of the plane), 'clear', 'invert'. Errors show in the MFD's message line.
+function M.fpl(cmd, a, b)
+  local ok, err = pcall(function()
+    local pos = state and state.fields
+    local i = tonumber(a)
+    if cmd == 'add' then
+      local w = findWaypoint(a)
+      if not w then return 'no airport or position ' .. tostring(a) end
+      return nav.insert(w, tonumber(b))
+    elseif cmd == 'remove' then return nav.remove(i)
+    elseif cmd == 'up' then return nav.move(i, -1)
+    elseif cmd == 'down' then return nav.move(i, 1)
+    elseif cmd == 'activate' then return nav.activateLeg(i)
+    elseif cmd == 'dto' then
+      local w = nav.plan().waypoints[i]
+      if not w then return 'no waypoint ' .. tostring(a) end
+      return nav.directTo(w, pos)
+    elseif cmd == 'activatePlan' then
+      if not (pos and pos.lat) then return 'no position' end
+      return nav.activateNearest(pos)
+    elseif cmd == 'clear' then return nav.clear()
+    elseif cmd == 'invert' then return nav.invert()
+    end
+    return 'unknown command ' .. tostring(cmd)
+  end)
+  if not ok then log('E', 'fpl ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  airportsMsg = ok and err or tostring(err)
+  airportsIn = 0
 end
 
 -- the MFD's map: airports and runways within radius m of lat / lon (beamngFlight/map.lua), answered with UI_MAP_EVENT
@@ -281,7 +338,8 @@ function M.onExtensionLoaded()
   loadSources()
   local ok, err = pcall(airports.init, function(level, msg) log(level, msg) end)
   if not ok then log('E', 'airports.init: ' .. tostring(err)) end
-  direct.init(function(level, msg) log(level, msg) end, airports)
+  nav.init(function(level, msg) log(level, msg) end)
+  direct.init(function(level, msg) log(level, msg) end, airports, nav)
 end
 
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
@@ -301,8 +359,6 @@ function M.onUpdate(dtReal)
   local ok, err = pcall(function()
     trackVehicle(dtReal)
     state = buildState(dtReal)
-    autopilot.update(dtReal, shared, state)
-    state.ap = autopilot.ui()
   end)
   -- (a part of its own: a broken airport loader never stops the flight state)
   local aok, aerr = pcall(airports.update)
@@ -317,12 +373,31 @@ function M.onUpdate(dtReal)
   if state then
     state.light = light ~= 'error' and light or nil
     state.airports = airports.status()
-    local dok, dto = pcall(function() direct.update(dtReal, state); return direct.ui(state) end)
-    if not dok and tostring(dto) ~= lastDirectErr then log('E', 'direct: ' .. tostring(dto)) end   -- (once per message)
+    -- the navigator before the autopilot: NAV reads this frame's active leg
+    local dok, dto = pcall(function()
+      direct.update(dtReal, state)
+      nav.update(dtReal, state)
+      state.nav = nav.ui()
+      return nav.target()
+    end)
+    if not dok and tostring(dto) ~= lastDirectErr then log('E', 'nav: ' .. tostring(dto)) end   -- (once per message)
     state.dto, lastDirectErr = dok and dto or nil, not dok and tostring(dto) or nil
+    local pok, perr = pcall(function()
+      autopilot.update(dtReal, shared, state)
+      state.ap = autopilot.ui()
+    end)
+    if not pok then ok, err = false, perr end
   end
   if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
   lastErr = not ok and tostring(err) or nil
+
+  -- the flight plan to the UI when it changed (and now and then, for a UI that just opened)
+  planIn = planIn - dtReal
+  if panelFor > 0 and (nav.version() ~= planSent or planIn <= 0) then
+    planIn, planSent = UI_PLAN_S, nav.version()
+    local fok, fp = pcall(nav.plan)
+    if fok then guihooks.trigger(UI_PLAN_EVENT, fp) else log('E', 'nav.plan: ' .. tostring(fp)) end
+  end
 
   panelFor = panelFor - dtReal
   sendIn = sendIn - dtReal

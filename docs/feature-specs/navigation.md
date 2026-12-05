@@ -50,6 +50,23 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
    NAV in the PFD's mode line. NAV without an active leg: refused with a message.
 6. **Save and load plans**: JSON files in `<user folder>/settings/beamngFlight/plans/`, a catalog on the FPL page.
 
+## Built so far (2026-12-05)
+
+- `beamngFlight/nav.lua`: plan, active leg, DTK / XTK / distance / ETE, fly-by sequencing (lead = r tan(turn / 2), r
+  at 25° bank), CDI scale ENR / TERM, end of plan. The active plan and leg are saved to
+  `<user folder>/settings/beamngFlight/activeplan.json` on every change and restored on load. Flown offline at
+  150 kt from 2 nm off: 45° intercept, captured, a 73° turn rolled out 0.04 nm off the next leg.
+- Direct-to lives in the navigator (`direct.lua` finds the airport and hands it over); `state.dto` stays, filled from
+  the active leg, so the old readers work. `state.nav` carries the numbers; the plan goes to the UI as
+  `BeamNGFlightPlan` when it changes (and every 5 s).
+- Autopilot NAV: target track = DTK + 30° per nm off the leg (at most 45°), flown against the ground track; NAV
+  without a leg is refused, losing the leg falls back to ROL with a message. Key binding "Autopilot: NAV mode".
+- PFD: NAV in the mode line, the lateral deviation scale low in the attitude area (two dots each side, magenta
+  diamond, ENR / TERM), DTK as a magenta line on the heading tape, the active leg's line under it.
+- MFD: FPL page (cursor by click or wheel; add by ident or lat / lon before the cursor or at the end; ACT LEG, DTO,
+  DEL, ▲, ▼, INV, CLR with a second press to confirm), NRST's +FPL, the route on the map (legs, active leg magenta
+  from its start, waypoints).
+
 ## Data
 
 - Waypoint: `{ kind = 'airport' | 'user' (| 'navaid' later), ident, name, lat, lon, elevFt }`.

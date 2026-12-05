@@ -1,0 +1,226 @@
+-- The navigator (docs/feature-specs/navigation.md, milestone 4): the flight plan, the active leg, and per frame the
+-- numbers everything else reads (DTK, XTK, distance, ETE, CDI scale). Like real units: direct-to makes a new active
+-- leg from the present position and never touches the autopilot; the autopilot follows the active leg only in NAV.
+-- Legs are great circles; the next leg becomes active early by the turn's lead distance (fly-by waypoints).
+
+local M = {}
+
+local geo = require('beamngFlight/geo')
+
+local NM = 1852
+local TURN_BANK = 25          -- deg: the bank the turn anticipation assumes (the autopilot's usual limit)
+local G = 9.81
+local CDI_ENR, CDI_TERM = 2 * NM, 1 * NM   -- full-scale deflection en route / terminal (common GPS scaling)
+local TERM_RADIUS = 30 * NM   -- terminal scaling within this of the plan's first or last airport
+
+local SAVE_FILE = '/settings/beamngFlight/activeplan.json'   -- the active plan, kept like a real unit keeps it
+                                                               -- through a power cycle (here: reloads, restarts)
+
+local log = function() end
+local plan = {}               -- waypoints: { kind = 'airport' | 'user', ident, name, lat, lon, elevFt }
+local planVersion = 0         -- bumped on every change (the UI asks for the plan when it changes)
+local leg = nil               -- the active leg: { from = { lat, lon, ident }, to = waypoint, toIndex = i or nil,
+                              --   direct = true for a direct-to }
+local ended = false           -- passed the last waypoint (NAV keeps the last leg's track)
+local out = nil               -- this frame's numbers, for the flight state
+
+local function wp(a)
+  return { kind = a.kind or 'airport', ident = a.ident, name = a.name, lat = a.lat, lon = a.lon, elevFt = a.elevFt }
+end
+local function save()
+  local ok, err = pcall(jsonWriteFile, SAVE_FILE, { plan = plan, leg = leg })
+  if not ok then log('E', 'nav: saving ' .. SAVE_FILE .. ' failed: ' .. tostring(err)) end
+end
+local function changed() planVersion = planVersion + 1; save() end
+
+function M.init(logFn)
+  log = logFn or log
+  local ok, t = pcall(jsonReadFile, SAVE_FILE)
+  if ok and type(t) == 'table' and type(t.plan) == 'table' then
+    plan = {}
+    for _, w in ipairs(t.plan) do if w.lat and w.lon then plan[#plan + 1] = wp(w) end end
+    if type(t.leg) == 'table' and t.leg.to and t.leg.from then
+      leg = { from = t.leg.from, to = t.leg.toIndex and plan[t.leg.toIndex] or wp(t.leg.to), toIndex = t.leg.toIndex,
+        direct = t.leg.direct }
+      if leg.toIndex and not plan[leg.toIndex] then leg = nil end
+    end
+    log('I', string.format('nav: plan of %d waypoint(s) restored%s', #plan, leg and (', active: ' .. tostring(leg.to.ident)) or ''))
+  end
+end
+
+-- a user waypoint at lat / lon, named USR01, USR02... (the first name not in the plan)
+function M.userWaypoint(lat, lon)
+  local used = {}
+  for _, w in ipairs(plan) do used[w.ident] = true end
+  local n = 1
+  while used[string.format('USR%02d', n)] do n = n + 1 end
+  return { kind = 'user', ident = string.format('USR%02d', n), name = string.format('%.4f, %.4f', lat, lon), lat = lat, lon = lon }
+end
+
+-- ---- commands -----------------------------------------------------------------------------------------
+
+-- direct-to a waypoint (an airport record or { ident, lat, lon }) from the present position; if it's in the plan,
+-- the plan carries on after it
+function M.directTo(a, pos)
+  if not (a and a.lat and a.lon) then return 'no waypoint' end
+  if not (pos and pos.lat and pos.lon) then return 'no position' end
+  local idx
+  for i, w in ipairs(plan) do if w.ident == a.ident then idx = i; break end end
+  leg = { from = { lat = pos.lat, lon = pos.lon, ident = 'P.POS' }, to = idx and plan[idx] or wp(a), toIndex = idx,
+    direct = true }
+  ended = false
+  changed()
+  log('I', 'nav: direct to ' .. tostring(a.ident) .. (idx and ' (in the plan)' or ''))
+end
+
+-- cancel a direct-to: back to the plan (the leg ahead of the plane), or no active leg
+function M.cancel(pos)
+  leg, ended = nil, false
+  if #plan >= 2 and pos and pos.lat then M.activateNearest(pos) end
+  changed()
+end
+
+-- make leg i (from plan[i - 1] to plan[i]) the active one
+function M.activateLeg(i)
+  if not (plan[i] and plan[i - 1]) then return 'no leg ' .. tostring(i) end
+  local f = plan[i - 1]
+  leg = { from = { lat = f.lat, lon = f.lon, ident = f.ident }, to = plan[i], toIndex = i }
+  ended = false
+  changed()
+end
+
+-- activate the plan from the leg the plane is on or nearest ahead of it
+function M.activateNearest(pos)
+  local best, bestD
+  for i = 2, #plan do
+    local a, b = plan[i - 1], plan[i]
+    local xt, at = geo.crossAlong(a.lat, a.lon, b.lat, b.lon, pos.lat, pos.lon)
+    local len = geo.distance(a.lat, a.lon, b.lat, b.lon)
+    if at < len then   -- (not yet past this leg's end)
+      local d = math.abs(xt) + math.max(0, -at)
+      if not bestD or d < bestD then best, bestD = i, d end
+    end
+  end
+  return M.activateLeg(best or 2)
+end
+
+-- the plan: insert a waypoint at position i (default: the end), remove one, move one, clear, invert
+function M.insert(a, i)
+  i = math.max(1, math.min(tonumber(i) or (#plan + 1), #plan + 1))
+  table.insert(plan, i, wp(a))
+  if leg and leg.toIndex and leg.toIndex >= i then leg.toIndex = leg.toIndex + 1 end
+  changed()
+end
+function M.remove(i)
+  if not plan[i] then return 'no waypoint ' .. tostring(i) end
+  table.remove(plan, i)
+  if leg and leg.toIndex then
+    if leg.toIndex == i then leg = nil elseif leg.toIndex > i then leg.toIndex = leg.toIndex - 1 end
+  end
+  changed()
+end
+function M.move(i, by)
+  local j = i + by
+  if not (plan[i] and plan[j]) then return end
+  plan[i], plan[j] = plan[j], plan[i]
+  if leg and leg.toIndex then leg = nil end   -- (the active leg changed under it: the pilot activates again)
+  changed()
+end
+function M.clear() plan, leg, ended = {}, nil, false; changed() end
+function M.invert()
+  local r = {}
+  for i = #plan, 1, -1 do r[#r + 1] = plan[i] end
+  plan, leg, ended = r, nil, false
+  changed()
+end
+
+-- ---- every frame ----------------------------------------------------------------------------------------
+
+local function nextLegFrom(i)
+  if not plan[i + 1] then return nil end
+  local f = plan[i]
+  return { from = { lat = f.lat, lon = f.lon, ident = f.ident }, to = plan[i + 1], toIndex = i + 1 }
+end
+
+function M.update(dt, flight)
+  out = nil
+  local f = flight and flight.fields or {}
+  if not leg then return end
+  if not (f.lat and f.lon) then out = { to = leg.to.ident, noPos = true }; return end
+  local a, b = leg.from, leg.to
+  local len = geo.distance(a.lat, a.lon, b.lat, b.lon)
+  local xt, at = geo.crossAlong(a.lat, a.lon, b.lat, b.lon, f.lat, f.lon)
+
+  -- sequencing: the next leg once the remaining distance along this one is within the turn's lead distance
+  local nxt = leg.toIndex and nextLegFrom(leg.toIndex)
+  if nxt then
+    local gs = f.gs or 0
+    local r = gs * gs / (G * math.tan(math.rad(TURN_BANK)))
+    local c1 = geo.bearing(b.lat, b.lon, a.lat, a.lon) + 180   -- (the course arriving at b)
+    local c2 = geo.bearing(b.lat, b.lon, nxt.to.lat, nxt.to.lon)
+    local turn = math.abs((c2 - c1 + 540) % 360 - 180)
+    local lead = turn < 1 and 0 or r * math.tan(math.rad(math.min(turn, 120)) / 2)
+    if len - at <= lead or at >= len then
+      log('I', 'nav: next leg ' .. tostring(nxt.from.ident) .. ' -> ' .. tostring(nxt.to.ident))
+      leg = nxt
+      changed()
+      return M.update(0, flight)
+    end
+  elseif at >= len and not ended then
+    ended = true
+    log('I', 'nav: end of plan (passed ' .. tostring(b.ident) .. ')')
+  end
+
+  -- desired track: the course along the leg at the plane's abeam point (past the end: the leg's final course)
+  local la, lo = geo.destination(a.lat, a.lon, geo.bearing(a.lat, a.lon, b.lat, b.lon), math.max(0, math.min(at, len - 1)))
+  local dtk = geo.bearing(la, lo, b.lat, b.lon)
+  local dis = geo.distance(f.lat, f.lon, b.lat, b.lon)
+
+  -- CDI scale: terminal within TERM_RADIUS of the plan's first or last airport, else en route
+  local scale, scaleName = CDI_ENR, 'ENR'
+  for _, w in ipairs({ plan[1], plan[#plan], not leg.toIndex and leg.to or nil }) do
+    if w and w.kind == 'airport' and geo.distance(f.lat, f.lon, w.lat, w.lon) < TERM_RADIUS then
+      scale, scaleName = CDI_TERM, 'TERM'
+    end
+  end
+
+  out = {
+    from = a.ident, to = b.ident, toName = b.name, toIndex = leg.toIndex, direct = leg.direct or nil,
+    dtk = dtk, xtk = xt, dis = dis, brg = geo.bearing(f.lat, f.lon, b.lat, b.lon),
+    ete = (f.gs or 0) > 1 and dis / f.gs or nil,
+    cdiScale = scale, cdiName = scaleName, ended = ended or nil, planVersion = planVersion,
+  }
+end
+
+-- this frame's numbers for the flight state (nil: no active leg)
+function M.ui() return out end
+
+-- the target in the old direct-to shape (ident, name, dist, brg, eta), for the PFD and MFD until they read nav
+function M.target()
+  if not leg then return nil end
+  local t = { ident = leg.to.ident, name = leg.to.name, elevFt = leg.to.elevFt }
+  if out and not out.noPos then t.dist, t.brg, t.eta = out.dis, out.brg, out.ete end
+  return t
+end
+
+-- the whole plan for the FPL page and the map (sent when planVersion changes): waypoints with leg DTK / distance
+function M.plan()
+  local list = {}
+  for i, w in ipairs(plan) do
+    local e = { kind = w.kind, ident = w.ident, name = w.name, lat = w.lat, lon = w.lon }
+    if i > 1 then
+      local p = plan[i - 1]
+      e.legDtk = geo.bearing(p.lat, p.lon, w.lat, w.lon)
+      e.legDis = geo.distance(p.lat, p.lon, w.lat, w.lon)
+    end
+    list[i] = e
+  end
+  return { version = planVersion, waypoints = list, activeIndex = leg and leg.toIndex or nil,
+    direct = leg and leg.direct and { ident = leg.to.ident, lat = leg.to.lat, lon = leg.to.lon,
+      fromLat = leg.from.lat, fromLon = leg.from.lon } or nil }
+end
+
+function M.version() return planVersion end
+function M.hasLeg() return leg ~= nil end
+
+return M

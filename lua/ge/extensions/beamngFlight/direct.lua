@@ -1,6 +1,6 @@
--- Nearest airports and direct-to (docs/feature-specs/airports.md, #14). Reads the flight state's lat / lon and the
--- airport database (airports.lua); gives the UI a nearest list about once a second and, with a direct-to target,
--- its bearing (initial great-circle true course), distance and ETA every frame.
+-- Nearest airports and the airport commands (docs/feature-specs/airports.md, #14). Reads the flight state's lat / lon
+-- and the airport database (airports.lua); gives the UI a nearest list about once a second. Direct-to itself lives in
+-- the navigator (nav.lua, milestone 4): 'dto' finds the airport and hands it over.
 
 local M = {}
 
@@ -16,7 +16,7 @@ local airports
 local showAll = false
 local nearestIn = 0
 local nearest = nil       -- the last list sent: { { ident, name, kind, dist, brg, rwyFt } } or nil
-local target = nil        -- direct-to: { index, ident, name, lat, lon, elevFt }
+local nav = nil           -- the navigator (nav.lua)
 local reason = nil        -- why there's no list ('no position: needs BeamNG.Earth', 'loading airports')
 
 local function longestRunwayFt(a)
@@ -42,8 +42,8 @@ end
 
 -- ---- called by the core ------------------------------------------------------------------------------
 
-function M.init(logFn, db)
-  log, airports = logFn or log, db
+function M.init(logFn, db, navigator)
+  log, airports, nav = logFn or log, db, navigator
 end
 
 -- every frame: the direct-to numbers for the flight state, and the nearest list when it's due
@@ -59,19 +59,6 @@ function M.update(dt, flight)
     nearestIn = nearestIn - dt
     if nearestIn <= 0 then nearestIn = NEAREST_EVERY_S; refresh(f) end
   end
-end
-
--- what the PFD and the panel show every frame (small): the direct-to target and the numbers to it
-function M.ui(flight)
-  if not target then return nil end
-  local f = flight and flight.fields or {}
-  local out = { ident = target.ident, name = target.name, elevFt = target.elevFt }
-  if f.lat and f.lon then
-    out.dist = geo.distance(f.lat, f.lon, target.lat, target.lon)
-    out.brg = geo.bearing(f.lat, f.lon, target.lat, target.lon)
-    if f.gs and f.gs > 1 then out.eta = out.dist / f.gs end
-  end
-  return out
 end
 
 -- the nearest list for the panel (sent about once a second while the panel is open)
@@ -90,17 +77,16 @@ function M.info(code)
   return a
 end
 
--- commands from the panel: 'dto' (arg: an ident / ICAO / IATA / GPS code), 'clear', 'showAll' (arg: true / false)
--- returns an error message for the panel, or nil
-function M.command(name, arg)
+-- commands from the panel: 'dto' (arg: an ident / ICAO / IATA / GPS code), 'clear', 'showAll' (arg: true / false);
+-- flight: the flight state (the present position for direct-to). Returns an error message for the panel, or nil
+function M.command(name, arg, flight)
+  local pos = flight and flight.fields
   if name == 'dto' then
     local i = airports.find(tostring(arg or ''))
     if not i then return 'no airport ' .. tostring(arg) end
-    local a = airports.get(i)
-    target = { index = i, ident = a.ident, name = a.name, lat = a.lat, lon = a.lon, elevFt = a.elevFt }
-    log('I', 'direct to ' .. a.ident .. ' (' .. a.name .. ')')
+    return nav.directTo(airports.get(i), pos)
   elseif name == 'clear' then
-    target = nil
+    nav.cancel(pos)
   elseif name == 'showAll' then
     showAll = arg == true or arg == 'true'
     nearestIn = 0

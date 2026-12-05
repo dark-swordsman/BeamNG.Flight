@@ -20,6 +20,7 @@ const props = defineProps({
   trackUp: { type: Boolean, default: true },
   theme: { type: String, default: "night" },
   showAll: { type: Boolean, default: false },  // heliports shown (the nearest list's HELI): ask again when it changes
+  plan: { type: Object, default: null },        // the flight plan ('BeamNGFlightPlan'): its legs and the active one
 })
 
 const DRAW_HZ = 12
@@ -131,12 +132,38 @@ function draw() {
     for (const l of labels) haloText(l[0], l[1], l[2], S.label)
   }
 
-  // direct-to: from the plane along the great circle (straight in this projection) to the target
+  // the route: the plan's legs (route colour), the active leg in magenta from where it starts (a direct-to: from where
+  // it was pressed), waypoints with their idents. Legs are drawn straight between their ends: a great circle curves a
+  // little in this projection away from the plane, too little to see at these ranges.
+  const plan = props.plan, wps = arr(plan && plan.waypoints), act = plan && plan.activeIndex
+  const pts = wps.map(w => project(w.lat, w.lon))
+  for (let i = 1; i < wps.length; i++) {
+    const on = act === i + 1
+    ctx.strokeStyle = on ? S.dto.color : S.route.color; ctx.lineWidth = on ? S.dto.width + 1 : S.route.width
+    ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke()
+  }
+  const direct = plan && plan.direct
   const dto = props.state && props.state.dto
-  if (dto && num(dto.dist) && num(dto.brg)) {
+  if (direct && num(direct.fromLat)) {
+    const a = project(direct.fromLat, direct.fromLon), b = project(direct.lat, direct.lon)
+    ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width + 1
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke()
+  } else if (!plan && dto && num(dto.dist) && num(dto.brg)) {   // (no plan message yet: from the plane)
     const p = at(dto.dist, dto.brg)
     ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke()
+  }
+  const toIdent = dto && dto.ident
+  for (let i = 0; i < wps.length; i++) {
+    const p = pts[i]
+    if (!onScreen(p)) continue
+    const on = wps[i].ident === toIdent
+    ctx.fillStyle = on ? S.dto.color : S.route.wpt
+    ctx.beginPath(); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0] + 6, p[1]); ctx.lineTo(p[0], p[1] + 6); ctx.lineTo(p[0] - 6, p[1]); ctx.closePath(); ctx.fill()
+    haloText(wps[i].ident, p[0] + 8, p[1] - 8, { ...S.label, color: on ? S.dto.color : S.label.color })
+  }
+  if (direct && !wps.some(w => w.ident === direct.ident)) {   // a direct-to off the plan: its target too
+    const p = project(direct.lat, direct.lon)
     ctx.fillStyle = S.dto.color
     ctx.beginPath(); ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] + 7, p[1]); ctx.lineTo(p[0], p[1] + 7); ctx.lineTo(p[0] - 7, p[1]); ctx.closePath(); ctx.fill()
   }

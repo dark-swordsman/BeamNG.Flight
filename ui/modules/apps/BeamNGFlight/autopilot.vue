@@ -4,6 +4,7 @@
   <div class="bnf-box bnf-ap">
     <div class="head">
       <span class="bnf-btn mode ap" :class="s.engaged ? 'on' : s.pending ? 'pending' : ''" @click="ap('toggle')">AP</span>
+      <span class="bnf-btn mode" :class="{ on: on('NAV') }" title="follow the active leg (direct-to or flight plan)" @click="ap('nav')">NAV</span>
       <span class="profile">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>
     </div>
     <!-- one row: mode button, the bug in a pill (scroll wheel), a +/- toggle for the step buttons, the steps, SYNC (or
@@ -46,7 +47,7 @@ const sign = reactive({ hdgBug: 1, altBug: 1, vsBug: 1 })   // the +/- toggles
 function on(mode) {
   const a = s.value
   if (!(a.engaged || a.pending)) return false
-  return mode === "HDG" ? a.lat === "HDG" : a.vert === mode
+  return mode === "HDG" || mode === "NAV" ? a.lat === mode : a.vert === mode
 }
 
 // Scroll wheel on a bug's pill steps it, up = more, along the row's ladder (smallest step first): wheelFastRun notches
