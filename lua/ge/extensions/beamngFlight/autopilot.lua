@@ -10,6 +10,13 @@ local MSG_S = 5
 local LOW_SPD_MARGIN = 3   -- m/s: LOW SPD shows this far above protectIas, since the protection acts on the speed
                           -- trend before speed gets there (planes held 3-6 kt above it, 2026-12-04)
 local FT, FPM = 0.3048, 0.00508   -- metres per foot, m/s per ft/min
+-- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
+-- (or Ctrl+L), a snapshot younger than RESUME_MAX_AGE_S (wall clock) for the same vehicle restores the bugs and, if it
+-- was engaged, engages again in the same modes once the plane's data is back (waiting up to RESUME_WAIT_S).
+local RESUME_FILE = '/settings/beamngFlight/apresume.json'
+local SAVE_S = 2
+local RESUME_MAX_AGE_S = 60
+local RESUME_WAIT_S = 20
 
 local log = function() end
 local ap = {
@@ -23,6 +30,8 @@ local ap = {
 }
 local prof, profModel = nil, nil
 local sendIn = 0
+local saveIn = 0
+local resume, resumeWait = nil, 0   -- the snapshot to restore after a reload
 
 local function clamp(x, lo, hi) return math.min(hi, math.max(lo, x)) end
 local function wrap180(d) return (d + 540) % 360 - 180 end
@@ -66,11 +75,19 @@ end
 
 local function send(veh, code) veh:queueLuaCommand(code) end
 
+local function save(ctx)
+  local ok, err = pcall(jsonWriteFile, RESUME_FILE, {
+    t = os.time(), vehId = ctx.vehId, engaged = ap.engaged or ap.pending, lat = ap.lat, vert = ap.vert,
+    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, pitchHold = ap.pitchHold })
+  if not ok then log('E', 'autopilot: saving ' .. RESUME_FILE .. ' failed: ' .. tostring(err)) end
+end
+
 local function disengage(ctx, reason)
   if not (ap.engaged or ap.pending) then return end
   ap.engaged, ap.pending = false, false
   if ctx.veh then send(ctx.veh, string.format('if %s then %s.disengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
   say('off (' .. reason .. ')')
+  if reason ~= 'mod unloaded' then save(ctx) end   -- (switched off on purpose: don't come back after a reload)
 end
 
 local function engage(ctx, flight)
@@ -97,7 +114,36 @@ end
 
 -- ---- called by the core ---------------------------------------------------------------------------
 
-function M.init(logFn) log = logFn end
+function M.init(logFn)
+  log = logFn
+  local ok, t = pcall(jsonReadFile, RESUME_FILE)
+  if ok and type(t) == 'table' and tonumber(t.t) and os.time() - t.t <= RESUME_MAX_AGE_S then
+    resume, resumeWait = t, RESUME_WAIT_S
+    log('I', 'autopilot: will resume (' .. (t.engaged and 'engaged' or 'bugs only') .. ') once vehicle ' ..
+      tostring(t.vehId) .. ' sends data')
+  end
+end
+
+-- after a reload: the same vehicle, a plane, data flowing: restore the bugs, engage, restore the modes
+local function tryResume(dt, ctx, flight)
+  resumeWait = resumeWait - dt
+  if resumeWait <= 0 then log('I', 'autopilot: not resumed (no plane data in ' .. RESUME_WAIT_S .. ' s)'); resume = nil; return end
+  if not ctx.vehId then return end
+  if ctx.vehId ~= resume.vehId then log('I', 'autopilot: not resumed (another vehicle)'); resume = nil; return end
+  local f = flight and flight.fields or {}
+  if ctx.plane ~= true or not (f.roll and f.pitch and f.heading and f.ias) then return end
+  local r = resume
+  resume = nil
+  ap.hdg, ap.alt, ap.vs = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs
+  if not r.engaged then log('I', 'autopilot: bugs restored after a reload'); return end
+  if not engage(ctx, flight) then return end   -- (engage says why)
+  ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or 'ROL'
+  if prof.pitchSign then
+    ap.vert = (r.vert == 'ALT' and ap.alt) and 'ALT' or r.vert == 'VS' and 'VS' or 'PIT'
+    ap.pitchHold = tonumber(r.pitchHold) or f.pitch
+  end
+  log('I', 'autopilot: resuming after a reload (' .. ap.lat .. ' / ' .. ap.vert .. ')')
+end
 
 -- commands from the panel and the key bindings
 function M.command(name, arg, ctx, flight)
@@ -143,7 +189,7 @@ function M.report(vehId, kind, msg, ctx)
   if kind == 'on' then
     if ap.pending then ap.pending, ap.engaged = false, true; say('on (' .. tostring(prof and prof.name) .. ')') end
   elseif kind == 'off' then
-    if ap.engaged or ap.pending then ap.engaged, ap.pending = false, false; say('off (' .. tostring(msg) .. ')') end
+    if ap.engaged or ap.pending then ap.engaged, ap.pending = false, false; say('off (' .. tostring(msg) .. ')'); save(ctx) end
   end
 end
 
@@ -157,6 +203,9 @@ function M.vehicleChanged(ctx)
 end
 
 function M.update(dt, ctx, flight)
+  if resume then tryResume(dt, ctx, flight) end
+  saveIn = saveIn - dt
+  if saveIn <= 0 and not resume then saveIn = SAVE_S; save(ctx) end
   ap.lowSpeed = false
   if not ap.engaged then return end
   local f = flight and flight.fields or {}
@@ -189,6 +238,7 @@ end
 -- The core is unloading (mod off, or a reload of beamngFlight_core): also unload the vehicle side, so the next
 -- engagement loads ap.lua from disk again. Otherwise a core reload kept the old vehicle code running.
 function M.stop(ctx)
+  if not resume then save(ctx) end   -- (a reload resumes from this)
   disengage(ctx, 'mod unloaded')
   if ctx.veh then send(ctx.veh, string.format('if %s then extensions.unload(%q) end', VEH_EXT, VEH_EXT)) end
 end

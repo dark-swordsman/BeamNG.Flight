@@ -92,3 +92,11 @@ Passed 2026-12-04 on both planes; milestone 2 closed. Gains as tuned live in `pl
 3. VS +500 / −500 ft/min holds within ~100 ft/min.
 4. ALT holds within ~50 ft; a bug change of 1000 ft climbs at about `maxVs` and levels off without overshooting much.
 5. Every disconnect cause gives its message; stick input takes over immediately.
+
+## Resume after a reload (2026-12-04)
+
+A reload of our GE code (Mod Dev Tools, `dev/remote.py reload`, Ctrl+L) used to drop the autopilot. Now it saves its
+state (engaged, modes, bugs, vehicle id) to `<user folder>/settings/beamngFlight/apresume.json` every 2 s and on
+unload; after a reload, a snapshot under 60 s old for the same vehicle restores the bugs and, if it was engaged,
+engages again in the same modes once the plane's data is back (gives up after 20 s). Switching it off, or the
+vehicle cutting it, saves at once, so it doesn't come back. The plane flies hands-off for the second or so between.
