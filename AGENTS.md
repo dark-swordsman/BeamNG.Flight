@@ -51,6 +51,12 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 
 ## Testing and releases
 
+- Crash reports: only when dark asks for one or you notice a crash while working. One folder per crash in the
+  gitignored `crash-reports/`, named by the crash time `YYYY-MM-DD-HH-MM-SS`, with a `summary.md` (basic info:
+  versions, what was happening, verdict, what was found and how) and other files only when they add something (a log
+  tail, the crashing stack, the game's minidump from `<user folder>/temp/crashReports/`). Linux core dumps:
+  `coredumpctl list` / `coredumpctl info <pid>`; never copy the core itself (gigabytes).
+
 - Development: the repo is symlinked as `<user folder>/mods/unpacked/beamng_flight` (the game follows symlinks).
   Reload vehicle Lua with Ctrl+R, the UI with F5. Ctrl+L (all GE Lua) also restarts much of BeamNG.Earth and takes a
   while: to reload only our GE code, run `extensions.unload('beamngFlight_core'); extensions.load('beamngFlight_core')`

@@ -4,3 +4,6 @@ CLAUDE.local.md
 
 # Build output never lives here: the game mounts any zip under mods/ (docs/QUIRKS.md)
 *.zip
+
+# Local crash reports (docs: AGENTS.md); machine-specific, never committed
+crash-reports/
