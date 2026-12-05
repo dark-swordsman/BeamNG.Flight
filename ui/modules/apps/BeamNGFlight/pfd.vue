@@ -147,11 +147,11 @@ function vtape(r, v, pxPer, minor, major, side, label) {
 function speed(f, ap) {
   const kt = num(f.ias) ? f.ias * KT : null
   vtape(SPD, kt, 3, 5, 10, "left", t => t < 0 ? "" : String(t))
-  if (ap && num(ap.spd) && kt !== null) {   // the speed bug, on the tape's inner edge (pinned to the ends)
+  readout(SPD.x - 4, SPD.y + SPD.h / 2, SPD.w + 4, 26, kt === null ? "---" : String(Math.max(0, Math.round(kt))))
+  if (ap && num(ap.spd) && kt !== null) {   // the speed bug, on the tape's inner edge (pinned to the ends), over the readout
     const by = SPD.y + SPD.h / 2 - (ap.spd * KT - kt) * 3
     bugMark(SPD.x + SPD.w, Math.max(SPD.y + 7, Math.min(SPD.y + SPD.h - 7, by)), -1)
   }
-  readout(SPD.x - 4, SPD.y + SPD.h / 2, SPD.w + 4, 26, kt === null ? "---" : String(Math.max(0, Math.round(kt))))
   text("IAS kt", SPD.x + SPD.w / 2, SPD.y - 10, 11, C.dim)
   text("GS " + (num(f.gs) ? Math.round(f.gs * KT) : "---"), SPD.x + SPD.w / 2, SPD.y + SPD.h + 12, 12, C.text)
 }
@@ -168,12 +168,12 @@ function bugMark(x, y, dir) {   // dir: +1 points right, -1 left, 0 points down 
 function altitude(f, from, ap) {
   const ft = num(f.alt) ? f.alt * FT : null
   vtape(ALT, ft, 0.25, 100, 100, "right", t => t % 200 === 0 ? String(t) : "")
-  if (ap && num(ap.alt) && ft !== null) {
+  readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? "-----" : String(Math.round(ft)))
+  if (ap && num(ap.alt) && ft !== null) {   // the altitude bug, over the readout so it shows when on the value
     const by = ALT.y + ALT.h / 2 - (ap.alt * FT - ft) * 0.25
     bugMark(ALT.x, Math.max(ALT.y + 7, Math.min(ALT.y + ALT.h - 7, by)), 1)
     text(String(Math.round(ap.alt * FT)), ALT.x + ALT.w / 2, ALT.y - 10, 13, C.bug)
   } else text("ALT ft", ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
-  readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? "-----" : String(Math.round(ft)))
   if (from.alt && from.alt !== "earth") text("(" + from.alt + ")", ALT.x + ALT.w / 2, ALT.y + ALT.h + 12, 11, C.inactive)
 }
 

@@ -115,6 +115,7 @@ function draw() {
     // airports: symbols, then idents (so no symbol covers a label)
     const idents = arr(d.ident), la = arr(d.la), lo = arr(d.lo), k = arr(d.k)
     const labels = []
+    const inPlan = new Set(arr(props.plan && props.plan.waypoints).map(w => w.ident))   // (named by the route layer)
     ctx.lineWidth = 1.5
     for (let i = 0; i < idents.length; i++) {
       const kind = k[i] || "S"
@@ -127,7 +128,7 @@ function draw() {
       if (kind === "W") ctx.rect(p[0] - sym.r, p[1] - sym.r, sym.r * 2, sym.r * 2)
       else ctx.arc(p[0], p[1], sym.r, 0, 2 * Math.PI)
       ctx.fill(); ctx.stroke()
-      if (props.range <= (LABEL_UP_TO[kind] || 0)) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
+      if (props.range <= (LABEL_UP_TO[kind] || 0) && !inPlan.has(idents[i])) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
     }
     for (const l of labels) haloText(l[0], l[1], l[2], S.label)
   }

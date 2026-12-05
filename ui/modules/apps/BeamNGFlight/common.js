@@ -1,7 +1,7 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 18"
+export const BUILD = "flight 19"
 
 // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
 export const SETTINGS = {

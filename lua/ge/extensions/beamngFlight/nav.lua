@@ -104,30 +104,46 @@ function M.activateNearest(pos)
   return M.activateLeg(best or 2)
 end
 
+-- After an edit, find the active waypoint again (by identity: the same table) and rebuild the leg around it, as real
+-- units keep the active leg through plan edits. A plan leg starts at the waypoint before it (or where it started, when
+-- it's now first); a direct-to keeps its start. fallback: the index to use when the active waypoint was deleted (the
+-- one after it becomes active).
+local function reresolve(fallback)
+  if not (leg and leg.toIndex) then return end
+  local at
+  for k, w in ipairs(plan) do if w == leg.to then at = k; break end end
+  if not at and fallback and plan[fallback] then at = fallback end
+  if not at then leg = nil; return end
+  leg.to, leg.toIndex = plan[at], at
+  if not leg.direct and plan[at - 1] then
+    local f = plan[at - 1]
+    leg.from = { lat = f.lat, lon = f.lon, ident = f.ident }
+  end
+end
+
 -- the plan: insert a waypoint at position i (default: the end), remove one, move one, clear, invert
 function M.insert(a, i)
   i = math.max(1, math.min(tonumber(i) or (#plan + 1), #plan + 1))
   table.insert(plan, i, wp(a))
-  if leg and leg.toIndex and leg.toIndex >= i then leg.toIndex = leg.toIndex + 1 end
+  reresolve()
   changed()
 end
 function M.remove(i)
   if not plan[i] then return 'no waypoint ' .. tostring(i) end
+  local wasActive = leg and leg.to == plan[i]
   table.remove(plan, i)
-  if leg and leg.toIndex then
-    if leg.toIndex == i then leg = nil elseif leg.toIndex > i then leg.toIndex = leg.toIndex - 1 end
-  end
+  reresolve(wasActive and i or nil)
   changed()
 end
 function M.move(i, by)
   local j = i + by
   if not (plan[i] and plan[j]) then return end
   plan[i], plan[j] = plan[j], plan[i]
-  if leg and leg.toIndex then leg = nil end   -- (the active leg changed under it: the pilot activates again)
+  reresolve()
   changed()
 end
 function M.clear() plan, leg, ended = {}, nil, false; changed() end
-function M.invert()
+function M.invert()   -- (the way back: the active leg ends; activate a leg of the inverted plan)
   local r = {}
   for i = #plan, 1, -1 do r[#r + 1] = plan[i] end
   plan, leg, ended = r, nil, false

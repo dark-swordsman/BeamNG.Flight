@@ -38,7 +38,9 @@ local satFor = { roll = 0, pitch = 0 }
 local ctl = DEFAULT_CONTROLS
 -- auto-throttle (SPD): holds an indicated airspeed with the plane's throttle lever (profile.throttle: the electrics
 -- that hold the lever, its range, what shows the pilot moving it). Moving the throttle disconnects SPD only.
-local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008 }   -- throttle per m/s of IAS error, per m/s-second
+local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008, kd = 0.12 }   -- throttle per m/s of IAS error, per m/s-second,
+                                                                   -- per m/s² of speed trend (damping: without it SPD
+                                                                   -- overshot a 20 kt change, 2026-12-05)
 local THROTTLE_RATE = 0.25                               -- the most the lever moves per second
 local at = { on = false, lever = 0, i = 0 }
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
@@ -145,7 +147,7 @@ local function speedHold(dt, m, spd)
   local G = prof.gains.speedHold or DEFAULT_SPEED_GAINS
   local e = spd - (m.ias or 0)
   at.i = clamp(at.i + e * G.ki * dt, lo - hi, hi - lo)
-  local want = clamp(at.base + G.kp * e + at.i, lo, hi)
+  local want = clamp(at.base + G.kp * e + at.i - (G.kd or DEFAULT_SPEED_GAINS.kd) * iasRate, lo, hi)
   local step = THROTTLE_RATE * dt
   at.lever = at.lever + clamp(want - at.lever, -step, step)
   for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
