@@ -116,12 +116,8 @@ end
 M.updateGFX = updateGFX
 M.onReset = onReset
 M.onExtensionLoaded = function()
-  -- (only planes: GE should never load us elsewhere, but if it does, say so and stay out of the way)
-  active = controller.getController('airplaneSurfaces') ~= nil
-  if not active then
-    log('W', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID() .. ', which is not a plane; staying idle')
-    return
-  end
+  -- (GE loads us only into what it counts as a plane: the stock airplaneSurfaces, or a model it has a profile for)
+  active = true
   onReset()
   log('I', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID())
 end

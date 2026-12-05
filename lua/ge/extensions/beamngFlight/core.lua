@@ -1,6 +1,6 @@
 -- beamngFlight_core: builds the flight state every frame from the sources in sources/ and sends it to the UI
 -- (docs/ARCHITECTURE.md). Also tracks the player's vehicle and whether it is a plane: a vehicle with the stock
--- airplaneSurfaces controller.
+-- airplaneSurfaces controller, or one with a plane profile (planes/<model>.lua).
 
 local M = {}
 
@@ -180,11 +180,18 @@ function M.getState() return state end
 -- the airport database (beamngFlight/airports.lua); for consumers in GE
 function M.airports() return airports end
 
--- the vehicle VM's answer to detect()
+-- a plane profile for this jbeam model (planes/<model>.lua): a plane we know, whatever controller it flies with
+local function hasProfile(model)
+  return type(model) == 'string' and model:match('^[%w_%-]+$') ~= nil and
+    FS:fileExists('/lua/ge/extensions/beamngFlight/planes/' .. model .. '.lua')
+end
+
+-- the vehicle VM's answer to detect(): a plane has the stock airplaneSurfaces controller, or a profile of ours (plane
+-- mods with their own controls: the profile's `controls` says how to fly them)
 function M.vehicleInfo(id, isPlane)
   if id ~= shared.vehId then return end
   local was = shared.plane
-  shared.plane = isPlane == true
+  shared.plane = isPlane == true or hasProfile(shared.model)
   if was ~= shared.plane then
     local veh = be:getObjectByID(id)
     log('I', string.format('player vehicle %d (%s): %s', id, veh and veh:getJBeamFilename() or '?',

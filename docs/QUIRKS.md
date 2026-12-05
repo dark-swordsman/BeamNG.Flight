@@ -114,6 +114,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 
 - (2026-12-04) The planes' flight model is plain jbeam: lift / drag triangles (`liftCoef`, `stallAngle`, `dragCoef`)
   and hydros moving the control surfaces. No Lua flight model.
+- (2026-12-05) Not every plane mod uses `airplaneSurfaces`. Seen: the Mirage loads it but its bindings write
+  `electrics.elevator / aileron` directly; the Avro Arrow has its own main controller (`dm_aircraft`) that drives
+  `electrics.aileron / elevator` with "gradual" key modes and axis flags; the Spitfire has no flight controller, its
+  bindings set `electrics.pitch / roll / yaw` and the hydros read those. So: detect planes by `airplaneSurfaces` *or*
+  a profile of ours, and map our standard roll / pitch commands per plane (profile `controls`).
 - (2026-12-04) Control sign conventions differ between plane mods: the Strato (vehicle `aerobatic`) binds
   "elevator up" to `input.event('elevator', -VALUE)`, the CL-215 binds "pitch up" to `+VALUE`. Anything that drives
   the controls (autopilot) needs a per-plane sign, or must find it out.

@@ -1,5 +1,12 @@
 -- Plane profile used when a plane has none of its own (file named after its jbeam model, e.g. aerobatic.lua). Fields:
 --   name                    shown in the panel
+--   controls                (optional) how this plane takes roll and pitch: the interpretation layer between the
+--                           autopilot's standard commands and the plane (lua/vehicle/extensions/beamngFlight/ap.lua).
+--                           Omitted: the stock airplaneSurfaces. Fields: roll / pitch (the electrics to drive), held
+--                           (true: nothing rewrites them every frame, e.g. key bindings that set them directly, so
+--                           our last addition is taken out first), controller (a vehicle controller by name, for:),
+--                           holdFields (its fields set true while engaged, false after), pilotFields (its fields that
+--                           show pilot input: over limits.override disconnects)
 --   rollSign, pitchSign     the electrics sign that rolls right / raises the nose (pitchSign nil: vertical modes off,
 --                           since the wrong sign would dive instead of climb)
 --   gains.roll / .pitch     kp (per degree of error), ki (per degree-second), kd (per degree/s of rate); commands are

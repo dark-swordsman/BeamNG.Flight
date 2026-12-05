@@ -4,7 +4,7 @@ A navigator (flight plan, active leg, sequencing), a flight plan page on the MFD
 deviation indicator on the PFD, and an autopilot NAV mode that follows the active leg. Issues #16 (flight plans),
 #17 (CDI and NAV mode), #18 (route line).
 
-Status: draft for dark (2026-12-04).
+Status: agreed with dark (2026-12-05).
 
 Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it says so.
 
@@ -57,11 +57,11 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
 - Lat / lon entry format: decimal degrees (`39.57N 104.85W` or `39.57,-104.85`); user waypoints get a name like
   `USR01`.
 
-## Questions for dark
+## Decided (dark, 2026-12-05)
 
-- **CDI form**: (a) a deviation bar under our heading tape (the airliner style: PFD tape, map on another screen), or
-  (b) an HSI rose at the bottom of the PFD (the common light-aircraft style: compass card, course needle, deviation
-  bar). (a) fits today's PFD; (b) is a bigger change to it.
-- **NAV capture**: direct capture (above), or arm-then-capture with HDG until the intercept?
-- **BeamNG.Earth's GPS route**: import it as a plan (it's roads, so mostly useless for flying), or ignore it?
-- **VFR**: user waypoints by clicking the map is the VFR way to plan; first version or later?
+- CDI: (a) a deviation bar under the heading tape now; (b) an HSI rose later. Longer term the PFD becomes a set of
+  generic parts that a plane's profile can pick from (or add its own), so both can exist.
+- NAV capture: direct capture now. Arm-then-capture later, as a per-plane / per-unit option once the autopilot's
+  behaviour is configurable.
+- BeamNG.Earth's GPS route: ignored (it follows roads).
+- Waypoints by clicking the map: in, after the FPL page works (real units let the map cursor make a user waypoint).

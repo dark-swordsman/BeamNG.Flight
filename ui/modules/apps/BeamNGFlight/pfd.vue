@@ -297,7 +297,7 @@ function draw() {
   dtoLine(state.dto); corners(f); modes(ap); status(state)
   if (state.plane === false || state.plane === undefined || state.plane === null) {
     ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)
-    text(state.plane === false ? "Not a plane (no airplaneSurfaces)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),
+    text(state.plane === false ? "Not a plane (no airplaneSurfaces, no profile)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),
       W / 2, H / 2 - 10, 18, C.text)
   }
 }

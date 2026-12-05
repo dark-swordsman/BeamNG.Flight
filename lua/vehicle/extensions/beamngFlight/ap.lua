@@ -1,9 +1,11 @@
 -- beamngFlight_ap (vehicle VM): the autopilot's inner loops and its output to the controls (docs/feature-specs/
 -- autopilot.md). GE (lua/ge/extensions/beamngFlight/autopilot.lua) engages it with a plane profile and sends targets
 -- ~30 Hz: a bank angle, and a pitch or a vertical speed. Every frame this turns them into aileron and elevator
--- commands from beamngFlight_probe's attitude and ADDS them to electrics.aileron / elevator. That happens in the
--- extensions' updateGFX hook, which lua/vehicle/main.lua runs after controller.updateGFX (airplaneSurfaces writes
--- stick + trim there) and before hydros.updateGFX (which moves the surfaces): the pilot's input and trim stay in.
+-- commands from beamngFlight_probe's attitude, in one standard form (positive = right wing down / nose up, fractions
+-- of full travel), and the plane profile's `controls` maps them onto what this plane reads (see applyControls). That
+-- happens in the extensions' updateGFX hook, which lua/vehicle/main.lua runs after controller.updateGFX (a flight
+-- controller writes stick + trim there) and before hydros.updateGFX (which moves the surfaces): the pilot's input and
+-- trim stay in.
 
 local M = {}
 
@@ -16,6 +18,11 @@ local IAS_RATE_TAU_S = 1.0     -- smoothing of the airspeed trend used by the lo
 
 local abs, min, max, asin, deg = math.abs, math.min, math.max, math.asin, math.deg
 
+-- The interpretation layer: a profile's `controls` says how this plane takes roll and pitch (planes/default.lua).
+-- Default: the stock airplaneSurfaces, which rewrites electrics.aileron / elevator every frame from stick and trim,
+-- so we add on top and read the pilot from input.*.
+local DEFAULT_CONTROLS = { roll = 'aileron', pitch = 'elevator', held = false }
+
 local engaged = false
 local prof = nil
 local tgt = nil                -- { roll = deg, mode = 'pitch' | 'vs' | 'none', value = deg | m/s }
@@ -25,6 +32,9 @@ local ail, ele = 0, 0          -- commands now (after rate limiting), in "positi
 local ailF, eleF = 0, 0        -- command targets after the low-pass
 local lastIas, iasRate = nil, 0
 local traceIn = 0
+local ctl = DEFAULT_CONTROLS
+local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
+local pilotRef = { roll = 0, pitch = 0 }   -- the pilot's value at engage (held controls)
 
 local function clamp(x, lo, hi) return min(hi, max(lo, x)) end
 
@@ -35,6 +45,15 @@ end
 
 local function stop(reason, tell)
   if not engaged then return end
+  -- held controls: take our last addition back out, so the surfaces go back to where the pilot left them
+  if ctl.held then
+    for _, a in ipairs({ 'roll', 'pitch' }) do
+      if ctl[a] and electrics.values[ctl[a]] then electrics.values[ctl[a]] = electrics.values[ctl[a]] - added[a] end
+    end
+    added = { roll = 0, pitch = 0 }
+  end
+  local c = ctl.controller and controller.getController(ctl.controller)
+  for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = false end end
   engaged, tgt, ail, ele = false, nil, 0, 0
   log('I', 'beamngFlight', 'ap: disengaged: ' .. tostring(reason))
   if tell then report('off', reason) end
@@ -42,8 +61,52 @@ end
 
 -- ---- called by GE ---------------------------------------------------------------------------------
 
+-- the controller named by controls.controller (Arrow's dm_aircraft), or nil
+local function ctlController()
+  return ctl.controller and controller.getController(ctl.controller) or nil
+end
+
+-- the value the pilot has set on axis a ('roll' / 'pitch'): held controls keep our last addition in them
+local function pilotValue(a)
+  local v = electrics.values[ctl[a]] or 0
+  return ctl.held and v - added[a] or v
+end
+
+-- the pilot moving the controls: true and which. Default: the stick and keys (input.*); held controls: the value
+-- moved since engage; plus any controller fields the profile names (controls.pilotFields).
+local function pilotMoved(override)
+  if ctl.held then
+    for _, a in ipairs({ 'roll', 'pitch' }) do
+      if abs(pilotValue(a) - pilotRef[a]) > override then return true end
+    end
+  elseif abs(input.aileron or 0) > override or abs(input.elevator or 0) > override then
+    return true
+  end
+  local c = ctlController()
+  for _, f in ipairs(ctl.pilotFields or {}) do
+    if c and abs(tonumber(c[f]) or 0) > override then return true end
+  end
+  return false
+end
+
+-- write our roll / pitch commands (standard form) to the plane's controls
+local function applyControls(roll, pitch)
+  local c = ctlController()
+  for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = true end end   -- (e.g. dm_aircraft: hands off the electrics)
+  local out = { roll = prof.rollSign * roll, pitch = prof.pitchSign and prof.pitchSign * pitch or nil }
+  for _, a in ipairs({ 'roll', 'pitch' }) do
+    if out[a] then
+      electrics.values[ctl[a]] = pilotValue(a) + out[a]
+      added[a] = out[a]
+    end
+  end
+end
+
 function M.engage(profile)
   prof = profile
+  ctl = profile and profile.controls or DEFAULT_CONTROLS
+  added = { roll = 0, pitch = 0 }
+  pilotRef = { roll = pilotValue('roll'), pitch = pilotValue('pitch') }
   engaged, tgt, tgtAge, traceIn = true, nil, 0, 0
   iRoll, iPitch, ail, ele, ailF, eleF, lastIas, iasRate = 0, 0, 0, 0, 0, 0, nil, 0
   log('I', 'beamngFlight', 'ap: engaged with profile ' .. tostring(profile and profile.name))
@@ -74,9 +137,7 @@ local function updateGFX(dt)
   end
 
   -- disconnects
-  if abs(input.aileron or 0) > L.override or abs(input.elevator or 0) > L.override then
-    return stop('pilot input', true)
-  end
+  if pilotMoved(L.override) then return stop('pilot input', true) end
   if abs(m.roll) > L.tripBank or abs(m.pitch) > L.tripPitch then
     return stop(string.format('attitude out of limits (bank %.0f°, pitch %.0f°)', m.roll, m.pitch), true)
   end
@@ -112,14 +173,13 @@ local function updateGFX(dt)
     eleT = clamp(G.pitch.kp * eP - G.pitch.kd * (m.pitchRate or 0) + iPitch, -L.authority, L.authority)
   end
 
-  -- low-pass and rate limit, then add to what airplaneSurfaces wrote (stick + trim)
+  -- low-pass and rate limit, then onto the plane's controls
   local k = min(1, dt / CMD_TAU_S)
   ailF, eleF = ailF + (ailT - ailF) * k, eleF + (eleT - eleF) * k
   local step = L.rate * dt
   ail = ail + clamp(ailF - ail, -step, step)
   ele = ele + clamp(eleF - ele, -step, step)
-  electrics.values.aileron = (electrics.values.aileron or 0) + prof.rollSign * ail
-  if prof.pitchSign then electrics.values.elevator = (electrics.values.elevator or 0) + prof.pitchSign * ele end
+  applyControls(ail, ele)
 
   traceIn = traceIn - dt
   if traceIn <= 0 then
