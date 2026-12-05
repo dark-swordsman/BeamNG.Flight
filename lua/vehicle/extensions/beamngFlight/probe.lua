@@ -18,6 +18,12 @@ local sendIn = 0
 local active = false        -- only in a plane (set on load)
 local lastVx, lastVy, lastVz = nil, nil, nil
 local gLoad = nil
+local lastRoll, lastPitch = nil, nil
+local rollRate, pitchRate = 0, 0
+local RATE_TAU_S = 0.05     -- smoothing of the attitude rates
+
+-- the latest measurement, every frame (nil before the first): read by beamngFlight_ap, the autopilot's inner loops
+M.latest = nil
 
 -- a number as Lua source; nil for nan / inf (they would break the GE side's parse)
 local function num(x)
@@ -61,13 +67,23 @@ local function measure(dt)
   lastVx, lastVy, lastVz = v.x, v.y, v.z
 
   local slow = tas < 5   -- (AoA and slip mean nothing below ~10 kt: at rest, jitter gives random angles)
+  local pitch, roll = deg(asin(max(-1, min(1, fz)))), deg(atan2(-rz, uz))   -- nose up / right wing down positive
+  -- rates (deg/s) by difference, the roll's across the +-180 seam
+  if lastRoll and dt > 0 then
+    local k = min(1, dt / RATE_TAU_S)
+    rollRate = rollRate + (((roll - lastRoll + 540) % 360 - 180) / dt - rollRate) * k
+    pitchRate = pitchRate + ((pitch - lastPitch) / dt - pitchRate) * k
+  end
+  lastRoll, lastPitch = roll, pitch
   return {
     ias = ias,
     tas = tas,
     gs = sqrt(v.x * v.x + v.y * v.y),
     vs = v.z,
-    pitch = deg(asin(max(-1, min(1, fz)))),
-    roll = deg(atan2(-rz, uz)),                       -- right wing down positive
+    pitch = pitch,
+    roll = roll,
+    rollRate = rollRate,
+    pitchRate = pitchRate,
     heading = (deg(atan2(fx, fy)) + 360) % 360,       -- world frame: +y is north only at BeamNG.Earth's anchor
     aoa = not slow and deg(atan2(-aU, aF)) or nil,    -- air from below the nose positive
     slip = not slow and deg(atan2(aR, aF)) or nil,    -- moving right through the air positive
@@ -81,6 +97,7 @@ local function updateGFX(dt)
   if not active then return end
   sendIn = sendIn - dt
   local m = measure(dt)
+  M.latest = m
   if sendIn > 0 then return end
   sendIn = SEND_S
   if not m then return end
@@ -92,6 +109,8 @@ end
 
 local function onReset()
   lastVx, lastVy, lastVz, gLoad = nil, nil, nil, nil
+  lastRoll, lastPitch, rollRate, pitchRate = nil, nil, 0, 0
+  M.latest = nil
 end
 
 M.updateGFX = updateGFX

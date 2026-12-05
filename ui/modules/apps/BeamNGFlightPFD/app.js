@@ -3,7 +3,7 @@
 // Display only. Drawn on a canvas in a fixed 500 x 360 layout, scaled to the app's size.
 angular.module('beamng.apps')
 .directive('beamngFlightPfd', [function () {
-  var BUILD = 'pfd 1'
+  var BUILD = 'pfd 2'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -20,7 +20,7 @@ angular.module('beamng.apps')
   var C = {
     sky: '#2f6fb4', ground: '#7a5230', line: '#ffffff', tape: 'rgba(20,24,30,0.78)', text: '#eef1f4',
     box: '#000000', sym: '#ffd400', dim: 'rgba(238,241,244,0.6)', bad: '#f44336',
-    ok: '#4caf50', inactive: '#ffb300', error: '#f44336'
+    ok: '#4caf50', inactive: '#ffb300', error: '#f44336', bug: '#00e5ff', mode: '#4caf50'
   }
 
   return {
@@ -160,15 +160,28 @@ angular.module('beamng.apps')
         text('GS ' + (num(f.gs) ? Math.round(f.gs * KT) : '---'), SPD.x + SPD.w / 2, SPD.y + SPD.h + 12, 12, C.text)
       }
 
-      function altitude (f, from) {
+      // a bug: a cyan notch on a tape's inner edge, at offset px from its middle (pinned to the ends when off the tape)
+      function bugMark (x, y, dir) {   // dir: +1 points right, -1 left, 0 points down (heading tape)
+        ctx.fillStyle = C.bug
+        ctx.beginPath()
+        if (dir === 0) { ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x + 7, y + 6); ctx.lineTo(x, y + 2); ctx.lineTo(x - 7, y + 6) }
+        else { ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.lineTo(x + 6 * dir, y + 7); ctx.lineTo(x + 2 * dir, y); ctx.lineTo(x + 6 * dir, y - 7) }
+        ctx.closePath(); ctx.fill()
+      }
+
+      function altitude (f, from, ap) {
         var ft = num(f.alt) ? f.alt * FT : null
         vtape(ALT, ft, 0.25, 100, 100, 'right', function (t) { return t % 200 === 0 ? String(t) : '' })
+        if (ap && num(ap.alt) && ft !== null) {
+          var by = ALT.y + ALT.h / 2 - (ap.alt * FT - ft) * 0.25
+          bugMark(ALT.x, Math.max(ALT.y + 7, Math.min(ALT.y + ALT.h - 7, by)), 1)
+          text(String(Math.round(ap.alt * FT)), ALT.x + ALT.w / 2, ALT.y - 10, 13, C.bug)
+        } else text('ALT ft', ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
         readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? '-----' : String(Math.round(ft)))
-        text('ALT ft', ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
         if (from.alt && from.alt !== 'earth') text('(' + from.alt + ')', ALT.x + ALT.w / 2, ALT.y + ALT.h + 12, 11, C.inactive)
       }
 
-      function vsi (f) {
+      function vsi (f, ap) {
         var r = VSI, mid = r.y + r.h / 2
         ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
         ctx.strokeStyle = C.dim; ctx.lineWidth = 1
@@ -177,6 +190,7 @@ angular.module('beamng.apps')
         })
         ctx.beginPath(); ctx.moveTo(r.x, mid); ctx.lineTo(r.x + r.w, mid); ctx.stroke()
         if (!num(f.vs)) { cross(r); return }
+        if (ap && ap.engaged && ap.vert === 'VS' && num(ap.vs)) bugMark(r.x + r.w, mid - vsPx(ap.vs * FPM), -1)
         var fpm = f.vs * FPM
         ctx.fillStyle = C.text
         var h = vsPx(fpm)
@@ -190,7 +204,7 @@ angular.module('beamng.apps')
         return fpm < 0 ? -px : px
       }
 
-      function heading (f, from) {
+      function heading (f, from, ap) {
         var r = HDG, h = f.heading
         ctx.save()
         ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
@@ -209,14 +223,35 @@ angular.module('beamng.apps')
         }
         ctx.restore()
         if (!num(h)) { cross(r); return }
+        if (ap && num(ap.hdg)) {
+          var off = ((ap.hdg - h + 540) % 360 - 180) * 3
+          bugMark(r.x + r.w / 2 + Math.max(-r.w / 2 + 7, Math.min(r.w / 2 - 7, off)), r.y, 0)
+        }
         readout(CX - 28, r.y - 2, 56, 22, pad3(h) + '°')
         text(from.heading === 'earth' ? 'TRUE' : 'WORLD', r.x + r.w + 6, r.y + r.h / 2, 11,
           from.heading === 'earth' ? C.dim : C.inactive, 'left')
       }
 
       function corners (f) {
-        text('AoA ' + (num(f.aoa) ? f.aoa.toFixed(1) + '°' : '---'), ATT.x + 4, 14, 13, C.text, 'left')
-        text('G ' + (num(f.g) ? f.g.toFixed(1) : '---'), ATT.x + ATT.w - 4, 14, 13, C.text, 'right')
+        text('AoA ' + (num(f.aoa) ? f.aoa.toFixed(1) + '°' : '---'), SPD.x - 4, 14, 13, C.text, 'left')
+        text('G ' + (num(f.g) ? f.g.toFixed(1) : '---'), W - 6, 14, 13, C.text, 'right')
+      }
+
+      // the autopilot's mode line, top centre: modes in green when engaged, bug values in cyan
+      function modes (ap) {
+        if (!ap) return
+        var y = 14, parts = []
+        if (ap.engaged || ap.pending) {
+          parts.push(['AP', ap.pending ? C.inactive : C.mode])
+          parts.push([ap.lat === 'HDG' ? 'HDG ' + pad3(ap.hdg) : 'ROL', C.mode])
+          if (ap.vert === 'ALT') parts.push(['ALT ' + Math.round(ap.alt * FT), C.mode])
+          else if (ap.vert === 'VS') parts.push(['VS ' + (ap.vs > 0 ? '+' : '') + Math.round(ap.vs * FPM), C.mode])
+          else if (ap.vert === 'PIT') parts.push(['PIT', C.mode])
+        } else parts.push(['AP OFF', C.dim])
+        ctx.font = 'bold 13px sans-serif'
+        var widths = parts.map(function (p) { return ctx.measureText(p[0]).width }), gap = 12
+        var x = CX - (widths.reduce(function (a, b) { return a + b }, 0) + gap * (parts.length - 1)) / 2
+        parts.forEach(function (p, i) { text(p[0], x, y, 13, p[1], 'left'); x += widths[i] + gap })
       }
 
       function status (s) {
@@ -241,7 +276,8 @@ angular.module('beamng.apps')
           return
         }
         var f = state.fields || {}, from = state.from || {}
-        attitude(f); speed(f); altitude(f, from); vsi(f); heading(f, from); corners(f); status(state)
+        var ap = state.ap
+        attitude(f); speed(f); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap); corners(f); modes(ap); status(state)
         if (state.plane === false || state.plane === undefined || state.plane === null) {
           ctx.fillStyle = 'rgba(10,12,16,0.7)'; ctx.fillRect(0, 0, W, H - 26)
           text(state.plane === false ? 'Not a plane (no airplaneSurfaces)' : (state.vehId ? 'Checking the vehicle…' : 'No vehicle'),

@@ -1,0 +1,21 @@
+{
+  "domElement": "<beamng-flight-ap></beamng-flight-ap>",
+  "name": "BeamNG.Flight Autopilot",
+  "types": [
+    "ui.apps.categories.utility"
+  ],
+  "description": "Autopilot controls: on / off, heading, altitude and vertical speed modes, and their bugs.",
+  "css": {
+    "top": "490px",
+    "left": "10px",
+    "width": "330px",
+    "height": "190px"
+  },
+  "author": "dark",
+  "version": "1.0",
+  "directive": "beamngFlightAp",
+  "appName": "beamngFlightAp",
+  "category": "BeamNG.Flight",
+  "isAuxiliary": false,
+  "interactive": "required"
+}

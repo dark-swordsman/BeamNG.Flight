@@ -1,0 +1,82 @@
+{
+ "beamngFlight_apToggle": {
+  "cat": "gameplay",
+  "order": 200,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('toggle') end",
+  "title": "BeamNG.Flight: Autopilot on / off",
+  "desc": "Engages the autopilot (wings level, pitch hold) or disconnects it."
+ },
+ "beamngFlight_apHdg": {
+  "cat": "gameplay",
+  "order": 201,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('hdg') end",
+  "title": "BeamNG.Flight: Autopilot: heading mode",
+  "desc": "Turns to and holds the heading bug (engages the autopilot if it is off)."
+ },
+ "beamngFlight_apAlt": {
+  "cat": "gameplay",
+  "order": 202,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('alt') end",
+  "title": "BeamNG.Flight: Autopilot: altitude hold",
+  "desc": "Holds the current altitude; change the altitude bug to climb or descend to a new one."
+ },
+ "beamngFlight_apVs": {
+  "cat": "gameplay",
+  "order": 203,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('vs') end",
+  "title": "BeamNG.Flight: Autopilot: vertical speed mode",
+  "desc": "Holds the current vertical speed; change it with the VS bug."
+ },
+ "beamngFlight_apHdgDec": {
+  "cat": "gameplay",
+  "order": 204,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('hdgBug', -5) end",
+  "title": "BeamNG.Flight: Autopilot: heading bug -5°",
+  "desc": "Autopilot: heading bug -5°."
+ },
+ "beamngFlight_apHdgInc": {
+  "cat": "gameplay",
+  "order": 205,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('hdgBug', 5) end",
+  "title": "BeamNG.Flight: Autopilot: heading bug +5°",
+  "desc": "Autopilot: heading bug +5°."
+ },
+ "beamngFlight_apAltDec": {
+  "cat": "gameplay",
+  "order": 206,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('altBug', -100) end",
+  "title": "BeamNG.Flight: Autopilot: altitude bug -100 ft",
+  "desc": "Autopilot: altitude bug -100 ft."
+ },
+ "beamngFlight_apAltInc": {
+  "cat": "gameplay",
+  "order": 207,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('altBug', 100) end",
+  "title": "BeamNG.Flight: Autopilot: altitude bug +100 ft",
+  "desc": "Autopilot: altitude bug +100 ft."
+ },
+ "beamngFlight_apVsDec": {
+  "cat": "gameplay",
+  "order": 208,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('vsBug', -100) end",
+  "title": "BeamNG.Flight: Autopilot: vertical speed bug -100 ft/min",
+  "desc": "Autopilot: vertical speed bug -100 ft/min."
+ },
+ "beamngFlight_apVsInc": {
+  "cat": "gameplay",
+  "order": 209,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('vsBug', 100) end",
+  "title": "BeamNG.Flight: Autopilot: vertical speed bug +100 ft/min",
+  "desc": "Autopilot: vertical speed bug +100 ft/min."
+ }
+}

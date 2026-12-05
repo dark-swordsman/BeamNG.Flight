@@ -1,0 +1,45 @@
+{
+ "displayName": "Keyboard",
+ "bindings": [
+  {
+   "control": "alt 1",
+   "action": "beamngFlight_apToggle"
+  },
+  {
+   "control": "alt 2",
+   "action": "beamngFlight_apHdg"
+  },
+  {
+   "control": "alt 3",
+   "action": "beamngFlight_apAlt"
+  },
+  {
+   "control": "alt 4",
+   "action": "beamngFlight_apVs"
+  },
+  {
+   "control": "alt h",
+   "action": "beamngFlight_apHdgDec"
+  },
+  {
+   "control": "alt j",
+   "action": "beamngFlight_apHdgInc"
+  },
+  {
+   "control": "alt pagedown",
+   "action": "beamngFlight_apAltDec"
+  },
+  {
+   "control": "alt pageup",
+   "action": "beamngFlight_apAltInc"
+  },
+  {
+   "control": "alt end",
+   "action": "beamngFlight_apVsDec"
+  },
+  {
+   "control": "alt home",
+   "action": "beamngFlight_apVsInc"
+  }
+ ]
+}

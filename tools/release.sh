@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ASSET=beamng-flight.zip
-GAME_DIRS=(lua scripts ui)
+GAME_DIRS=(lua scripts settings ui)
 
 die() { echo "release: $*" >&2; exit 1; }
 

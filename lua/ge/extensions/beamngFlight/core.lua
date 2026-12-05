@@ -8,6 +8,8 @@ local TAG = 'beamngFlight'
 local SOURCE_DIR = '/lua/ge/extensions/beamngFlight/sources/'
 package.loaded['beamngFlight/fields'] = nil   -- (reloading this extension picks up edits to fields.lua too)
 local FIELDS = require('beamngFlight/fields')
+package.loaded['beamngFlight/autopilot'] = nil
+local autopilot = require('beamngFlight/autopilot')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -34,7 +36,7 @@ local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it
 
 local sources = {}          -- in load order: { mod, ctx, status = { state, reason }, out }
 local byId = {}
-local shared = { veh = nil, vehId = nil, plane = nil }
+local shared = { veh = nil, vehId = nil, plane = nil, model = nil }
 local detectIn = 0
 local panelFor = 0
 local sendIn = 0
@@ -97,6 +99,8 @@ end
 
 local function vehicleChanged()
   for _, s in ipairs(sources) do call(s, 'onVehicle', s.ctx) end
+  local ok, err = pcall(autopilot.vehicleChanged, shared)
+  if not ok then log('E', 'autopilot.vehicleChanged: ' .. tostring(err)) end
 end
 
 -- ask the player's vehicle whether it is a plane; the answer comes back as vehicleInfo
@@ -111,7 +115,7 @@ local function trackVehicle(dt)
   local veh = getPlayerVehicle(0)
   local id = veh and veh:getID() or nil
   if id ~= shared.vehId then
-    shared.veh, shared.vehId, shared.plane = veh, id, nil
+    shared.veh, shared.vehId, shared.plane, shared.model = veh, id, nil, veh and veh:getJBeamFilename() or nil
     detectIn = 0
     if not veh then log('I', 'no player vehicle') end
     vehicleChanged()
@@ -145,7 +149,8 @@ local function buildState(dt)
   for i, s in ipairs(sources) do
     list[i] = { id = s.mod.id, name = s.mod.name or s.mod.id, state = s.status.state, reason = s.status.reason }
   end
-  return { plane = shared.plane, vehId = shared.vehId, fields = fields, from = from, sources = list }
+  return { plane = shared.plane, vehId = shared.vehId, model = shared.model, fields = fields, from = from,
+    sources = list }
 end
 
 -- ---- called from outside ----------------------------------------------------------------------------
@@ -166,6 +171,18 @@ function M.vehicleInfo(id, isPlane)
   end
 end
 
+-- autopilot commands from the panel and the key bindings (lua/ge/extensions/core/input/actions/beamngFlight.json)
+function M.ap(cmd, arg)
+  local ok, err = pcall(autopilot.command, cmd, arg, shared, state)
+  if not ok then log('E', 'autopilot ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+end
+
+-- from the vehicle-side autopilot (beamngFlight_ap)
+function M.apReport(vehId, kind, msg)
+  local ok, err = pcall(autopilot.report, vehId, kind, msg, shared)
+  if not ok then log('E', 'autopilot.report: ' .. tostring(err)) end
+end
+
 -- data for a source from elsewhere (the vehicle VM): passed to its receive()
 function M.sourceData(id, ...)
   local s = byId[id]
@@ -181,6 +198,7 @@ end
 
 function M.onExtensionLoaded()
   log('I', 'loaded')
+  autopilot.init(function(level, msg) log(level, msg) end)
   loadSources()
 end
 
@@ -193,6 +211,7 @@ function M.onVehicleSpawned(vid)
 end
 
 function M.onExtensionUnloaded()
+  pcall(autopilot.stop, shared)
   for _, s in ipairs(sources) do call(s, 'stop', s.ctx) end
 end
 
@@ -200,6 +219,8 @@ function M.onUpdate(dtReal)
   local ok, err = pcall(function()
     trackVehicle(dtReal)
     state = buildState(dtReal)
+    autopilot.update(dtReal, shared, state)
+    state.ap = autopilot.ui()
   end)
   if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
   lastErr = not ok and tostring(err) or nil

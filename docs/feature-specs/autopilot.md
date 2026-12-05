@@ -1,0 +1,71 @@
+# Milestone 2: basic autopilot
+
+Wing leveler, heading hold, vertical speed and altitude hold, for the Strato HMX-105 and the CL-215. Engaged from a
+UI panel and from key bindings; shown on the PFD.
+
+## Modes
+
+- **AP** on / off. Engaging with no mode chosen: **ROL** (wings level) and **PIT** (hold the pitch at engagement).
+- Lateral: **ROL** (bank 0) or **HDG** (turn to and hold the heading bug, bank limited per plane).
+- Vertical: **PIT**, **VS** (hold the VS bug), **ALT** (fly to and hold the altitude bug; pressing ALT sets the bug to
+  the current altitude; changing the bug in ALT climbs or descends at most the plane's `maxVs`).
+- Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
+  / PIT.
+- Bugs: heading (°, true), altitude (ft), vertical speed (ft/min). A bug that was never set starts at the current
+  value.
+
+## Disconnects (always with a message on screen, in the panel and in the log)
+
+- AP button again (pilot); stick input past the profile's `override` (default 0.3 of full travel) on aileron or
+  elevator; bank or pitch beyond the trip limits; IAS below `minIas`; the vehicle changes or is replaced; no
+  targets from GE for 0.5 s (GE Lua reloaded); no attitude from the probe.
+
+## How it works (docs/ARCHITECTURE.md)
+
+- `lua/ge/extensions/beamngFlight/autopilot.lua` (GE, plane-agnostic): modes, bugs and the outer loops. Each frame
+  it turns the flight state into targets: a bank angle (ROL: 0; HDG: `hdgGain` × heading error, limited) and a pitch
+  target (PIT) or a vertical speed target (VS; ALT: `altGain` × altitude error, limited to `maxVs`). Sent to the
+  vehicle ~30 Hz.
+- `lua/vehicle/extensions/beamngFlight/ap.lua` (vehicle VM, the output): inner loops at frame rate on the probe's
+  attitude: aileron from bank error (PID with roll rate as D), elevator from pitch error (PID with pitch rate as D);
+  a VS target becomes a pitch target (flight path angle for that VS at the current TAS, plus the current AoA, plus a
+  correction from the VS error). Commands are limited (`authority`) and rate limited (`rate`), then **added** to
+  `electrics.aileron / elevator` in the extensions' `updateGFX` hook: after `airplaneSurfaces` wrote stick + trim
+  there, before `hydros` read it (lua/vehicle/main.lua order). The pilot's input stays in; trim is untouched. No
+  rudder yet.
+- `lua/ge/extensions/beamngFlight/planes/<jbeam model>.lua`: per-plane profile: `rollSign`, `pitchSign` (the sign
+  that makes the nose go up: Strato −1, CL-215 +1), gains, limits. No profile: lateral modes only ("no profile for
+  <model>").
+- Keys: `lua/ge/extensions/core/input/actions/beamngFlight.json` and `settings/inputmaps/keyboard_beamngFlight.json`.
+
+## UI
+
+- PFD: a mode line at the top (AP, lateral and vertical mode in green when active; bug values in cyan), heading bug
+  on the heading tape, altitude bug on the altitude tape (with its value above), VS bug on the VSI in VS mode.
+- Panel "BeamNG.Flight Autopilot": AP / HDG / ALT / VS buttons, each bug with − / + steps and SYNC (bug to current),
+  the plane profile in use and the last disconnect reason.
+
+## Default keys
+
+| key | action |
+|---|---|
+| Alt+1 | AP on / off |
+| Alt+2 / Alt+3 / Alt+4 | HDG / ALT / VS |
+| Alt+H / Alt+J | heading bug −5° / +5° |
+| Alt+PgDn / Alt+PgUp | altitude bug −100 / +100 ft |
+| Alt+End / Alt+Home | VS bug −100 / +100 ft/min |
+
+## Tuning
+
+Gains start as guesses and get tuned in game. While engaged the vehicle logs a trace line twice a second (`ap:`
+bank / pitch / VS target vs actual, commands) so tuning can be read from `beamng.log`. Edit the profile, reload
+`beamngFlight_core` in Mod Dev Tools, engage again (the profile is sent on engagement).
+
+## Done when (in-game test, Strato first, then CL-215)
+
+1. AP on in level cruise: wings level, pitch held, no oscillation; a bank of 20° rolled in by hand is taken out
+   after releasing the stick.
+2. HDG: a 90° heading change turns at the profile's bank and rolls out within ~3° without overshooting much.
+3. VS +500 / −500 ft/min holds within ~100 ft/min.
+4. ALT holds within ~50 ft; a bug change of 1000 ft climbs at about `maxVs` and levels off without overshooting much.
+5. Every disconnect cause gives its message; stick input takes over immediately.
