@@ -1,0 +1,92 @@
+// Mod Dev Tools (development only, never released): reload single Lua extensions of our mods without Ctrl+L, which
+// also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
+// current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua: no Lua of its own.
+angular.module('beamng.apps')
+.directive('flightDevTools', [function () {
+  var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
+  var BOX = 'background:rgba(10,12,16,0.85);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.35;'
+  var BTN = 'cursor:pointer;padding:1px 8px;border-radius:3px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);font-size:12px;'
+  return {
+    template:
+      '<div class="bngApp" style="width:100%;height:100%;background:transparent;box-shadow:none;overflow:visible;">' +
+        '<div ng-click="open = !open" style="' + BOX + 'display:inline-flex;gap:8px;padding:4px 10px;cursor:pointer;user-select:none;">' +
+          '<span>Mod Dev Tools</span><span style="opacity:.6;">{{ open ? "▾" : "▸" }}</span></div>' +
+        '<div ng-show="open" style="' + BOX + 'margin-top:4px;padding:6px 8px;width:100%;box-sizing:border-box;max-height:70vh;overflow-y:auto;">' +
+          '<div style="opacity:.6;font-size:11px;margin-bottom:2px;">GE extensions</div>' +
+          '<div ng-if="!ge.length" style="opacity:.6;">none loaded</div>' +
+          '<div ng-repeat="n in ge track by n" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;font-family:monospace;font-size:12px;">{{ n }}</span>' +
+            '<span ng-click="reloadGE(n)" style="' + BTN + '">Reload</span></div>' +
+          '<div style="opacity:.6;font-size:11px;margin:6px 0 2px;">Vehicle {{ vehId || "(none)" }} extensions</div>' +
+          '<div ng-if="!veh.length" style="opacity:.6;">none loaded</div>' +
+          '<div ng-repeat="n in veh track by n" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;font-family:monospace;font-size:12px;">{{ n }}</span>' +
+            '<span ng-click="reloadVeh(n)" style="' + BTN + '">Reload</span></div>' +
+          '<div ng-if="msg" style="margin-top:6px;font-size:12px;color:{{ msgColor }};">{{ msg }}</div>' +
+        '</div>' +
+      '</div>',
+    replace: true,
+    link: function (scope, element) {
+      'use strict'
+      scope.open = false
+      scope.ge = []
+      scope.veh = []
+      scope.vehId = null
+
+      // the game's app frame clips its content: let the open list hang below it
+      var host = element[0].closest ? element[0].closest('.ui-app-host') : null
+      if (host) host.style.overflow = 'visible'
+
+      function arr (x) { return !x ? [] : Array.isArray(x) ? x : Object.keys(x).map(function (k) { return x[k] }) }
+      function ours (n) { return PREFIXES.some(function (p) { return n.indexOf(p) === 0 }) }
+      function lua (s) { return JSON.stringify(s) }   // (a JSON string is a valid Lua string for these names)
+      function say (text, ok) {
+        scope.$evalAsync(function () {
+          scope.msg = new Date().toLocaleTimeString() + ' ' + text
+          scope.msgColor = ok ? '#8fd18f' : '#f88'
+        })
+      }
+
+      var prefixesLua = '{' + PREFIXES.map(lua).join(',') + '}'
+      function refresh () {
+        bngApi.engineLua('extensions.getLoadedExtensionsNames(true)', function (names) {
+          scope.$evalAsync(function () { scope.ge = arr(names).filter(ours) })
+        })
+        // the vehicle VM lists its own and sends them back through GE as a UI event
+        var vehCode =
+          'local n = {} for _, x in ipairs(extensions.getLoadedExtensionsNames(true)) do ' +
+          'for _, p in ipairs(' + prefixesLua + ') do if x:sub(1, #p) == p then n[#n + 1] = string.format("%q", x) end end end ' +
+          'obj:queueGameEngineLua("guihooks.trigger(\'FlightDevVehExts\', {id = " .. obj:getID() .. ", names = {" .. table.concat(n, ",") .. "}})")'
+        bngApi.engineLua('local v = getPlayerVehicle(0); if v then v:queueLuaCommand(' + lua(vehCode) + ') ' +
+          'else guihooks.trigger("FlightDevVehExts", {}) end')
+      }
+      scope.$on('FlightDevVehExts', function (e, data) {
+        scope.$evalAsync(function () {
+          scope.vehId = data && data.id
+          scope.veh = arr(data && data.names)
+        })
+      })
+
+      scope.reloadGE = function (n) {
+        bngApi.engineLua('extensions.reload(' + lua(n) + ')')
+        setTimeout(function () {
+          bngApi.engineLua('extensions.isExtensionLoaded(' + lua(n) + ')', function (loaded) {
+            say(loaded ? n + ' reloaded' : n + ' did not load again: see the log', loaded)
+            refresh()
+          })
+        }, 300)
+      }
+      scope.reloadVeh = function (n) {
+        bngApi.engineLua('local v = getPlayerVehicle(0); if v then v:queueLuaCommand(' +
+          lua('extensions.reload(' + lua(n) + ')') + ') end')
+        say(n + ' reloaded in the vehicle (check the log for errors)', true)
+        setTimeout(refresh, 300)
+      }
+
+      refresh()
+      var again = setInterval(function () { if (scope.open) refresh() }, 3000)
+      scope.$watch('open', function (o) { if (o) refresh() })
+      scope.$on('$destroy', function () { clearInterval(again) })
+    }
+  }
+}]);

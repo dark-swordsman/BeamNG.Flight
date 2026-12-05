@@ -6,6 +6,7 @@ local M = {}
 
 local TAG = 'beamngFlight'
 local SOURCE_DIR = '/lua/ge/extensions/beamngFlight/sources/'
+package.loaded['beamngFlight/fields'] = nil   -- (reloading this extension picks up edits to fields.lua too)
 local FIELDS = require('beamngFlight/fields')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a

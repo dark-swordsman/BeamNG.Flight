@@ -1,0 +1,21 @@
+{
+  "domElement": "<flight-dev-tools></flight-dev-tools>",
+  "name": "Mod Dev Tools",
+  "types": [
+    "ui.apps.categories.utility"
+  ],
+  "description": "Development only: reload one mod's Lua extensions (GE or the current vehicle) without Ctrl+L.",
+  "css": {
+    "top": "80px",
+    "right": "10px",
+    "width": "300px",
+    "height": "40px"
+  },
+  "author": "dark",
+  "version": "1.0",
+  "directive": "flightDevTools",
+  "appName": "flightDevTools",
+  "category": "BeamNG.Flight",
+  "isAuxiliary": false,
+  "interactive": "required"
+}

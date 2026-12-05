@@ -49,6 +49,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   Reload vehicle Lua with Ctrl+R, the UI with F5. Ctrl+L (all GE Lua) also restarts much of BeamNG.Earth and takes a
   while: to reload only our GE code, run `extensions.unload('beamngFlight_core'); extensions.load('beamngFlight_core')`
   in the game's Lua console (GE context). Ask for Ctrl+L only when that isn't enough.
+- Dev tools: `dev/beamng_flight_dev/` is a separate, development-only mod (linked as
+  `<user folder>/mods/unpacked/beamng_flight_dev`; never released: `dev/` isn't a game folder). Its UI app "Mod Dev
+  Tools" reloads single GE or vehicle extensions of our mods with a click. Point dark at it rather than Ctrl+L.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
 - No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
