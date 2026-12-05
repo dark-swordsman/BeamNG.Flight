@@ -32,6 +32,9 @@ local ail, ele = 0, 0          -- commands now (after rate limiting), in "positi
 local ailF, eleF = 0, 0        -- command targets after the low-pass
 local lastIas, iasRate = nil, 0
 local traceIn = 0
+local SATURATED_S = 3          -- a command pinned at the profile's authority this long: tell the pilot (real autopilots
+                               -- show an out-of-trim caution instead of failing quietly)
+local satFor = { roll = 0, pitch = 0 }
 local ctl = DEFAULT_CONTROLS
 -- auto-throttle (SPD): holds an indicated airspeed with the plane's throttle lever (profile.throttle: the electrics
 -- that hold the lever, its range, what shows the pilot moving it). Moving the throttle disconnects SPD only.
@@ -155,6 +158,7 @@ function M.engage(profile)
   pilotRef = { roll = pilotValue('roll'), pitch = pilotValue('pitch') }
   engaged, tgt, tgtAge, traceIn = true, nil, 0, 0
   iRoll, iPitch, ail, ele, ailF, eleF, lastIas, iasRate = 0, 0, 0, 0, 0, 0, nil, 0
+  satFor = { roll = 0, pitch = 0 }
   log('I', 'beamngFlight', 'ap: engaged with profile ' .. tostring(profile and profile.name))
   report('on', '')
 end
@@ -230,6 +234,19 @@ local function updateGFX(dt)
   ail = ail + clamp(ailF - ail, -step, step)
   ele = ele + clamp(eleF - ele, -step, step)
   applyControls(ail, ele)
+
+  -- out of authority: the loop asks for more than the profile allows (limits.authority / integrator)
+  for axis, cmd in pairs({ roll = ail, pitch = ele }) do
+    if abs(cmd) >= L.authority * 0.98 then
+      satFor[axis] = satFor[axis] + dt
+      if satFor[axis] >= SATURATED_S and satFor[axis] - dt < SATURATED_S then
+        report('warn', string.format('%s at its limit (%.0f%% %s): the plane needs more than the profile allows',
+          axis == 'pitch' and 'elevator' or 'aileron', L.authority * 100, axis == 'pitch' and (cmd > 0 and 'nose up' or 'nose down') or (cmd > 0 and 'right' or 'left')))
+      end
+    else
+      satFor[axis] = 0
+    end
+  end
 
   traceIn = traceIn - dt
   if traceIn <= 0 then

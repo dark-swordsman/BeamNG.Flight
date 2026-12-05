@@ -25,7 +25,8 @@ return {
   altGain = 0.1,
   limits = {
     bank = 25, pitchUp = 15, pitchDown = -10, bankRate = 6, maxVs = 10,
-    authority = 0.3, rate = 1.0, integrator = 0.2, override = 0.3,
+    authority = 0.8, rate = 1.0, integrator = 0.6, override = 0.3,   -- (0.3 / 0.2 ran out: at 280-320 kt it needed
+                                                                     -- more up elevator than that, 2026-12-05)
     tripBank = 60, tripPitch = 30, minIas = 70, protectIas = 80, stopIas = 30,
   },
 }

@@ -208,6 +208,7 @@ end
 -- from the vehicle: kind 'on' (engage confirmed) or 'off' (it disconnected itself, msg = why)
 function M.report(vehId, kind, msg, ctx)
   if vehId ~= ctx.vehId then return end
+  if kind == 'warn' then say(tostring(msg)); return end
   if kind == 'atOff' then
     if ap.at then ap.at = false; say('SPD off (' .. tostring(msg) .. ')'); save(ctx) end
     return
