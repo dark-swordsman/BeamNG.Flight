@@ -38,9 +38,10 @@ pending, see `docs/QUIRKS.md`).
 
 1. ✓ Strato on a BeamNG.Earth runway: altitude reads the runway's published elevation within ~50 ft (2026-12-04); IAS ~0;
    pitch ≈ the tail-dragger's sit angle; status shows probe ok, earth ok.
-2. In flight: IAS agrees with the Strato's cockpit ASI; banking right tilts the horizon left-side-up and the sky
-   pointer (it turns with the horizon) moves left of the yellow top mark; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.
-3. Open the 3D map: earth goes inactive ("map open"), the display keeps working on world values, back when closed.
-4. Switch to a car: "Not a plane". Back to the plane: the display returns within ~2 s. Ctrl+R (vehicle reload) and
+2. ✓ (2026-12-04) In flight: IAS consistent with TAS and ground speed (105 kt IAS at 6,200 ft, GS 114); banking right
+   tilts the horizon right-side-up (the ground rises on the side of the low wing) and the sky pointer (it turns with
+   the horizon) moves left of the yellow top mark; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.
+3. ✓ Open the 3D map: earth goes inactive ("map open"), the display keeps working on world values, back when closed.
+4. ✓ (replace-in-place fixed, probe reload via Mod Dev Tools seamless) Switch to a car: "Not a plane". Back to the plane: the display returns within ~2 s. Ctrl+R (vehicle reload) and
    Ctrl+L (GE reload) both recover on their own.
-5. Off BeamNG.Earth (e.g. Gridmap): earth inactive ("not loaded"), altitude and heading from world.
+5. (not yet tried) Off BeamNG.Earth (e.g. Gridmap): earth inactive ("not loaded"), altitude and heading from world.
