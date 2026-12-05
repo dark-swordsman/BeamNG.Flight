@@ -20,6 +20,9 @@ a new value looks like a preference rather than a fact.
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
 
+- MFD theme: Auto (by the game's time of day) / Day / Night; later custom map styles (`docs/feature-specs/nav-unit.md`).
+- MFD map orientation: track up / north up (also a softkey on the map page).
+
 - Units: knots / km/h / mph, feet / metres, ft/min / m/s (roadmap: later).
 - Instrument layout: position and size of each instrument in the full-screen app (`LAYOUT`), show / hide each one
   (roadmap: editable layout).

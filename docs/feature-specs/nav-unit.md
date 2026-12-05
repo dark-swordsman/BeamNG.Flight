@@ -4,7 +4,7 @@ A multi-function display with a moving map and pages (nearest, direct-to, airpor
 milestone 4, approaches in 5), next to the PFD and the autopilot controller. Between milestones 3 and 4; the UI moves
 to Vue 3 first (#6).
 
-Status: draft for review (2026-12-04).
+Status: agreed with dark (2026-12-04).
 
 ## The flight deck: three displays, one design language
 
@@ -85,8 +85,14 @@ Light and dark, and room for custom styles later, from one model:
 - **Custom styles** (later, with the settings panel #8): extra style files in the user folder, picked in settings.
   The format comes first; loading user files waits until there's a settings panel to pick them in.
 
-## Open questions
+## Decided (dark, 2026-12-04)
 
-- A placement for the MFD on screen by default (left of the PFD, with the AP strip moving under the PFD?).
-- Track-up rotates by ground track or heading (track needs a ground-velocity direction in the flight state).
-- Whether the day / night switch follows BeamNG.Earth's time of day automatically.
+- **Placement**: PFD (bottom middle) and AP controller (left of it) stay about where they are; the MFD goes top
+  right.
+- **Map orientation**: both, as real units offer: *North up* and *Track up* (the map turns so the ground track points
+  up: the standard for a moving map, since wind makes heading and track differ). Default track up. Needs a `track`
+  field in the flight state (direction of the ground velocity, deg true); below a few knots of ground speed, track up
+  falls back to heading.
+- **Theme**: *Auto* by default, Day by day and Night by night from the game's time of day (BeamNG.Earth sets it to the
+  real sun; read the game's own time of day, e.g. `core_environment.getTimeOfDay()`, checked before use). The settings
+  panel (#8) offers Auto / Day / Night; until then one default (`SETTINGS`, docs/SETTINGS.md).

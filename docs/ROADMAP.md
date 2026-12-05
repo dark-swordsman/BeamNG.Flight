@@ -6,7 +6,7 @@ Agreed with dark on 2026-12-04. Each milestone ends with an in-game test and a c
 Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
-feels like it makes sense (dark decides). Status: 1 and 2 done (2026-12-04), 3 started (spec: `feature-specs/airports.md`).
+feels like it makes sense (dark decides). Status: 1 and 2 done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX-105 first, any `airplaneSurfaces` plane in principle. Knots, feet,
@@ -15,10 +15,12 @@ feels like it makes sense (dark decides). Status: 1 and 2 done (2026-12-04), 3 s
    profiles). Auto-throttle later.
 3. **Airports.** Get OurAirports' airports and runways into the game; nearest airports; direct-to with bearing,
    distance and ETA; runway markers in the world.
+3b. **Nav unit (MFD).** Port the UI to Vue 3, then a multi-function display top right: moving map, nearest airports,
+   direct-to, airport info; day / night themes from one style model. Spec: `feature-specs/nav-unit.md`.
 4. **Navigation and flight plans.** Waypoints (airports or lat / lon); course deviation indicator; an autopilot mode
    that follows the plan along great-circle legs; our own route line (BeamNG.Earth's GPS plans on roads only).
 5. **Approaches.** A synthetic 3° glide path to any runway end; approach mode; maybe autoland.
-6. **Later.** Settings panel (`docs/SETTINGS.md` lists what goes in it); UI port to Vue 3 (after milestone 2's tests); editable instrument layout (move / resize the PFD and
+6. **Later.** Settings panel (`docs/SETTINGS.md` lists what goes in it); editable instrument layout (move / resize the PFD and
    panels inside the full-screen app); Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units.
 
 Throughout: keep systems swappable (`docs/ARCHITECTURE.md`), so a change in BeamNG, BeamNG.Earth or a plane mod, or a
