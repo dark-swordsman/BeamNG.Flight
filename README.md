@@ -19,5 +19,8 @@ Status: early setup, nothing to use yet.
 ## Development
 
 The repository root is the mod root. Link it into the game as `<user folder>/mods/unpacked/beamng_flight` (the game
-follows symlinks); reload with Ctrl+L (GE Lua), Ctrl+R (vehicle Lua), F5 (UI). Notes for contributors and agents are
+follows symlinks), and build the airport data once with `tools/build_airports.py` (downloads OurAirports' data; the
+file is gitignored, releases build it fresh). Reload with Ctrl+L (GE Lua), Ctrl+R (vehicle Lua), F5 (UI). Notes for contributors and agents are
 in `AGENTS.md` and `docs/`.
+
+Airport and runway data: [OurAirports](https://ourairports.com/data/), public domain.

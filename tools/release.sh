@@ -53,13 +53,18 @@ if git grep -nIE '/home/|/data/|Documents/github' -- ':!tools/release.sh'; then
   die "machine-specific paths in tracked files (see CLAUDE.local.md)"
 fi
 
-# ---- build: tracked files of the game folders only ----------------------------------------------
+# ---- generated data (gitignored, built fresh for each release) ------------------------------------
+AIRPORTS=lua/ge/extensions/beamngFlight/data/airports.tsv
+echo "building airport data from OurAirports"
+python3 tools/build_airports.py || die "tools/build_airports.py failed"
+
+# ---- build: tracked files of the game folders, plus the generated data ------------------------------
 # Built outside the repo: during development the repo is linked into the game's mods/unpacked/, and the game mounts
 # any zip it finds under mods/ as another mod (an old core.lua inside it then shadows the live one).
 out=$(mktemp -d)
 zip_path="$out/$ASSET"
 # (docs kept next to code, e.g. planes/<model>.md, stay out: ':!*.md')
-git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md' | python3 -c '
+{ git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md'; printf '%s\0' "$AIRPORTS"; } | python3 -c '
 import sys, zipfile
 files = [f for f in sys.stdin.buffer.read().decode().split("\0") if f]
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:

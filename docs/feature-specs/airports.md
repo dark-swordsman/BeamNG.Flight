@@ -30,8 +30,8 @@ Proposal:
   the UI); so do seaplane bases (the CL-215). 72,681 airports, 44,718 runways, 8.9 MB.
 - **Not in git.** The file is generated (gitignored); `tools/release.sh` runs the tool so each release ships fresh
   data, and a dev runs it once after cloning. Committing it would add megabytes to the history at every refresh.
-- **Loaded in the background.** `beamngFlight_airports` (GE) parses the file a slice per frame (about 5 ms each, done
-  in well under a few seconds) into flat arrays plus a 1° lat / lon grid for nearest-airport lookups and an ident
+- **Loaded in the background.** `beamngFlight/airports.lua`, run by the core, parses the file a slice per frame (4 ms each,
+  0.8 s in all) into flat arrays plus a 1° lat / lon grid for nearest-airport lookups and an ident
   index (ident, ICAO, IATA, GPS code). Status `loading` → `ok`, or `error` with the reason (file missing: "run
   tools/build_airports.py").
 - Off BeamNG.Earth there's no lat / lon: the airport features report `inactive` ("no position: needs BeamNG.Earth").

@@ -1,0 +1,199 @@
+-- Airports and runways from OurAirports (docs/feature-specs/airports.md). Loads data/airports.tsv, built by
+-- tools/build_airports.py, a slice per frame: parsing it all at once froze the game for ~0.4 s (docs/QUIRKS.md).
+-- Keeps only what lookups need per airport (ident, type, lat / lon, where its line is); the rest of a record is read
+-- from the file text when asked for (get).
+
+local M = {}
+
+local geo = require('beamngFlight/geo')
+
+local FILE = '/lua/ge/extensions/beamngFlight/data/airports.tsv'
+local FORMAT_VERSION = '1'
+local SLICE_S = 0.004       -- parse time per frame while loading
+local CELL = 1              -- grid cell size, degrees of lat and lon
+
+local log = function() end
+local status = { state = 'inactive', reason = 'not loaded' }
+local text, pos             -- the file, and where parsing is
+local n = 0
+local ident, kind, lat, lon, lineAt, rwFrom, rwTo = {}, {}, {}, {}, {}, {}, {}
+local codes = {}            -- upper-case ident / ICAO / IATA / GPS code -> airport index (first one wins)
+local grid = {}             -- cell key -> list of airport indices
+local t0
+
+local function setStatus(st, reason)
+  if status.state == st and status.reason == reason then return end
+  status = { state = st, reason = reason }
+  log(st == 'error' and 'E' or 'I', 'airports: ' .. st .. (reason and (' (' .. reason .. ')') or ''))
+end
+
+local function cellKey(la, lo) return math.floor(la / CELL) * 1000 + math.floor(lo / CELL) end
+
+local function addCode(c, i)
+  if c ~= '' then
+    c = c:upper()
+    if not codes[c] then codes[c] = i end
+  end
+end
+
+-- parse lines until the time slice is used up; true when the whole file is done
+local function parseSlice()
+  local stop = os.clock() + SLICE_S
+  local len = #text
+  local count = 0
+  while pos <= len do
+    local e = text:find('\n', pos, true) or len + 1
+    local c = text:byte(pos)
+    if c == 65 then   -- 'A'
+      local id, ty, la, lo, icao, iata, gps =
+        text:match('^A\t([^\t]*)\t([^\t]*)\t[^\t]*\t([^\t]*)\t([^\t]*)\t[^\t]*\t([^\t]*)\t([^\t]*)\t([^\t]*)', pos)
+      la, lo = tonumber(la), tonumber(lo)
+      if id and la and lo then
+        n = n + 1
+        ident[n], kind[n], lat[n], lon[n], lineAt[n] = id, ty, la, lo, pos
+        local k = cellKey(la, lo)
+        local cell = grid[k]
+        if not cell then cell = {}; grid[k] = cell end
+        cell[#cell + 1] = n
+        addCode(id, n); addCode(icao, n); addCode(iata, n); addCode(gps, n)
+      end
+    elseif c == 82 and n > 0 then   -- 'R': belongs to airport n
+      if not rwFrom[n] then rwFrom[n] = pos end
+      rwTo[n] = e - 1
+    end
+    pos = e + 1
+    count = count + 1
+    if count % 256 == 0 and os.clock() > stop then return false end
+  end
+  return true
+end
+
+-- ---- API ---------------------------------------------------------------------------------------------
+
+function M.init(logFn)
+  log = logFn or log
+  local ok, s = pcall(readFile, FILE)
+  if not ok or type(s) ~= 'string' then
+    setStatus('error', 'no ' .. FILE .. ': run tools/build_airports.py')
+    return
+  end
+  local ver, built, nAp, nRw = s:match('^#beamngFlight%-airports\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t\n]*)')
+  if ver ~= FORMAT_VERSION then
+    setStatus('error', 'airports.tsv has format ' .. tostring(ver) .. ', expected ' .. FORMAT_VERSION ..
+      ': run tools/build_airports.py')
+    return
+  end
+  log('I', string.format('airports: loading %s airports, %s runways (data built %s)', nAp, nRw, built))
+  text, pos, t0 = s, (s:find('\n', 1, true) or #s) + 1, os.clock()
+  setStatus('loading', nil)
+end
+
+-- called every frame; parses a slice while loading
+function M.update()
+  if status.state ~= 'loading' then return end
+  local ok, done = pcall(parseSlice)
+  if not ok then
+    setStatus('error', 'parse failed near byte ' .. tostring(pos) .. ': ' .. tostring(done))
+    text = nil
+    return
+  end
+  if done then
+    setStatus('ok', nil)
+    log('I', string.format('airports: %d loaded in %.1f s of frames', n, os.clock() - t0))
+  end
+end
+
+-- { state = 'loading' | 'ok' | 'error' | 'inactive', reason, count }: for the UI and the log
+function M.status()
+  return { state = status.state, reason = status.reason, count = n }
+end
+
+function M.ready() return status.state == 'ok' end
+
+-- the airport with this ident, ICAO, IATA or GPS code (any case); its index or nil
+function M.find(code)
+  if not M.ready() or type(code) ~= 'string' then return nil end
+  return codes[code:upper()]
+end
+
+-- the k nearest airports to lat / lon, nearest first: { { i, dist (m), brg (deg true) }, ... }.
+-- filter(i) -> false leaves an airport out (e.g. by kind). Grows a search box of grid cells around the point: after
+-- step r it holds every airport within r cells of latitude (r * ~111 km), because its longitude span widens with
+-- latitude to cover that distance (the whole circle near a pole). Stops once the k-th airport found is that close,
+-- or at maxDeg degrees out.
+local LON_CELLS = 360 / CELL
+local LAT_M = geo.R * math.rad(CELL)
+function M.nearest(la, lo, k, filter, maxDeg)
+  if not M.ready() then return {} end
+  k, maxDeg = k or 10, maxDeg or 10
+  local found, seen = {}, {}
+  local ci, cj = math.floor(la / CELL), math.floor(lo / CELL)
+  for r = 0, maxDeg / CELL do
+    -- the most poleward latitude in the box sets how many longitude cells r * LAT_M spans
+    local poleward = math.max(math.abs((ci - r) * CELL), math.abs((ci + r + 1) * CELL))
+    local c = poleward >= 90 and 0 or math.cos(math.rad(poleward))
+    local dj = c * LON_CELLS / 2 > r + 1 and math.ceil((r + 1) / c) or LON_CELLS / 2
+    for i = ci - r, ci + r do
+      for j = cj - dj, cj + dj do
+        local jj = (j + LON_CELLS / 2) % LON_CELLS - LON_CELLS / 2   -- (wrap across the antimeridian)
+        local key = i * 1000 + jj
+        if not seen[key] then
+          seen[key] = true
+          local cell = grid[key]
+          if cell then
+            for _, a in ipairs(cell) do
+              if not filter or filter(a) ~= false then
+                found[#found + 1] = { i = a, dist = geo.distance(la, lo, lat[a], lon[a]) }
+              end
+            end
+          end
+        end
+      end
+    end
+    if #found >= k then
+      table.sort(found, function(x, y) return x.dist < y.dist end)
+      if found[k].dist <= r * LAT_M then break end
+    end
+  end
+  table.sort(found, function(x, y) return x.dist < y.dist end)
+  for i = #found, k + 1, -1 do found[i] = nil end
+  for _, f in ipairs(found) do f.brg = geo.bearing(la, lo, lat[f.i], lon[f.i]) end
+  return found
+end
+
+local function str(s) return s ~= '' and s or nil end
+local function numOrNil(s) return tonumber(s) end
+
+-- airport i in full: { ident, kind, name, lat, lon, elevFt, icao, iata, gps, country, city, runways = { ... } }
+-- runway: { lengthFt, widthFt, surface, lighted, ends = { { ident, lat, lon, elevFt, hdg, displacedFt }, x2 } }
+-- (ends without coordinates have lat / lon nil: most small airports')
+function M.get(i)
+  if not (text and ident[i]) then return nil end
+  local e = text:find('\n', lineAt[i], true) or #text + 1
+  local f = {}
+  for v in (text:sub(lineAt[i], e - 1) .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = v end
+  local a = { index = i, ident = f[2], kind = f[3], name = f[4], lat = tonumber(f[5]), lon = tonumber(f[6]),
+    elevFt = numOrNil(f[7]), icao = str(f[8]), iata = str(f[9]), gps = str(f[10]), country = str(f[11]),
+    city = str(f[12]), runways = {} }
+  if rwFrom[i] then
+    for line in text:sub(rwFrom[i], rwTo[i]):gmatch('[^\n]+') do
+      local r = {}
+      for v in (line .. '\t'):gmatch('([^\t]*)\t') do r[#r + 1] = v end
+      local function rwEnd(o)
+        return { ident = str(r[o]), lat = numOrNil(r[o + 1]), lon = numOrNil(r[o + 2]), elevFt = numOrNil(r[o + 3]),
+          hdg = numOrNil(r[o + 4]), displacedFt = numOrNil(r[o + 5]) }
+      end
+      a.runways[#a.runways + 1] = { lengthFt = numOrNil(r[2]), widthFt = numOrNil(r[3]), surface = str(r[4]),
+        lighted = r[5] == '1', ends = { rwEnd(6), rwEnd(12) } }
+    end
+  end
+  return a
+end
+
+-- cheap per-airport reads (no record parse)
+function M.ident(i) return ident[i] end
+function M.kind(i) return kind[i] end
+function M.latLon(i) return lat[i], lon[i] end
+function M.count() return n end
+
+return M

@@ -11,6 +11,9 @@ package.loaded['beamngFlight/fields'] = nil   -- (reloading this extension picks
 local FIELDS = require('beamngFlight/fields')
 package.loaded['beamngFlight/autopilot'] = nil
 local autopilot = require('beamngFlight/autopilot')
+package.loaded['beamngFlight/geo'] = nil
+package.loaded['beamngFlight/airports'] = nil
+local airports = require('beamngFlight/airports')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -159,6 +162,9 @@ end
 -- the latest flight state (nil before the first frame); for consumers in GE
 function M.getState() return state end
 
+-- the airport database (beamngFlight/airports.lua); for consumers in GE
+function M.airports() return airports end
+
 -- the vehicle VM's answer to detect()
 function M.vehicleInfo(id, isPlane)
   if id ~= shared.vehId then return end
@@ -201,6 +207,8 @@ function M.onExtensionLoaded()
   log('I', 'loaded')
   autopilot.init(function(level, msg) log(level, msg) end)
   loadSources()
+  local ok, err = pcall(airports.init, function(level, msg) log(level, msg) end)
+  if not ok then log('E', 'airports.init: ' .. tostring(err)) end
 end
 
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
@@ -223,6 +231,10 @@ function M.onUpdate(dtReal)
     autopilot.update(dtReal, shared, state)
     state.ap = autopilot.ui()
   end)
+  -- (a part of its own: a broken airport loader never stops the flight state)
+  local aok, aerr = pcall(airports.update)
+  if not aok then log('E', 'airports.update: ' .. tostring(aerr)) end
+  if state then state.airports = airports.status() end
   if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
   lastErr = not ok and tostring(err) or nil
 
