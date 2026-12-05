@@ -12,9 +12,12 @@
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
         :show-all="!!apt.showAll" :plan="plan" :pick="pick" @pick="setPick" />
       <MfdFpl v-else-if="page === 'FPL'" :plan="plan" :cursor="cursor" @cursor="cursor = $event" />
+      <MfdPlans v-else-if="page === 'PLANS'" ref="plansPage" :plans="plans" :cursor="planCur" :default-name="defaultName"
+        @cursor="planCur = $event" @save="savePlan" />
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
+      <MfdHelp v-else-if="page === 'HELP'" />
     </div>
     <div class="softkeys">
       <span v-for="(k, i) in softkeys" :key="i" class="bnf-btn softkey" :class="{ on: k.on, off: !k.act }"
@@ -32,6 +35,8 @@ import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
 import MfdMap from "./mfdMap.vue"
 import MfdFpl from "./mfdFpl.vue"
+import MfdPlans from "./mfdPlans.vue"
+import MfdHelp from "./mfdHelp.vue"
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -39,7 +44,7 @@ const props = defineProps({
   theme: { type: String, default: "night" },
 })
 
-const PAGES = ["MAP", "FPL", "NRST", "DTO", "INFO"]
+const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "HELP"]
 const events = useEvents()
 const page = ref("MAP")
 
@@ -100,13 +105,43 @@ function del(i) {
 // how Lua finds the pick: an airport by its ident, a map point by "lat lon" (core.lua parseLatLon)
 function pickCode(p) { return p.kind === "user" ? p.lat.toFixed(5) + " " + p.lon.toFixed(5) : p.ident }
 
-// CLR asks for a second press within a few seconds, as real units confirm deleting a whole plan
-const clearArmed = ref(false)
-let clearTimer = null
-function clearPlan() {
-  if (!clearArmed.value) { clearArmed.value = true; clearTimeout(clearTimer); clearTimer = setTimeout(() => { clearArmed.value = false }, 3000); return }
-  clearArmed.value = false
-  fpl("clear")
+// what can't be undone (CLR, LOAD over a plan, SAVE over a saved one, DEL a saved one) asks for a second press of the
+// same key within a few seconds, as real units confirm it; the key shows SURE? meanwhile
+const armed = ref(null)
+let armTimer = null
+function confirmed(key, fn) {
+  return () => {
+    if (armed.value !== key) { armed.value = key; clearTimeout(armTimer); armTimer = setTimeout(() => { armed.value = null }, 3000); return }
+    armed.value = null
+    fn()
+  }
+}
+watch(page, () => { armed.value = null })
+
+// the catalog of saved plans (PLANS page): asked when the page opens, sent again after every change
+const catalog = shallowRef(null)
+const plans = computed(() => arr(catalog.value && catalog.value.plans))
+events.on("BeamNGFlightPlans", c => { catalog.value = c || null })
+const planCur = ref(0)
+watch(plans, l => { if (planCur.value >= l.length) planCur.value = Math.max(0, l.length - 1) })
+watch(page, p => { if (p === "PLANS") fpl("catalog") }, { immediate: true })
+const plansPage = ref(null)
+const defaultName = computed(() => {
+  const w = arr(plan.value && plan.value.waypoints)
+  return w.length ? w[0].ident + (w.length > 1 ? "-" + w[w.length - 1].ident : "") : ""
+})
+function saveName() { return (plansPage.value && plansPage.value.name()) || defaultName.value }
+function doSave() {
+  fpl("save", saveName())
+  if (plansPage.value) plansPage.value.clear()
+}
+// Enter in the name box: SAVE (a second Enter / SAVE when it would overwrite)
+const saveKey = confirmed("save", doSave)
+function savePlan() {
+  if (!planLen.value) return
+  const n = saveName().toLowerCase()
+  if (plans.value.some(p => p.name.toLowerCase() === n)) saveKey()
+  else doSave()
 }
 
 // INFO: one airport in full, asked from Lua when the page opens or its airport changes
@@ -185,7 +220,20 @@ const softkeys = computed(() => {
       { label: "▲", title: "move the cursor's waypoint up", act: onWp && c > 0 && (() => { fpl("up", lua); cursor.value = c - 1 }) },
       { label: "▼", title: "move the cursor's waypoint down", act: onWp && c < n - 1 && (() => { fpl("down", lua); cursor.value = c + 1 }) },
       { label: "INV", title: "invert the plan", act: n > 1 && (() => fpl("invert")) },
-      { label: clearArmed.value ? "SURE?" : "CLR", title: "clear the plan (press twice)", on: clearArmed.value, act: n > 0 && clearPlan },
+      { label: armed.value === "clr" ? "SURE?" : "CLR", title: "clear the plan (press twice)", on: armed.value === "clr", act: n > 0 && confirmed("clr", () => fpl("clear")) },
+    ]
+  } else if (page.value === "PLANS") {
+    const sp = plans.value[planCur.value], n = planLen.value
+    const load = (cmd, key) => n > 0 ? confirmed(key, () => fpl(cmd, sp.name)) : () => fpl(cmd, sp.name)
+    keys = [
+      { label: armed.value === "load" ? "SURE?" : "LOAD", title: "make it the active plan" + (n ? " (replaces the one you have: press twice)" : ""),
+        on: armed.value === "load", act: sp && load("load", "load") },
+      { label: armed.value === "inv" ? "SURE?" : "INV", title: "make it the active plan, reversed (the way back)" + (n ? ": press twice" : ""),
+        on: armed.value === "inv", act: sp && load("loadInverted", "inv") },
+      { label: armed.value === "save" ? "SURE?" : "SAVE", title: "save the active plan under the name in the box (or " + (defaultName.value || "its first and last idents") + ")",
+        on: armed.value === "save", act: n > 0 && savePlan },
+      { label: armed.value === "del" ? "SURE?" : "DEL", title: "delete the saved plan (press twice)", on: armed.value === "del",
+        act: sp && confirmed("del", () => fpl("deletePlan", sp.name)) },
     ]
   } else if (page.value === "NRST") {
     keys = [
@@ -221,6 +269,11 @@ function wheel(e) {
   if (!onBar && page.value === "MAP") {   // range: wheel up / away zooms in
     const n = notches(e)
     if (n) zoom(Math.sign(n))
+    return
+  }
+  if (!onBar && page.value === "PLANS") {
+    const n = notches(e)
+    if (n) planCur.value = Math.max(0, Math.min(plans.value.length - 1, planCur.value + n))
     return
   }
   if (!onBar && page.value === "FPL") {   // move the cursor (the last row is the empty "end of plan" one)

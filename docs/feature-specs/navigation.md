@@ -67,6 +67,14 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
   DEL, ▲, ▼, INV, CLR with a second press to confirm), NRST's +FPL, the route on the map (legs, active leg magenta
   from its start, waypoints).
 
+- Map pointer: a click picks a plan waypoint, an airport or a lat / lon (12 px, flashing label, readout with bearing /
+  distance); the MAP softkeys act on it (DTO, +FPL, INS into the leg it lengthens least, INFO, DEL). Inserting right
+  before the active waypoint makes it the active one (real units split the active leg).
+- Catalog: the PLANS page lists saved plans (`<user folder>/settings/beamngFlight/plans/`, one JSON file each, the
+  name inside); LOAD / INV (reversed) make one the active plan and activate the leg nearest ahead, SAVE (name, or
+  first-last ident), DEL. Destructive keys ask for a second press. Loading never touches the autopilot (as real
+  units: the pilot presses NAV).
+
 ## Data
 
 - Waypoint: `{ kind = 'airport' | 'user' (| 'navaid' later), ident, name, lat, lon, elevFt }`.

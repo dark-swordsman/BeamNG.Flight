@@ -48,6 +48,7 @@ local UI_AIRPORTS_S = 1
 local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when the MFD asks (airport('info', code))
 local UI_MAP_EVENT = 'BeamNGFlightMap'   -- the airports and runways around a point, when the MFD's map asks
 local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when it changes
+local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog), when the MFD asks or they change
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
@@ -270,7 +271,9 @@ end
 
 -- flight plan commands from the MFD (beamngFlight/nav.lua): 'add' code [index] (an airport or a lat / lon; at the
 -- end by default), 'remove' i, 'up' i, 'down' i, 'activate' i (the leg to waypoint i), 'dto' i (direct to waypoint
--- i), 'activatePlan' (the leg nearest ahead of the plane), 'clear', 'invert'. Errors show in the MFD's message line.
+-- i), 'activatePlan' (the leg nearest ahead of the plane), 'clear', 'invert'; the catalog: 'catalog' (send it),
+-- 'save' name, 'load' name, 'loadInverted' name, 'deletePlan' name (each answered with the catalog). Errors and
+-- confirmations show in the MFD's message line.
 function M.fpl(cmd, a, b)
   local ok, err = pcall(function()
     local pos = state and state.fields
@@ -290,6 +293,13 @@ function M.fpl(cmd, a, b)
     elseif cmd == 'activatePlan' then
       if not (pos and pos.lat) then return 'no position' end
       return nav.activateNearest(pos)
+    elseif cmd == 'catalog' or cmd == 'save' or cmd == 'load' or cmd == 'loadInverted' or cmd == 'deletePlan' then
+      local r
+      if cmd == 'save' then r = nav.savePlan(a)
+      elseif cmd == 'load' or cmd == 'loadInverted' then r = nav.loadPlan(a, cmd == 'loadInverted', pos)
+      elseif cmd == 'deletePlan' then r = nav.deletePlan(a) end
+      guihooks.trigger(UI_CATALOG_EVENT, { plans = nav.catalog() })
+      return r
     elseif cmd == 'clear' then return nav.clear()
     elseif cmd == 'invert' then return nav.invert()
     end

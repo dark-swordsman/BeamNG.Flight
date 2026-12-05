@@ -15,6 +15,8 @@ local TERM_RADIUS = 30 * NM   -- terminal scaling within this of the plan's firs
 
 local SAVE_FILE = '/settings/beamngFlight/activeplan.json'   -- the active plan, kept like a real unit keeps it
                                                                -- through a power cycle (here: reloads, restarts)
+local PLANS_DIR = '/settings/beamngFlight/plans/'   -- the catalog: one JSON file per saved plan, its name inside
+                                                      -- (the file system lowercases file names: docs/QUIRKS.md)
 
 local log = function() end
 local plan = {}               -- waypoints: { kind = 'airport' | 'user', ident, name, lat, lon, elevFt }
@@ -153,6 +155,72 @@ function M.invert()   -- (the way back: the active leg ends; activate a leg of t
   for i = #plan, 1, -1 do r[#r + 1] = plan[i] end
   plan, leg, ended = r, nil, false
   changed()
+end
+
+-- ---- the catalog: saved plans, as real units keep stored flight plans next to the active one ----------------
+
+local function planFile(name) return PLANS_DIR .. name:lower():gsub('[^%w%-]+', '_') .. '.json' end
+local function planDistance(list)
+  local d = 0
+  for i = 2, #list do d = d + geo.distance(list[i - 1].lat, list[i - 1].lon, list[i].lat, list[i].lon) end
+  return d
+end
+
+-- the saved plans, by name: { name, route = 'KAPA KDEN ...', count, dist (m), saved (os.time) }
+function M.catalog()
+  local list = {}
+  for _, f in ipairs(FS:findFiles(PLANS_DIR, '*.json', 0, false, false) or {}) do
+    local ok, t = pcall(jsonReadFile, f)
+    if ok and type(t) == 'table' and type(t.name) == 'string' and type(t.waypoints) == 'table' then
+      local idents = {}
+      for _, w in ipairs(t.waypoints) do idents[#idents + 1] = tostring(w.ident) end
+      list[#list + 1] = { name = t.name, route = table.concat(idents, ' '), count = #t.waypoints,
+        dist = planDistance(t.waypoints), saved = t.saved }
+    else
+      log('W', 'nav: skipped unreadable plan file ' .. tostring(f))
+    end
+  end
+  table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
+  return list
+end
+
+-- the active plan into the catalog as name (default: first-last ident); a second save under a name overwrites it
+function M.savePlan(name)
+  if #plan == 0 then return 'the plan is empty' end
+  name = tostring(name or ''):gsub('^%s+', ''):gsub('%s+$', '')
+  if name == '' then name = plan[1].ident .. (#plan > 1 and ('-' .. plan[#plan].ident) or '') end
+  local list = {}
+  for i, w in ipairs(plan) do list[i] = wp(w) end
+  if not FS:directoryExists(PLANS_DIR) then FS:directoryCreate(PLANS_DIR, true) end
+  local ok, err = pcall(jsonWriteFile, planFile(name), { name = name, waypoints = list, saved = os.time() })
+  if not ok then return 'saving failed: ' .. tostring(err) end
+  log('I', 'nav: plan saved as ' .. name)
+  return 'saved ' .. name
+end
+
+local function readPlan(name)
+  local ok, t = pcall(jsonReadFile, planFile(tostring(name or '')))
+  if ok and type(t) == 'table' and type(t.waypoints) == 'table' then return t end
+end
+
+-- a saved plan becomes the active plan (reversed with invert), and the leg nearest ahead of the plane is activated
+function M.loadPlan(name, invert, pos)
+  local t = readPlan(name)
+  if not t then return 'no plan ' .. tostring(name) end
+  local list = {}
+  for _, w in ipairs(t.waypoints) do if w.lat and w.lon then list[#list + 1] = wp(w) end end
+  if invert then for i = 1, math.floor(#list / 2) do list[i], list[#list + 1 - i] = list[#list + 1 - i], list[i] end end
+  plan, leg, ended = list, nil, false
+  if #plan >= 2 and pos and pos.lat then M.activateNearest(pos) end
+  changed()
+  log('I', 'nav: loaded plan ' .. tostring(t.name) .. (invert and ' (inverted)' or ''))
+end
+
+function M.deletePlan(name)
+  local f = planFile(tostring(name or ''))
+  if not FS:fileExists(f) then return 'no plan ' .. tostring(name) end
+  FS:removeFile(f)
+  log('I', 'nav: deleted saved plan ' .. tostring(name))
 end
 
 -- ---- every frame ----------------------------------------------------------------------------------------
