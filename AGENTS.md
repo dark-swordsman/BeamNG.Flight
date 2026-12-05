@@ -36,6 +36,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   `inactive` with a reason, visibly in the UI and in the log. A broken part never breaks the others.
 - Hook, don't edit. Never change BeamNG.Earth's, the game's or a plane mod's files; undo hooks cleanly when a part is
   turned off.
+- Behave like real avionics. Before designing how a feature works (modes, buttons, what couples to what), check how
+  real units generally do it and follow that, in generic terms (no product names or one maker's exact layout). Note
+  where we deliberately differ, and why.
 - Keep it small. Prefer the simplest thing that works; don't add settings, options or abstractions until a second
   user needs them.
 

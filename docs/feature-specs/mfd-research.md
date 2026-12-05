@@ -94,9 +94,17 @@ After #31 (the BeamNG.Earth update): 1 and 2 (layers, sim time), then the data b
 (topo / satellite through BeamNG.Earth's tiles) and a terrain-relative overlay, then traffic, then the engine page.
 Navaids (#20) and the flight plan (milestone 4) fit in between as the roadmap already says.
 
+## Decided (dark, 2026-12-04)
+
+- Clock: sim time by default; real time as a setting, shown with a tiny "(IRL)" tag.
+- Base map: use BeamNG.Earth's internal tile call for now (named and checked in code, with a comment that it's
+  internal), and ask TecnaGamer for an API call.
+- Order: milestone 4 (flight plans) next; these items after.
+- Most of this list is IFR-minded; VFR features (airspace, VFR reporting points, pattern and frequency info, a chart
+  look) come as we go.
+- Match real units' behaviour: check how avionics generally do a thing before inventing our own way.
+
 ## Open questions
 
-- Clock: sim time only, or real time too (some players fly with the sim clock frozen)?
-- Base map: worth leaning on BeamNG.Earth's internal tile call before their API offers it?
 - Terrain colouring: how many ground-height samples per second can we afford (to measure)?
 - Traffic: does BeamNG.Earth's live air traffic expose its aircraft to other mods (#31)?

@@ -1,0 +1,67 @@
+# Milestone 4: navigation and flight plans
+
+A navigator (flight plan, active leg, sequencing), a flight plan page on the MFD, the route on the map, a course
+deviation indicator on the PFD, and an autopilot NAV mode that follows the active leg. Issues #16 (flight plans),
+#17 (CDI and NAV mode), #18 (route line).
+
+Status: draft for dark (2026-12-04).
+
+Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it says so.
+
+## How real units do it (the model we follow)
+
+- The **navigator** holds the flight plan (an ordered list of waypoints) and the **active leg** (from → to, magenta
+  everywhere it's shown). Everything else (PFD, map, autopilot) reads the active leg; nothing reads the plan directly.
+- **Direct-to** doesn't touch the autopilot. It makes a new active leg from the present position to the waypoint. If
+  the waypoint is in the plan, the plan carries on after it; if not, the direct-to stands alone.
+- The autopilot follows the active leg only in **NAV** mode (lateral mode coupled to the navigator). HDG mode flies
+  the heading bug and nothing else. So the flow is: direct-to (or activate the plan), then press NAV once. Our HDG
+  softkey on the DTO page (heading bug to the bearing) stays as a convenience, not the way to follow a leg.
+- **Desired track (DTK)**: the great-circle course along the leg at the plane's position. **Cross-track (XTK)**: how
+  far the plane is from the leg, left or right. NAV flies a *track*, not a heading, so it corrects for wind by itself.
+- **Sequencing**: the next leg becomes active as the plane passes the "to" waypoint. Fly-by waypoints: the turn starts
+  early by the turn's lead distance (radius x tan(half the course change)), so the plane rolls out on the next leg
+  instead of overshooting.
+- **CDI scaling** (full-scale deflection, the common GPS convention): en route 2 nm, terminal 1 nm (within 30 nm of
+  the departure or destination airport), approach 0.3 nm (milestone 5). The scale shows next to the CDI (ENR / TERM /
+  APR).
+- **NAV capture**: pressed far off the leg, NAV turns to intercept (up to 45° to the leg, less as the plane gets
+  closer) and then tracks it. Real units often "arm" NAV and fly HDG until the intercept; we capture directly
+  (simpler, and what many GPS-coupled autopilots do).
+- **End of the plan**: past the last waypoint, NAV keeps flying the last leg's track, and the navigator says so
+  ("end of plan").
+
+## Pieces, in build order
+
+1. **Navigator** (GE, `beamngFlight/nav.lua`): the plan, the active leg, DTK / XTK / distance / ETE per leg,
+   sequencing with turn anticipation, CDI scale. Direct-to moves in here (from `direct.lua`). The flight state gets a
+   small `nav` table each frame (active leg idents, DTK, XTK, distance, ETE, CDI scale, flags); the whole plan goes to
+   the UI as its own event only when it changes.
+2. **FPL page** (MFD): the waypoints in order with DTK, leg distance and ETE, the active leg marked with a magenta
+   arrow. Softkeys: insert (by code: airport ident now; lat / lon; navaids later #20), delete, move up / down,
+   activate the plan (from the leg nearest the plane), activate a leg, direct-to a waypoint, invert, clear. The
+   wheel moves the cursor (like NRST).
+3. **Route on the map**: the plan's legs (white), the active leg (magenta), waypoint symbols and names. Clicking the
+   map to add a waypoint: later.
+4. **CDI on the PFD**: a deviation bar with two dots each side under the heading tape, the DTK and the scale
+   (ENR / TERM / APR); the DTK as a magenta mark on the heading tape. (Question below: or an HSI rose.)
+5. **NAV mode** (autopilot): lateral mode NAV next to HDG and ROL. Target track = DTK + intercept angle from XTK,
+   turned into a heading command through the current drift (heading - track), into the existing bank loop. Shown as
+   NAV in the PFD's mode line. NAV without an active leg: refused with a message.
+6. **Save and load plans**: JSON files in `<user folder>/settings/beamngFlight/plans/`, a catalog on the FPL page.
+
+## Data
+
+- Waypoint: `{ kind = 'airport' | 'user' (| 'navaid' later), ident, name, lat, lon, elevFt }`.
+- A plan is a list of waypoints; legs are implied between neighbours.
+- Lat / lon entry format: decimal degrees (`39.57N 104.85W` or `39.57,-104.85`); user waypoints get a name like
+  `USR01`.
+
+## Questions for dark
+
+- **CDI form**: (a) a deviation bar under our heading tape (the airliner style: PFD tape, map on another screen), or
+  (b) an HSI rose at the bottom of the PFD (the common light-aircraft style: compass card, course needle, deviation
+  bar). (a) fits today's PFD; (b) is a bigger change to it.
+- **NAV capture**: direct capture (above), or arm-then-capture with HDG until the intercept?
+- **BeamNG.Earth's GPS route**: import it as a plan (it's roads, so mostly useless for flying), or ignore it?
+- **VFR**: user waypoints by clicking the map is the VFR way to plan; first version or later?
