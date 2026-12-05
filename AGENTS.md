@@ -7,6 +7,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 ## Before you start
 
 - Read `docs/QUIRKS.md` before touching game, plane-mod or BeamNG.Earth code.
+- Work is tracked as GitHub issues on the repo, grouped by milestones that match `docs/ROADMAP.md` (`gh issue list`).
+  Open an issue for new work or a deferred idea; reference it in commits (`#12`) and close it when done. Docs hold
+  the specs and findings, issues hold what's left to do.
 - Specs live in `docs/feature-specs/`, one per feature, and only when a feature needs one. `docs/ROADMAP.md` (once
   agreed) holds the milestones.
 - Read the code you're about to hook before writing the hook. Reference copies: BeamNG.Earth at
