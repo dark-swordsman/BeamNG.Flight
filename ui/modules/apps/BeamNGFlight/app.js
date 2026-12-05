@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 8'
+  var BUILD = 'flight 9'
 
   // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
   var SETTINGS = {
@@ -328,7 +328,8 @@ angular.module('beamng.apps')
           ctx.fillStyle = C.text; ctx.fillText(str, x + 14, y)
           x += 14 + ctx.measureText(str).width + 14
         })
-        ctx.fillStyle = 'rgba(238,241,244,0.3)'; ctx.textAlign = 'right'; ctx.fillText(BUILD, W - 4, y)
+        ctx.fillStyle = 'rgba(238,241,244,0.3)'; ctx.textAlign = 'right'
+        ctx.fillText(BUILD + (s.luaLoadedAt ? ' · lua ' + s.luaLoadedAt : ''), W - 4, y)
       }
 
       function draw () {

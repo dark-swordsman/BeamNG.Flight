@@ -5,6 +5,7 @@
 local M = {}
 
 local TAG = 'beamngFlight'
+local LOADED_AT = os.date('%H:%M:%S')   -- (shown on the PFD: tells whether this Lua is the current code)
 local SOURCE_DIR = '/lua/ge/extensions/beamngFlight/sources/'
 package.loaded['beamngFlight/fields'] = nil   -- (reloading this extension picks up edits to fields.lua too)
 local FIELDS = require('beamngFlight/fields')
@@ -150,7 +151,7 @@ local function buildState(dt)
     list[i] = { id = s.mod.id, name = s.mod.name or s.mod.id, state = s.status.state, reason = s.status.reason }
   end
   return { plane = shared.plane, vehId = shared.vehId, model = shared.model, fields = fields, from = from,
-    sources = list }
+    sources = list, luaLoadedAt = LOADED_AT }
 end
 
 -- ---- called from outside ----------------------------------------------------------------------------
