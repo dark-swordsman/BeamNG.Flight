@@ -29,8 +29,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04, darks-tweaks) Lua sends an empty table to the UI as `{}`, not `[]`: normalise lists in JS.
 - (2026-12-04) An edited UI app's `app.js` showed up in game without F5 (seen once, in the UI edit menu): the game may
   reload changed UI files of unpacked mods by itself. Unverified outside the edit menu; F5 is the sure way.
-- (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, WebAssembly, WebGL2,
-  workers, OffscreenCanvas as browser features. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
+- (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, WebGL2, OffscreenCanvas
+  (but no Workers and no WebAssembly in the game's UI page, see #27 below). Nothing in the stock UI uses `.wasm`; GPU features depend on how the
   game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +
   `app.js`, most stock apps) and Vue 3 (the menus, some newer apps such as `topCenterApps/app.vue`; BeamNG.Earth's
   pages under `ui/ui-vue/mods/beamngEarth/`).
@@ -45,6 +45,19 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   (`require('socket')`), so a local UDP or TCP listener in GE works (our dev remote does that). The game's own
   external UI server (`ui_extApp`, setting `externalUI2`) would also take Lua from outside, but listens on all
   addresses (port 8084): not for development use.
+- (2026-12-04) GE Lua's `io.open` goes through the game's virtual file system: an absolute path outside it (a
+  file in the home folder) reads as "No such file or directory", and `os.getenv('HOME')` is nil. Data from outside
+  the game has to be put in a mod or the user folder first. `readFile(vfsPath)` read a 6.7 MB file in 7 ms; parsing
+  117k tab-separated lines into a table each took ~400 ms, too much for one frame.
+- (2026-12-04, #27) Mod UI code runs without any UI app on screen: `ui/ui-vue/mods/<mod>/index.js` exporting
+  `onLoad` / `onUnload` is an entry point (`<game>/ui/ui-vue/mods/README.md`; found by
+  `lua/ge/extensions/ui/uiMods.lua`, rescanned on `UiModsChanged`). It can call GE Lua with
+  `window.bngApi.engineLua(str)`. But the UI page (`local://local/ui/entrypoints/main/index.html`, where every app
+  lives too) has the Content Security Policy `worker-src 'none'`: every Web Worker (file, `blob:`, `data:`) is
+  blocked ("violates the following Content Security Policy directive"; the error event has no message). And
+  `WebAssembly` is not defined there. Both are set by the game, not the HTML. No `SharedArrayBuffer`. So UI JS is
+  one thread, shared with every app. `fetch` of a mod file works but is slow: 8.8 MB took 2.6 s (Lua `readFile` 7 ms);
+  JS parsed it in 81 ms.
 - (2026-12-04) `beamng.log` is written in batches: on disk it can trail the game by a minute or more. Wait (or ask
   through `dev/remote.py lua` for the state) before concluding a line is missing.
 

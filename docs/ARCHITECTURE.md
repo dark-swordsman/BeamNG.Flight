@@ -11,6 +11,23 @@ the layout the Add-ons page needs. Being an add-on is only a way to install and 
 first release: make the repo public, and don't install it through the Add-ons page on a machine with the dev symlink
 (two mounted copies).
 
+## Where code runs (decided 2026-12-04)
+
+The aim is a full flight-sim layer over BeamNG and BeamNG.Earth. It is built from the game's own two runtimes, with no
+separate program for now:
+
+- **GE / vehicle Lua**: anything that touches the game, the world or the plane (flight state, autopilot, navigation,
+  world objects such as runway lights, AI traffic).
+- **UI (Chromium)**: display only. The game's UI page blocks Web Workers and has no WebAssembly (docs/QUIRKS.md, #27),
+  so UI JS is one thread shared with every app: no place for heavy work. Heavy work in Lua is spread over frames
+  (a time budget per frame, as the airport loader does).
+- **A separate program**, like BeamNG.Earth's app: only when a feature needs what the game's sandbox doesn't allow:
+  files outside the game, the internet (HTTPS from game Lua unchecked), licensed navigation data (procedures, airways),
+  hardware (home cockpits, tablets). Or when work is too heavy for Lua even spread over frames: a separate program
+  is the only way to another thread. It would plug in as
+  another source behind the same interfaces, over a local socket like `dev/remote.py`'s. Ask BeamNG.Earth's API first
+  where its app already has the data.
+
 ## Flight state: the one contract
 
 Every frame the core builds one table, the **flight state**: named fields in SI units (m, m/s, degrees for angles,
@@ -67,7 +84,7 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
   Units are converted in the UI.
 - UI performance: keep fast-changing instruments on a canvas (one element redrawn, no DOM churn), panels in a
   framework that updates only what changed (Vue 3, planned), and messages small: changing numbers at a fixed rate,
-  big data (plans, airport lists) only when it changes. Heavy maths that belongs in the UI can move to WebAssembly
-  (the UI is Chromium 150, docs/QUIRKS.md) if plain JS ever bogs down; measure first.
+  big data (plans, airport lists) only when it changes. No heavy maths in the UI: no Workers, no WebAssembly there
+  (see "Where code runs").
 - Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane
   controls via a plane profile), never straight into another part.
