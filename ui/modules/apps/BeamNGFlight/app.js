@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 5'
+  var BUILD = 'flight 6'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -41,11 +41,12 @@ angular.module('beamng.apps')
     'background:rgba(0,229,255,0.10);border:1px solid rgba(0,229,255,0.45);color:#00e5ff;font-weight:bold;'
   var STEP = BTN + 'min-width:40px;box-sizing:border-box;'
   // one row: mode button, the bug in a pill, a +/- toggle for the step buttons, the steps, SYNC (or a gap the size of it)
-  function row (label, cmd, value, bug, steps, sync) {
+  // ladder: the scroll wheel's steps on this bug's pill, smallest first (see the wheel handler)
+  function row (label, cmd, value, bug, steps, sync, ladder) {
     var key = bug
     return '<div style="display:flex;align-items:center;gap:4px;margin-top:5px;">' +
       '<span ng-click="ap(\'' + cmd + '\')" style="' + MODE + '" ng-style="modeStyle(\'' + label + '\')">' + label + '</span>' +
-      '<span data-bug="' + bug + '" data-steps="' + steps.join(',') + '" style="' + PILL + 'cursor:ns-resize;" title="scroll to change (Shift: bigger steps)">' + value + '</span>' +
+      '<span data-bug="' + bug + '" data-ladder="' + ladder.join(',') + '" style="' + PILL + 'cursor:ns-resize;" title="scroll to change: faster scrolling takes bigger steps (Shift: the biggest)">' + value + '</span>' +
       '<span ng-click="flip(\'' + key + '\')" style="' + BTN + 'width:26px;font-weight:bold;" title="step direction">{{ sign.' + key + ' > 0 ? "+" : "−" }}</span>' +
       steps.map(function (n) {
         return '<span ng-click="ap(\'' + bug + '\', sign.' + key + ' * ' + n + ')" style="' + STEP + '">' + n + '</span>'
@@ -63,9 +64,9 @@ angular.module('beamng.apps')
             '<span ng-click="ap(\'toggle\')" style="' + MODE + 'width:60px;" ng-style="apStyle()">AP</span>' +
             '<span style="flex:1;opacity:.8;font-size:12px;">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>' +
           '</div>' +
-          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync') +
-          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync') +
-          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null) +
+          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync', [1, 10]) +
+          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync', [10, 100, 1000]) +
+          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null, [10, 100]) +
           '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
         '</div>' +
       '</div>',
@@ -343,21 +344,31 @@ angular.module('beamng.apps')
 
       scope.sign = { hdgBug: 1, altBug: 1, vsBug: 1 }   // the +/- toggles
       scope.flip = function (k) { scope.sign[k] = -scope.sign[k] }
-      // scroll wheel on a bug's pill: one notch = the small step, Shift = the big one, up = more. (Swallowed, so the
-      // game camera doesn't zoom too; deltas add up, so a touchpad's small ones step once per notch's worth.)
-      var wheelSum = 0
+      // Scroll wheel on a bug's pill steps it, up = more, along the pill's ladder (data-ladder, smallest step first):
+      // FAST_RUN notches in a row, each within SLOW_MS of the last, climb one rung; a notch after a gap of SLOW_MS or
+      // more steps one rung down first, and after RESET_MS it starts at the bottom again. Shift: the top rung.
+      // Swallowed, so the game camera doesn't zoom too. Deltas add up, so a touchpad's small ones step once per
+      // notch's worth (100 px).
+      var SLOW_MS = 250, RESET_MS = 1000, FAST_RUN = 7
+      var wheel = {}   // per bug: { sum, rung, run, last }
       element[0].addEventListener('wheel', function (e) {
         var pill = e.target.closest ? e.target.closest('[data-bug]') : null
         if (!pill) return
         e.preventDefault(); e.stopPropagation()
-        var steps = pill.getAttribute('data-steps').split(',').map(Number)
-        var step = e.shiftKey ? steps[steps.length - 1] : steps[0]
+        var bug = pill.getAttribute('data-bug')
+        var ladder = pill.getAttribute('data-ladder').split(',').map(Number)
+        var w = wheel[bug] || (wheel[bug] = { sum: 0, rung: 0, run: 0, last: 0 })
         var delta = e.deltaY || e.deltaX   // (Shift+wheel scrolls sideways in Chromium)
-        wheelSum += e.deltaMode === 1 ? delta * 40 : delta
-        while (Math.abs(wheelSum) >= 100) {
-          var dir = wheelSum < 0 ? 1 : -1
-          wheelSum += dir * 100
-          scope.ap(pill.getAttribute('data-bug'), dir * step)
+        w.sum += e.deltaMode === 1 ? delta * 40 : delta
+        while (Math.abs(w.sum) >= 100) {
+          var dir = w.sum < 0 ? 1 : -1
+          w.sum += dir * 100
+          var now = Date.now(), gap = now - w.last
+          w.last = now
+          if (gap >= RESET_MS) { w.rung = 0; w.run = 0 }
+          else if (gap >= SLOW_MS) { w.rung = Math.max(0, w.rung - 1); w.run = 0 }
+          else if (++w.run >= FAST_RUN && w.rung < ladder.length - 1) { w.rung++; w.run = 0 }
+          scope.ap(bug, dir * (e.shiftKey ? ladder[ladder.length - 1] : ladder[w.rung]))
         }
       }, { passive: false })
       scope.ap = function (cmd, arg) {
