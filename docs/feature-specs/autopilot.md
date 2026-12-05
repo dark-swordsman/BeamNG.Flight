@@ -11,7 +11,7 @@ UI panel and from key bindings; shown on the PFD.
   (fly to and hold the altitude bug as set, climbing or descending at most the plane's `maxVs`; only a bug that was
   never set starts at the current altitude).
 - Low speed protection: below the profile's `protectIas` the vertical modes never raise the nose and lower it by
-  `gains.speed.kp` degrees per m/s short of it, until speed recovers (PFD: LOW SPD). The AP won't engage below
+  `gains.speed.kp` degrees per m/s short of it, until speed recovers (PFD: LOW SPD at the top of the speed tape). The AP won't engage below
   `minIas` (e.g. on the runway).
 - Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
   / PIT.
@@ -44,7 +44,7 @@ UI panel and from key bindings; shown on the PFD.
 
 ## UI
 
-- PFD: a mode line at the top (AP, lateral and vertical mode in green when active; bug values in cyan), heading bug
+- PFD: a mode line at the top in fixed columns (AP, lateral, vertical mode, green when active), heading bug
   on the heading tape, altitude bug on the altitude tape (with its value above), VS bug on the VSI in VS mode.
 - Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / HDG / ALT / VS buttons, each bug in a pill (scroll wheel, accelerating: HDG 1 / 5, ALT 10 / 50,
   VS 10 / 30; 7 quick notches climb a step, a 250 ms gap drops one, 1 s starts over; Shift: the biggest),

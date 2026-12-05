@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 9'
+  var BUILD = 'flight 10'
 
   // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
   var SETTINGS = {
@@ -300,22 +300,28 @@ angular.module('beamng.apps')
         text('G ' + (num(f.g) ? f.g.toFixed(1) : '---'), W - 6, 14, 13, C.text, 'right')
       }
 
-      // the autopilot's mode line, top centre: modes in green when engaged, bug values in cyan
+      // the autopilot's mode line, top centre, in fixed columns (AP, lateral, vertical) so nothing moves as modes change:
+      // modes in green when engaged
+      var MODE_COLS = [CX - 92, CX - 22, CX + 66]   // column centres
       function modes (ap) {
         if (!ap) return
-        var y = 14, parts = []
-        if (ap.engaged || ap.pending) {
-          parts.push(['AP', ap.pending ? C.inactive : C.mode])
-          parts.push([ap.lat === 'HDG' ? 'HDG ' + pad3(ap.hdg) : 'ROL', C.mode])
-          if (ap.vert === 'ALT') parts.push(['ALT ' + Math.round(ap.alt * FT), C.mode])
-          else if (ap.vert === 'VS') parts.push(['VS ' + (ap.vs > 0 ? '+' : '') + Math.round(ap.vs * FPM), C.mode])
-          else if (ap.vert === 'PIT') parts.push(['PIT', C.mode])
-          if (ap.lowSpeed) parts.push(['LOW SPD', C.inactive])
-        } else parts.push(['AP OFF', C.dim])
-        ctx.font = 'bold 13px sans-serif'
-        var widths = parts.map(function (p) { return ctx.measureText(p[0]).width }), gap = 12
-        var x = CX - (widths.reduce(function (a, b) { return a + b }, 0) + gap * (parts.length - 1)) / 2
-        parts.forEach(function (p, i) { text(p[0], x, y, 13, p[1], 'left'); x += widths[i] + gap })
+        var y = 14
+        if (!(ap.engaged || ap.pending)) { text('AP OFF', CX, y, 13, C.dim); return }
+        var vert = ap.vert === 'ALT' ? 'ALT ' + Math.round(ap.alt * FT)
+          : ap.vert === 'VS' ? 'VS ' + (ap.vs > 0 ? '+' : '') + Math.round(ap.vs * FPM)
+          : ap.vert === 'PIT' ? 'PIT' : ''
+        text('AP', MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
+        text(ap.lat === 'HDG' ? 'HDG ' + pad3(ap.hdg) : 'ROL', MODE_COLS[1], y, 13, C.mode)
+        if (vert) text(vert, MODE_COLS[2], y, 13, C.mode)
+      }
+
+      // speed warnings, in their own spot at the top of the speed tape
+      function speedFlags (ap) {
+        if (!(ap && ap.lowSpeed)) return
+        var w = SPD.w + 4, x = SPD.x - 4, y = SPD.y + 4
+        ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(x, y, w, 18)
+        ctx.strokeStyle = C.inactive; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, 18)
+        text('LOW SPD', x + w / 2, y + 9, 11, C.inactive)
       }
 
       function status (s) {
@@ -342,7 +348,7 @@ angular.module('beamng.apps')
         }
         var f = state.fields || {}, from = state.from || {}
         var ap = state.ap
-        attitude(f); speed(f); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap); corners(f); modes(ap); status(state)
+        attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap); corners(f); modes(ap); status(state)
         if (state.plane === false || state.plane === undefined || state.plane === null) {
           ctx.fillStyle = 'rgba(10,12,16,0.7)'; ctx.fillRect(0, 0, W, H - 26)
           text(state.plane === false ? 'Not a plane (no airplaneSurfaces)' : (state.vehId ? 'Checking the vehicle…' : 'No vehicle'),
