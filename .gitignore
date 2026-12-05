@@ -7,3 +7,4 @@ CLAUDE.local.md
 
 # Local crash reports (docs: AGENTS.md); machine-specific, never committed
 crash-reports/
+__pycache__/

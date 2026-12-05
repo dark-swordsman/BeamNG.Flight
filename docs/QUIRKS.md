@@ -40,6 +40,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   the player's id for changes misses it; `onVehicleSpawned(vid)` fires for it (and for Ctrl+R).
 - (2026-12-04) While the game is paused (menus, `simTimeAuthority.getPause()`), vehicle Lua stops sending: anything
   that times out on vehicle data should hold its last values while paused.
+- (2026-12-04) The UI's browser can't reach outside URLs, localhost included: a `fetch` to `http://127.0.0.1:…`
+  is cancelled (`beamng.log`: `E|OnBeforeResourceLoad| Resource cancel URL=…`). GE Lua has LuaSocket
+  (`require('socket')`), so a local UDP or TCP listener in GE works (our dev remote does that). The game's own
+  external UI server (`ui_extApp`, setting `externalUI2`) would also take Lua from outside, but listens on all
+  addresses (port 8084): not for development use.
+- (2026-12-04) `beamng.log` is written in batches: on disk it can trail the game by a minute or more. Wait (or ask
+  through `dev/remote.py lua` for the state) before concluding a line is missing.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

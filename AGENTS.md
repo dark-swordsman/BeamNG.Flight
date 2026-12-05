@@ -65,7 +65,11 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   in the game's Lua console (GE context). Ask for Ctrl+L only when that isn't enough.
 - Dev tools: `dev/beamng_flight_dev/` is a separate, development-only mod (linked as
   `<user folder>/mods/unpacked/beamng_flight_dev`; never released: `dev/` isn't a game folder). Its UI app "Mod Dev
-  Tools" reloads single GE or vehicle extensions of our mods with a click. Point dark at it rather than Ctrl+L.
+  Tools" reloads single GE or vehicle extensions of our mods with a click. Its GE extension `beamngFlightDev_remote`
+  takes commands from `dev/remote.py` (UDP, 127.0.0.1 only): reload our code yourself after an edit
+  (`python3 dev/remote.py reload beamngFlight_core`, which also reloads the vehicle side) and query the game
+  (`python3 dev/remote.py lua '<GE Lua>'`). A reload disconnects the autopilot: not while dark is mid-test without
+  asking. Point dark at Mod Dev Tools rather than Ctrl+L when they reload by hand.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
 - No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
