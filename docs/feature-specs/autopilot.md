@@ -46,7 +46,7 @@ UI panel and from key bindings; shown on the PFD.
 
 - PFD: a mode line at the top (AP, lateral and vertical mode in green when active; bug values in cyan), heading bug
   on the heading tape, altitude bug on the altitude tape (with its value above), VS bug on the VSI in VS mode.
-- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / HDG / ALT / VS buttons, each bug in a pill,
+- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / HDG / ALT / VS buttons, each bug in a pill (scroll wheel: small step, Shift: big step),
   a +/− toggle for its step buttons (HDG 1 / 10, ALT 100 / 1000, VS 100 / 500), SYNC (bug to current), the plane
   profile in use and the last disconnect reason.
 

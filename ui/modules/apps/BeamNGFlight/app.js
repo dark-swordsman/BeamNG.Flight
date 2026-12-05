@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 4'
+  var BUILD = 'flight 5'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -45,7 +45,7 @@ angular.module('beamng.apps')
     var key = bug
     return '<div style="display:flex;align-items:center;gap:4px;margin-top:5px;">' +
       '<span ng-click="ap(\'' + cmd + '\')" style="' + MODE + '" ng-style="modeStyle(\'' + label + '\')">' + label + '</span>' +
-      '<span style="' + PILL + '">' + value + '</span>' +
+      '<span data-bug="' + bug + '" data-steps="' + steps.join(',') + '" style="' + PILL + 'cursor:ns-resize;" title="scroll to change (Shift: bigger steps)">' + value + '</span>' +
       '<span ng-click="flip(\'' + key + '\')" style="' + BTN + 'width:26px;font-weight:bold;" title="step direction">{{ sign.' + key + ' > 0 ? "+" : "−" }}</span>' +
       steps.map(function (n) {
         return '<span ng-click="ap(\'' + bug + '\', sign.' + key + ' * ' + n + ')" style="' + STEP + '">' + n + '</span>'
@@ -343,6 +343,23 @@ angular.module('beamng.apps')
 
       scope.sign = { hdgBug: 1, altBug: 1, vsBug: 1 }   // the +/- toggles
       scope.flip = function (k) { scope.sign[k] = -scope.sign[k] }
+      // scroll wheel on a bug's pill: one notch = the small step, Shift = the big one, up = more. (Swallowed, so the
+      // game camera doesn't zoom too; deltas add up, so a touchpad's small ones step once per notch's worth.)
+      var wheelSum = 0
+      element[0].addEventListener('wheel', function (e) {
+        var pill = e.target.closest ? e.target.closest('[data-bug]') : null
+        if (!pill) return
+        e.preventDefault(); e.stopPropagation()
+        var steps = pill.getAttribute('data-steps').split(',').map(Number)
+        var step = e.shiftKey ? steps[steps.length - 1] : steps[0]
+        var delta = e.deltaY || e.deltaX   // (Shift+wheel scrolls sideways in Chromium)
+        wheelSum += e.deltaMode === 1 ? delta * 40 : delta
+        while (Math.abs(wheelSum) >= 100) {
+          var dir = wheelSum < 0 ? 1 : -1
+          wheelSum += dir * 100
+          scope.ap(pill.getAttribute('data-bug'), dir * step)
+        }
+      }, { passive: false })
       scope.ap = function (cmd, arg) {
         bngApi.engineLua('if beamngFlight_core then beamngFlight_core.ap(' + JSON.stringify(cmd) +
           (arg !== undefined ? ', ' + Number(arg) : '') + ') end')
