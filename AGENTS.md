@@ -6,7 +6,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 
 ## Before you start
 
-- Read `docs/QUIRKS.md` before touching game, plane-mod or BeamNG.Earth code.
+- Read `docs/QUIRKS.md` before touching game, plane-mod or BeamNG.Earth code, and a plane's
+  `lua/ge/extensions/beamngFlight/planes/<model>.md` before touching anything for that plane.
 - Work is tracked as GitHub issues on the repo, grouped by milestones that match `docs/ROADMAP.md` (`gh issue list`).
   Open an issue for new work or a deferred idea; reference it in commits (`#12`) and close it when done. Docs hold
   the specs and findings, issues hold what's left to do.
@@ -45,8 +46,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 
 - Keep personal information out of tracked files: no absolute paths from your machine, names, emails or machine
   details. Use `<game>` / `<user folder>`; machine-specific notes go in the gitignored `CLAUDE.local.md`.
-- When you learn something non-obvious about BeamNG, its Lua/UI, a plane mod or BeamNG.Earth, add a dated line to
-  `docs/QUIRKS.md`.
+- When you learn something non-obvious about BeamNG, its Lua/UI, plane mods in general or BeamNG.Earth, add a dated
+  line to `docs/QUIRKS.md`; about one plane mod, to `lua/ge/extensions/beamngFlight/planes/<model>.md` (next to its
+  profile, kept out of the release zip).
 - Comments explain why, especially where behavior depends on someone else's code.
 
 ## Testing and releases

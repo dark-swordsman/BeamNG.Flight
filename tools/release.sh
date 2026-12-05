@@ -58,7 +58,8 @@ fi
 # any zip it finds under mods/ as another mod (an old core.lua inside it then shadows the live one).
 out=$(mktemp -d)
 zip_path="$out/$ASSET"
-git ls-files -z -- "${GAME_DIRS[@]}" | python3 -c '
+# (docs kept next to code, e.g. planes/<model>.md, stay out: ':!*.md')
+git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md' | python3 -c '
 import sys, zipfile
 files = [f for f in sys.stdin.buffer.read().decode().split("\0") if f]
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:

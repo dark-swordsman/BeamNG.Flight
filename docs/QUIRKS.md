@@ -60,27 +60,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 
 ## Plane mods
 
+Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight/planes/<model>.md` (not shipped).
+
 - (2026-12-04) The planes' flight model is plain jbeam: lift / drag triangles (`liftCoef`, `stallAngle`, `dragCoef`)
   and hydros moving the control surfaces. No Lua flight model.
 - (2026-12-04) Control sign conventions differ between plane mods: the Strato (vehicle `aerobatic`) binds
   "elevator up" to `input.event('elevator', -VALUE)`, the CL-215 binds "pitch up" to `+VALUE`. Anything that drives
   the controls (autopilot) needs a per-plane sign, or must find it out.
-- (2026-12-04) Strato HMX-105 (vehicle `aerobatic`): main controller `vehicles/aerobatic/lua/controller/aerobatic.lua`.
-  Electrics it publishes: `cust_airspeed` (needle angle, not knots), `heading` (`-obj:getDirection()` in degrees: the
-  world frame, not true north), `accz` (g), `stall_warning` (0..1), `warning_light`, `fuel` / `fuelVolume`,
-  `aero_power` / `battery_voltage` (its electrical bus), `throttle` (0..1; throttle is
-  `electrics.values.throttle`, nudged by `throttle_change`), `rpm`. Overspeed warning at 220 kt IAS. The zip also has
-  a stale `vehicles/aerobatic/aerobatic.lua` copy that jbeam doesn't load.
-- (2026-12-04) CL-215: controller `cl215_controller.lua` publishes `airspeedAdjusted` (from ground speed),
-  `vertSpeed` (smoothed, scaled for its needle), `pitch` (deg); twin engines (`rpmLeft/Right`, `throttleLeft/Right`,
-  thrust via `targetThrustSettingIncrease/Decrease`). `custom_input.lua` handles gear and flaps (`electrics.flaps`).
-- (2026-12-04) CL-215 spawns with engines off but not empty: 1000 of 2995 L per tank (`$startFuell` / `$startFuelr`,
-  Tuning). Its controller reports fuel volume to `engineInfo` times `ignitionLevel > 0`, so the fuel display reads 0
-  until the ignition is on. Start: V (`activateStarterMotor`: tap for ignition, hold to crank); per-engine ignition
-  and starter actions exist (`left/rightIgnitionToggle`, `left/rightStarter`) but only work with the ignition on.
-- (2026-12-04) CL-215 ships no `inputmaps/` (the Strato ships keyboard and xinput maps), so a gamepad does nothing
-  on it until bound by hand in Options → Controls. Its `rightRudder` / `leftRudder` titles are swapped ("Rudder
-  Left" / "Rudder Right"); dark's rudder binding ended up reversed.
 
 ## BeamNG.Earth
 
