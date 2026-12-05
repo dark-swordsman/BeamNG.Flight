@@ -1,0 +1,17 @@
+-- The flight state's fields: the contract between sources and everything that reads the state (docs/ARCHITECTURE.md).
+-- SI units, angles in degrees. Add fields freely; change one only together with every reader (UI app included).
+return {
+  ias     = { unit = 'm/s', desc = 'indicated airspeed (forward air-relative speed, density-corrected)' },
+  tas     = { unit = 'm/s', desc = 'true airspeed' },
+  gs      = { unit = 'm/s', desc = 'ground speed (horizontal)' },
+  vs      = { unit = 'm/s', desc = 'vertical speed, up positive' },
+  alt     = { unit = 'm',   desc = 'altitude (BeamNG.Earth: over the WGS84 ellipsoid; world: the world z)' },
+  heading = { unit = 'deg', desc = 'heading, 0..360 clockwise from north (true north with BeamNG.Earth)' },
+  pitch   = { unit = 'deg', desc = 'pitch, nose up positive' },
+  roll    = { unit = 'deg', desc = 'bank, right wing down positive' },
+  aoa     = { unit = 'deg', desc = 'angle of attack' },
+  slip    = { unit = 'deg', desc = 'sideslip, moving right through the air positive' },
+  g       = { unit = 'g',   desc = 'load factor along the plane\'s up' },
+  lat     = { unit = 'deg', desc = 'latitude, WGS84' },
+  lon     = { unit = 'deg', desc = 'longitude, WGS84' },
+}

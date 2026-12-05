@@ -1,66 +1,205 @@
--- beamngFlight_core: the mod's GE entry point. For now it only proves the mod loads and says what it can see:
--- BeamNG.Earth's modding API (beamngEarth_api) and whether the player's vehicle is a plane (has the stock
--- airplaneSurfaces controller). Features hang off this once the first milestone is agreed (docs/ROADMAP.md).
+-- beamngFlight_core: builds the flight state every frame from the sources in sources/ and sends it to the UI
+-- (docs/ARCHITECTURE.md). Also tracks the player's vehicle and whether it is a plane: a vehicle with the stock
+-- airplaneSurfaces controller.
 
 local M = {}
 
 local TAG = 'beamngFlight'
-local CHECK_S = 5          -- how often to look at the player's vehicle and BeamNG.Earth again
+local SOURCE_DIR = '/lua/ge/extensions/beamngFlight/sources/'
+local FIELDS = require('beamngFlight/fields')
 
-local checkIn = 0
-local last = {}            -- what was last logged, so the log only shows changes
+-- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
+-- value is obtained means adding a source and changing its line here.
+local ROUTES = {
+  ias     = { 'probe' },
+  tas     = { 'probe' },
+  gs      = { 'probe', 'world' },
+  vs      = { 'probe', 'earth', 'world' },
+  alt     = { 'earth', 'world' },
+  heading = { 'earth', 'probe', 'world' },
+  pitch   = { 'probe' },
+  roll    = { 'probe' },
+  aoa     = { 'probe' },
+  slip    = { 'probe' },
+  g       = { 'probe' },
+  lat     = { 'earth' },
+  lon     = { 'earth' },
+}
+
+local UI_EVENT = 'BeamNGFlightState'
+local UI_SEND_S = 1 / 30
+local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
+local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
+
+local sources = {}          -- in load order: { mod, ctx, status = { state, reason }, out }
+local byId = {}
+local shared = { veh = nil, vehId = nil, plane = nil }
+local detectIn = 0
+local panelFor = 0
+local sendIn = 0
+local state = nil
+local lastErr = nil
 
 local function log(level, msg) _G.log(level, TAG, msg) end
 
-local function changed(key, value)
-  if last[key] == value then return false end
-  last[key] = value
-  return true
+local function setStatus(s, st, reason)
+  local cur = s.status
+  if cur.state == st and cur.reason == reason then return end
+  cur.state, cur.reason = st, reason
+  log(st == 'error' and 'E' or 'I', 'source ' .. s.mod.id .. ': ' .. st .. (reason and (' (' .. reason .. ')') or ''))
 end
 
-local function earthStatus()
-  local api = rawget(_G, 'beamngEarth_api')
-  if not api then return 'not loaded' end
-  local ok, major, minor = pcall(api.version)
-  if not ok then return 'error: ' .. tostring(major) end
-  local readyOk, ready = pcall(api.ready)
-  return string.format('API %s.%s, %s', tostring(major), tostring(minor),
-    readyOk and (ready and 'ready' or 'not ready') or ('ready() failed: ' .. tostring(ready)))
+-- run a source function in pcall; on error the source shows 'error' with the message (and is tried again next frame)
+local function call(s, name, ...)
+  local f = s.mod[name]
+  if type(f) ~= 'function' then return true end
+  -- (results passed straight through: a table + unpack would drop the reason after a nil)
+  return (function(ok, ...)
+    if not ok then setStatus(s, 'error', name .. ': ' .. tostring((...))); return false end
+    return true, ...
+  end)(pcall(f, ...))
 end
 
-local function check()
-  local s = earthStatus()
-  if changed('earth', s) then log('I', 'BeamNG.Earth: ' .. s) end
+local function makeCtx(s)
+  local ctx = setmetatable({}, { __index = shared })
+  function ctx.log(msg) log('I', s.mod.id .. ': ' .. tostring(msg)) end
+  return ctx
+end
 
-  local veh = getPlayerVehicle and getPlayerVehicle(0)
-  local id = veh and veh:getID() or -1
-  if changed('veh', id) and veh then
-    -- a plane is anything with the stock airplaneSurfaces controller; the vehicle VM answers through vehicleReport
-    veh:queueLuaCommand(string.format([[
-      local isPlane = controller.getController('airplaneSurfaces') ~= nil
-      obj:queueGameEngineLua('if beamngFlight_core then beamngFlight_core.vehicleReport(%d, ' .. tostring(isPlane) .. ') end')
-    ]], id))
+local function loadSources()
+  sources, byId = {}, {}
+  local files = FS:findFiles(SOURCE_DIR, '*.lua', 0, true, false) or {}
+  table.sort(files)
+  for _, path in ipairs(files) do
+    local modName = path:gsub('^/lua/ge/extensions/', ''):gsub('%.lua$', '')
+    package.loaded[modName] = nil   -- (a GE Lua reload picks up edits)
+    local ok, mod = pcall(require, modName)
+    if not ok or type(mod) ~= 'table' or type(mod.id) ~= 'string' or type(mod.read) ~= 'function' then
+      log('E', 'source ' .. path .. ' did not load: ' .. (ok and 'no id or read()' or tostring(mod)))
+    elseif byId[mod.id] then
+      log('E', 'duplicate source id ' .. mod.id .. ' in ' .. path .. '; skipped')
+    else
+      local s = { mod = mod, status = {} }
+      s.ctx = makeCtx(s)
+      sources[#sources + 1] = s
+      byId[mod.id] = s
+    end
+  end
+  for field, list in pairs(ROUTES) do
+    if not FIELDS[field] then log('E', 'route for unknown field ' .. field) end
+    for _, id in ipairs(list) do
+      if not byId[id] then log('W', 'route ' .. field .. ' names source ' .. id .. ', which is not loaded') end
+    end
+  end
+  log('I', 'loaded ' .. #sources .. ' source(s)')
+end
+
+local function vehicleChanged()
+  for _, s in ipairs(sources) do call(s, 'onVehicle', s.ctx) end
+end
+
+-- ask the player's vehicle whether it is a plane; the answer comes back as vehicleInfo
+local function detect(veh)
+  veh:queueLuaCommand([[
+    obj:queueGameEngineLua(string.format('if beamngFlight_core then beamngFlight_core.vehicleInfo(%d, %s) end',
+      obj:getID(), tostring(controller.getController('airplaneSurfaces') ~= nil)))
+  ]])
+end
+
+local function trackVehicle(dt)
+  local veh = getPlayerVehicle(0)
+  local id = veh and veh:getID() or nil
+  if id ~= shared.vehId then
+    shared.veh, shared.vehId, shared.plane = veh, id, nil
+    detectIn = 0
+    if not veh then log('I', 'no player vehicle') end
+    vehicleChanged()
+  end
+  shared.veh = veh
+  if veh and shared.plane == nil then
+    detectIn = detectIn - dt
+    if detectIn <= 0 then detectIn = DETECT_RETRY_S; detect(veh) end
   end
 end
 
--- called back from the vehicle VM
-function M.vehicleReport(id, isPlane)
-  local veh = be:getObjectByID(id)
-  local model = veh and veh:getJBeamFilename() or '?'
-  log('I', string.format('player vehicle %d (%s): %s', id, model, isPlane and 'plane' or 'not a plane'))
+local function buildState(dt)
+  for _, s in ipairs(sources) do
+    s.out = nil
+    local ok, out, reason = call(s, 'read', s.ctx, dt)
+    if ok then
+      if type(out) == 'table' then s.out = out; setStatus(s, 'ok', nil)
+      else setStatus(s, 'inactive', reason and tostring(reason) or 'no data') end
+    end
+  end
+  local fields, from = {}, {}
+  for field, list in pairs(ROUTES) do
+    for _, id in ipairs(list) do
+      local s = byId[id]
+      local v = s and s.out and s.out[field]
+      if type(v) == 'number' and v == v then fields[field], from[field] = v, id; break end
+    end
+  end
+  local list = {}
+  for i, s in ipairs(sources) do
+    list[i] = { id = s.mod.id, name = s.mod.name or s.mod.id, state = s.status.state, reason = s.status.reason }
+  end
+  return { plane = shared.plane, vehId = shared.vehId, fields = fields, from = from, sources = list }
 end
+
+-- ---- called from outside ----------------------------------------------------------------------------
+
+-- the latest flight state (nil before the first frame); for consumers in GE
+function M.getState() return state end
+
+-- the vehicle VM's answer to detect()
+function M.vehicleInfo(id, isPlane)
+  if id ~= shared.vehId then return end
+  local was = shared.plane
+  shared.plane = isPlane == true
+  if was ~= shared.plane then
+    local veh = be:getObjectByID(id)
+    log('I', string.format('player vehicle %d (%s): %s', id, veh and veh:getJBeamFilename() or '?',
+      shared.plane and 'plane' or 'not a plane'))
+    vehicleChanged()
+  end
+end
+
+-- data for a source from elsewhere (the vehicle VM): passed to its receive()
+function M.sourceData(id, ...)
+  local s = byId[id]
+  if s then call(s, 'receive', ...) end
+end
+
+-- the UI panel announces itself every few seconds while it's open
+function M.hello(open)
+  panelFor = open == false and 0 or PANEL_TIMEOUT_S
+end
+
+-- ---- extension hooks ----------------------------------------------------------------------------------
 
 function M.onExtensionLoaded()
   log('I', 'loaded')
-  last = {}
+  loadSources()
+end
+
+function M.onExtensionUnloaded()
+  for _, s in ipairs(sources) do call(s, 'stop', s.ctx) end
 end
 
 function M.onUpdate(dtReal)
-  checkIn = checkIn - dtReal
-  if checkIn > 0 then return end
-  checkIn = CHECK_S
-  local ok, err = pcall(check)
-  if not ok and changed('err', tostring(err)) then log('E', 'check failed: ' .. tostring(err)) end
+  local ok, err = pcall(function()
+    trackVehicle(dtReal)
+    state = buildState(dtReal)
+  end)
+  if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
+  lastErr = not ok and tostring(err) or nil
+
+  panelFor = panelFor - dtReal
+  sendIn = sendIn - dtReal
+  if panelFor > 0 and sendIn <= 0 and state then
+    sendIn = UI_SEND_S
+    guihooks.trigger(UI_EVENT, state)
+  end
 end
 
 return M

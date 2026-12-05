@@ -1,0 +1,46 @@
+# Milestone 1: instruments
+
+A primary flight display (PFD) UI app for any plane, built on the sources / flight state design in
+`docs/ARCHITECTURE.md`.
+
+## What dark sees
+
+One UI app, "BeamNG.Flight PFD" (category BeamNG.Flight), display-only:
+
+- centre: attitude: sky / ground split by the horizon, rotated by bank, moved by pitch; pitch ladder every 5°; bank
+  scale (10, 20, 30, 45, 60°) with a pointer; slip indicator under the pointer; a fixed aircraft symbol.
+- left: airspeed tape, knots (IAS), with a readout box; ground speed below it.
+- right: altitude tape, feet, with a readout box; vertical speed in ft/min beside it (number and a bar).
+- bottom: heading tape, degrees true, with a readout box.
+- top corners: AoA and g.
+- bottom line: sources, each with a dot (green ok, amber inactive, red error) and, when not ok, the reason.
+- No plane: the display greys out and says "Not a plane (no airplaneSurfaces)".
+
+## Fields (SI; see `fields.lua`)
+
+| field | unit | source order | how |
+|---|---|---|---|
+| `ias` | m/s | probe | forward component of air-relative velocity (`getVelocity() - getFlow()`) × √(ρ / 1.225), ρ = `getDensityAtNode(0)` |
+| `tas` | m/s | probe | length of air-relative velocity |
+| `gs` | m/s | probe, world | horizontal ground speed |
+| `vs` | m/s | probe, earth, world | world vertical velocity |
+| `alt` | m | earth, world | earth: `pose().alt`; world: the vehicle's z |
+| `heading` | deg true | earth, probe | earth: `pose().heading`; probe: world-frame heading (true north only at BeamNG.Earth's anchor) |
+| `pitch`, `roll` | deg | probe | from the forward and up vectors: pitch = asin(f.z), roll = atan2(−r.z, u.z), r = f × u; nose up and right wing down positive |
+| `aoa`, `slip` | deg | probe | air-relative velocity in the body frame |
+| `g` | g | probe | (acceleration − gravity) · up / \|gravity\|, smoothed |
+| `lat`, `lon` | deg | earth | `pose()` |
+
+`alt` from BeamNG.Earth is over the WGS84 ellipsoid; it's shown as altitude until the runway check below says
+whether that's MSL.
+
+## Done when (in-game test)
+
+1. Strato on a BeamNG.Earth runway: altitude reads the airport's published elevation within ~50 ft; IAS ~0;
+   pitch ≈ the tail-dragger's sit angle; status shows probe ok, earth ok.
+2. In flight: IAS agrees with the Strato's cockpit ASI; banking right moves the horizon the right way and the bank
+   pointer to the right; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.
+3. Open the 3D map: earth goes inactive ("map open"), the display keeps working on world values, back when closed.
+4. Switch to a car: "Not a plane". Back to the plane: the display returns within ~2 s. Ctrl+R (vehicle reload) and
+   Ctrl+L (GE reload) both recover on their own.
+5. Off BeamNG.Earth (e.g. Gridmap): earth inactive ("not loaded"), altitude and heading from world.

@@ -1,0 +1,21 @@
+{
+  "domElement": "<beamng-flight-pfd></beamng-flight-pfd>",
+  "name": "BeamNG.Flight PFD",
+  "types": [
+    "ui.apps.categories.utility"
+  ],
+  "description": "Primary flight display for plane mods: airspeed, altitude, vertical speed, heading and attitude.",
+  "css": {
+    "top": "120px",
+    "left": "10px",
+    "width": "500px",
+    "height": "360px"
+  },
+  "author": "dark",
+  "version": "1.0",
+  "directive": "beamngFlightPfd",
+  "appName": "beamngFlightPfd",
+  "category": "BeamNG.Flight",
+  "isAuxiliary": false,
+  "interactive": "no"
+}

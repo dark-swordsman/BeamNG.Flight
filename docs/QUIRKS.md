@@ -82,7 +82,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04) World z is not altitude: off the anchor a point at height h has z ≈ h − d²/2R (~18 m low at 15 km).
   `pose().alt` / `toGeo` give the ellipsoid height. Unverified: whether BeamNG.Earth's terrain heights are over the
   ellipsoid or over mean sea level (they differ by the geoid, up to ~±100 m). Check against an airport's published
-  elevation before showing "MSL".
+  elevation before showing "MSL". Data point (dark, 2026-12-04): flying over Denver the Strato's altimeter read about
+  7,500 ft, plausible for a pattern height there; but Denver's geoid offset is only ~−17 m (~55 ft), so it can't tell
+  the two apart. A runway with a large offset (e.g. India / Sri Lanka ~−100 m, Iceland / Papua New Guinea ~+60-70 m)
+  would.
 - (2026-12-04) Wind in BeamNG.Earth's weather is visual only (cloud scroll, `weather.lua`); it doesn't set a physical
   wind, so `getFlow()` is ~zero and IAS ≈ TAS corrected for density.
 - (2026-12-04) Airport data: the launcher downloads OurAirports' `airports.csv` (~86k rows) and `runways.csv` (~50k)

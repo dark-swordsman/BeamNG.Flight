@@ -1,0 +1,99 @@
+-- beamngFlight_probe (vehicle VM): measures what only the vehicle VM can (air-relative velocity, air density) plus
+-- attitude, and sends it to GE as the 'probe' source (lua/ge/extensions/beamngFlight/sources/probe.lua) ~30 times a
+-- second. Loaded by GE into the player's plane; knows nothing else about the mod. Field names and units:
+-- lua/ge/extensions/beamngFlight/fields.lua (SI, degrees).
+--
+-- Uses only the vehicle object (obj:getVelocity / getFlow / getDensityAtNode / getDirectionVector(Up) / getGravity),
+-- nothing from the plane mod, so it works for any plane.
+
+local M = {}
+
+local SEND_S = 1 / 30
+local G_TAU_S = 0.25        -- smoothing of the load factor (a per-frame velocity difference is noisy)
+local SEA_LEVEL_RHO = 1.225
+
+local sqrt, asin, atan2, deg, abs, min, max = math.sqrt, math.asin, math.atan2, math.deg, math.abs, math.min, math.max
+
+local sendIn = 0
+local lastVx, lastVy, lastVz = nil, nil, nil
+local gLoad = nil
+
+-- a number as Lua source; nil for nan / inf (they would break the GE side's parse)
+local function num(x)
+  if type(x) ~= 'number' or x ~= x or x == math.huge or x == -math.huge then return 'nil' end
+  return string.format('%.4f', x)
+end
+
+local function measure(dt)
+  local f = obj:getDirectionVector()
+  local up = obj:getDirectionVectorUp()
+  local v = obj:getVelocity()
+  local flow = obj:getFlow()
+
+  -- an orthonormal body frame: forward f, right r = f x up, up u = r x f
+  local fx, fy, fz = f.x, f.y, f.z
+  local fl = sqrt(fx * fx + fy * fy + fz * fz)
+  if fl < 1e-6 then return nil end
+  fx, fy, fz = fx / fl, fy / fl, fz / fl
+  local rx, ry, rz = fy * up.z - fz * up.y, fz * up.x - fx * up.z, fx * up.y - fy * up.x
+  local rl = sqrt(rx * rx + ry * ry + rz * rz)
+  if rl < 1e-6 then return nil end
+  rx, ry, rz = rx / rl, ry / rl, rz / rl
+  local ux, uy, uz = ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx
+
+  -- velocity through the air (getFlow: the air's own velocity)
+  local ax, ay, az = v.x - flow.x, v.y - flow.y, v.z - flow.z
+  local aF = ax * fx + ay * fy + az * fz
+  local aR = ax * rx + ay * ry + az * rz
+  local aU = ax * ux + ay * uy + az * uz
+  local tas = sqrt(ax * ax + ay * ay + az * az)
+  local rho = obj:getDensityAtNode(0) or SEA_LEVEL_RHO
+  local ias = aF * sqrt(max(0, rho) / SEA_LEVEL_RHO)
+
+  -- load factor along the plane's up: (acceleration - gravity) . up / |gravity|
+  local gz = obj:getGravity() or -9.81
+  if lastVx and dt > 0 and abs(gz) > 1e-3 then
+    local accx, accy, accz = (v.x - lastVx) / dt, (v.y - lastVy) / dt, (v.z - lastVz) / dt
+    local n = (accx * ux + accy * uy + (accz - gz) * uz) / abs(gz)
+    gLoad = gLoad and (gLoad + (n - gLoad) * min(1, dt / G_TAU_S)) or n
+  end
+  lastVx, lastVy, lastVz = v.x, v.y, v.z
+
+  local slow = tas < 1   -- (AoA and slip mean nothing standing still)
+  return {
+    ias = ias,
+    tas = tas,
+    gs = sqrt(v.x * v.x + v.y * v.y),
+    vs = v.z,
+    pitch = deg(asin(max(-1, min(1, fz)))),
+    roll = deg(atan2(-rz, uz)),                       -- right wing down positive
+    heading = (deg(atan2(fx, fy)) + 360) % 360,       -- world frame: +y is north only at BeamNG.Earth's anchor
+    aoa = not slow and deg(atan2(-aU, aF)) or nil,    -- air from below the nose positive
+    slip = not slow and deg(atan2(aR, aF)) or nil,    -- moving right through the air positive
+    g = gLoad,
+  }
+end
+
+local FIELDS = { 'ias', 'tas', 'gs', 'vs', 'pitch', 'roll', 'heading', 'aoa', 'slip', 'g' }
+
+local function updateGFX(dt)
+  sendIn = sendIn - dt
+  local m = measure(dt)
+  if sendIn > 0 then return end
+  sendIn = SEND_S
+  if not m then return end
+  local parts = {}
+  for i, k in ipairs(FIELDS) do parts[i] = k .. '=' .. num(m[k]) end
+  obj:queueGameEngineLua(string.format('if beamngFlight_core then beamngFlight_core.sourceData("probe", %d, {%s}) end',
+    obj:getID(), table.concat(parts, ',')))
+end
+
+local function onReset()
+  lastVx, lastVy, lastVz, gLoad = nil, nil, nil, nil
+end
+
+M.updateGFX = updateGFX
+M.onReset = onReset
+M.onExtensionLoaded = function() onReset(); log('I', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID()) end
+
+return M

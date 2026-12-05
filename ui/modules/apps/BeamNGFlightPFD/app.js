@@ -1,0 +1,266 @@
+// BeamNG.Flight PFD: draws the flight state that beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) sends as
+// 'BeamNGFlightState' (fields in SI units and degrees, see fields.lua). Units are converted here: knots, feet, ft/min.
+// Display only. Drawn on a canvas in a fixed 500 x 360 layout, scaled to the app's size.
+angular.module('beamng.apps')
+.directive('beamngFlightPfd', [function () {
+  var BUILD = 'pfd 1'
+  var W = 500, H = 360
+  var KT = 1.943844, FT = 3.280840, FPM = 196.850394
+
+  // layout (logical px)
+  var ATT = { x: 95, y: 30, w: 290, h: 250 }          // attitude
+  var CX = ATT.x + ATT.w / 2, CY = ATT.y + ATT.h / 2
+  var SPD = { x: 22, y: 40, w: 62, h: 230 }           // speed tape
+  var ALT = { x: 396, y: 40, w: 66, h: 230 }          // altitude tape
+  var VSI = { x: 468, y: 60, w: 26, h: 190 }          // vertical speed
+  var HDG = { x: 95, y: 288, w: 290, h: 34 }          // heading tape
+  var PX_PER_DEG = 4                                  // pitch scale
+  var BANK_R = 112
+
+  var C = {
+    sky: '#2f6fb4', ground: '#7a5230', line: '#ffffff', tape: 'rgba(20,24,30,0.78)', text: '#eef1f4',
+    box: '#000000', sym: '#ffd400', dim: 'rgba(238,241,244,0.6)', bad: '#f44336',
+    ok: '#4caf50', inactive: '#ffb300', error: '#f44336'
+  }
+
+  return {
+    template:
+      '<div class="bngApp" style="width:100%;height:100%;background:transparent;box-shadow:none;">' +
+        '<canvas style="width:100%;height:100%;display:block;"></canvas>' +
+      '</div>',
+    replace: true,
+    link: function (scope, element) {
+      'use strict'
+      var canvas = element[0].querySelector('canvas')
+      var ctx = canvas.getContext('2d')
+      var state = null
+
+      function num (x) { return typeof x === 'number' && isFinite(x) }
+      function arr (x) { return !x ? [] : Array.isArray(x) ? x : Object.keys(x).map(function (k) { return x[k] }) }
+      function wrap360 (d) { return ((d % 360) + 360) % 360 }
+      function pad3 (d) { var s = String(Math.round(wrap360(d)) % 360); return ('00' + s).slice(-3) }
+
+      function fit () {
+        var dpr = window.devicePixelRatio || 1
+        var cw = Math.max(1, Math.round(canvas.clientWidth * dpr)), ch = Math.max(1, Math.round(canvas.clientHeight * dpr))
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
+        var s = Math.min(cw / W, ch / H)
+        ctx.setTransform(s, 0, 0, s, (cw - W * s) / 2, (ch - H * s) / 2)
+      }
+
+      function text (str, x, y, size, color, align, base) {
+        ctx.font = 'bold ' + size + 'px sans-serif'
+        ctx.fillStyle = color || C.text
+        ctx.textAlign = align || 'center'
+        ctx.textBaseline = base || 'middle'
+        ctx.fillText(str, x, y)
+      }
+
+      function cross (r) {   // a failed instrument
+        ctx.strokeStyle = C.bad; ctx.lineWidth = 3
+        ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y + r.h)
+        ctx.moveTo(r.x + r.w, r.y); ctx.lineTo(r.x, r.y + r.h); ctx.stroke()
+      }
+
+      function readout (x, y, w, h, str, align) {
+        ctx.fillStyle = C.box; ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+        ctx.fillRect(x, y - h / 2, w, h); ctx.strokeRect(x, y - h / 2, w, h)
+        text(str, align === 'left' ? x + 5 : x + w / 2, y, 17, C.text, align === 'left' ? 'left' : 'center')
+      }
+
+      // ---- attitude ------------------------------------------------------------------------------
+      function attitude (f) {
+        var pitch = f.pitch, roll = f.roll
+        ctx.save()
+        ctx.beginPath(); ctx.rect(ATT.x, ATT.y, ATT.w, ATT.h); ctx.clip()
+        if (!num(pitch) || !num(roll)) {
+          ctx.fillStyle = '#1b1f26'; ctx.fillRect(ATT.x, ATT.y, ATT.w, ATT.h)
+          ctx.restore(); cross(ATT); return
+        }
+        ctx.translate(CX, CY)
+        ctx.rotate(-roll * Math.PI / 180)
+        ctx.save()
+        ctx.translate(0, pitch * PX_PER_DEG)
+        ctx.fillStyle = C.sky; ctx.fillRect(-600, -1200, 1200, 1200)
+        ctx.fillStyle = C.ground; ctx.fillRect(-600, 0, 1200, 1200)
+        ctx.strokeStyle = C.line; ctx.lineWidth = 2
+        ctx.beginPath(); ctx.moveTo(-600, 0); ctx.lineTo(600, 0); ctx.stroke()
+        // pitch ladder, around the current pitch only
+        ctx.lineWidth = 1.5
+        var lo = Math.ceil((pitch - 35) / 5) * 5, hi = Math.floor((pitch + 35) / 5) * 5
+        for (var p = lo; p <= hi; p += 5) {
+          if (p === 0 || p < -90 || p > 90) continue
+          var y = -p * PX_PER_DEG, half = p % 10 === 0 ? 40 : 18
+          ctx.beginPath(); ctx.moveTo(-half, y); ctx.lineTo(half, y); ctx.stroke()
+          if (p % 10 === 0) {
+            text(String(Math.abs(p)), -half - 14, y, 12, C.line)
+            text(String(Math.abs(p)), half + 14, y, 12, C.line)
+          }
+        }
+        ctx.restore()
+        // sky pointer: turns with the horizon, points up into the sky
+        ctx.fillStyle = C.line
+        ctx.beginPath(); ctx.moveTo(0, -BANK_R + 2); ctx.lineTo(-8, -BANK_R + 15); ctx.lineTo(8, -BANK_R + 15); ctx.closePath(); ctx.fill()
+        // slip: the bar under the pointer moves sideways with sideslip
+        if (num(f.slip)) {
+          var sx = Math.max(-14, Math.min(14, f.slip * 2))
+          ctx.fillRect(-9 + sx, -BANK_R + 18, 18, 4)
+        }
+        ctx.restore()
+
+        // fixed bank scale
+        ctx.save()
+        ctx.translate(CX, CY)
+        ctx.strokeStyle = C.line; ctx.lineWidth = 2
+        ctx.beginPath(); ctx.arc(0, 0, BANK_R, (-90 - 60) * Math.PI / 180, (-90 + 60) * Math.PI / 180); ctx.stroke()
+        ;[-60, -45, -30, -20, -10, 10, 20, 30, 45, 60].forEach(function (a) {
+          var r = a * Math.PI / 180, len = Math.abs(a) % 30 === 0 ? 12 : 7
+          ctx.beginPath()
+          ctx.moveTo(Math.sin(r) * BANK_R, -Math.cos(r) * BANK_R)
+          ctx.lineTo(Math.sin(r) * (BANK_R + len), -Math.cos(r) * (BANK_R + len))
+          ctx.stroke()
+        })
+        ctx.fillStyle = C.sym   // zero index
+        ctx.beginPath(); ctx.moveTo(0, -BANK_R - 1); ctx.lineTo(-7, -BANK_R - 12); ctx.lineTo(7, -BANK_R - 12); ctx.closePath(); ctx.fill()
+        // aircraft symbol
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.fillStyle = C.sym
+        ;[[-75, -30], [30, 75]].forEach(function (seg) {
+          ctx.fillRect(seg[0], -3, seg[1] - seg[0], 6); ctx.strokeRect(seg[0], -3, seg[1] - seg[0], 6)
+        })
+        ctx.fillRect(-4, -4, 8, 8); ctx.strokeRect(-4, -4, 8, 8)
+        ctx.restore()
+        ctx.restore()
+      }
+
+      // ---- tapes ---------------------------------------------------------------------------------
+      // a vertical tape: value v at the middle, pxPer px per unit, a tick every `minor`, a label every `major`
+      function vtape (r, v, pxPer, minor, major, side, label) {
+        ctx.save()
+        ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+        ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip()
+        if (num(v)) {
+          var mid = r.y + r.h / 2, span = r.h / 2 / pxPer
+          ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+          for (var t = Math.ceil((v - span) / minor) * minor; t <= v + span; t += minor) {
+            var y = mid - (t - v) * pxPer, isMajor = Math.round(t) % major === 0, len = isMajor ? 12 : 6
+            var x0 = side === 'left' ? r.x + r.w - len : r.x
+            ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y); ctx.stroke()
+            if (isMajor) text(label(t), side === 'left' ? r.x + r.w - 16 : r.x + 16, y, 12, C.text, side === 'left' ? 'right' : 'left')
+          }
+        }
+        ctx.restore()
+        if (!num(v)) cross(r)
+      }
+
+      function speed (f) {
+        var kt = num(f.ias) ? f.ias * KT : null
+        vtape(SPD, kt, 3, 5, 10, 'left', function (t) { return t < 0 ? '' : String(t) })
+        readout(SPD.x - 4, SPD.y + SPD.h / 2, SPD.w + 4, 26, kt === null ? '---' : String(Math.max(0, Math.round(kt))))
+        text('IAS kt', SPD.x + SPD.w / 2, SPD.y - 10, 11, C.dim)
+        text('GS ' + (num(f.gs) ? Math.round(f.gs * KT) : '---'), SPD.x + SPD.w / 2, SPD.y + SPD.h + 12, 12, C.text)
+      }
+
+      function altitude (f, from) {
+        var ft = num(f.alt) ? f.alt * FT : null
+        vtape(ALT, ft, 0.25, 100, 100, 'right', function (t) { return t % 200 === 0 ? String(t) : '' })
+        readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? '-----' : String(Math.round(ft)))
+        text('ALT ft', ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
+        if (from.alt && from.alt !== 'earth') text('(' + from.alt + ')', ALT.x + ALT.w / 2, ALT.y + ALT.h + 12, 11, C.inactive)
+      }
+
+      function vsi (f) {
+        var r = VSI, mid = r.y + r.h / 2
+        ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+        ctx.strokeStyle = C.dim; ctx.lineWidth = 1
+        ;[-2000, -1000, -500, 500, 1000, 2000].forEach(function (m) {
+          var y = mid - vsPx(m); ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + 6, y); ctx.stroke()
+        })
+        ctx.beginPath(); ctx.moveTo(r.x, mid); ctx.lineTo(r.x + r.w, mid); ctx.stroke()
+        if (!num(f.vs)) { cross(r); return }
+        var fpm = f.vs * FPM
+        ctx.fillStyle = C.text
+        var h = vsPx(fpm)
+        ctx.fillRect(r.x + 9, h > 0 ? mid - h : mid, 8, Math.abs(h))
+        text((fpm > 0 ? '+' : '') + Math.round(fpm / 10) * 10, r.x + r.w / 2, fpm >= 0 ? r.y - 10 : r.y + r.h + 10, 11, C.text)
+      }
+      // non-linear: half the height reaches 1000 ft/min, the rest up to 3000
+      function vsPx (fpm) {
+        var half = VSI.h / 2, a = Math.abs(fpm), px
+        px = a <= 1000 ? a / 1000 * half * 0.6 : half * 0.6 + Math.min(1, (a - 1000) / 2000) * half * 0.4
+        return fpm < 0 ? -px : px
+      }
+
+      function heading (f, from) {
+        var r = HDG, h = f.heading
+        ctx.save()
+        ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+        ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip()
+        if (num(h)) {
+          var pxPer = 3, span = r.w / 2 / pxPer, mid = r.x + r.w / 2
+          ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+          for (var t = Math.ceil((h - span) / 5) * 5; t <= h + span; t += 5) {
+            var x = mid + (t - h) * pxPer, major = wrap360(t) % 10 === 0
+            ctx.beginPath(); ctx.moveTo(x, r.y); ctx.lineTo(x, r.y + (major ? 10 : 5)); ctx.stroke()
+            if (major) {
+              var d = wrap360(t), lbl = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[d]
+              text(lbl || pad3(d), x, r.y + 22, 12, lbl ? C.sym : C.text)
+            }
+          }
+        }
+        ctx.restore()
+        if (!num(h)) { cross(r); return }
+        readout(CX - 28, r.y - 2, 56, 22, pad3(h) + '°')
+        text(from.heading === 'earth' ? 'TRUE' : 'WORLD', r.x + r.w + 6, r.y + r.h / 2, 11,
+          from.heading === 'earth' ? C.dim : C.inactive, 'left')
+      }
+
+      function corners (f) {
+        text('AoA ' + (num(f.aoa) ? f.aoa.toFixed(1) + '°' : '---'), ATT.x + 4, 14, 13, C.text, 'left')
+        text('G ' + (num(f.g) ? f.g.toFixed(1) : '---'), ATT.x + ATT.w - 4, 14, 13, C.text, 'right')
+      }
+
+      function status (s) {
+        var x = 6, y = H - 12
+        ctx.font = '12px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
+        arr(s.sources).forEach(function (src) {
+          ctx.fillStyle = C[src.state] || C.dim
+          ctx.beginPath(); ctx.arc(x + 5, y, 5, 0, 2 * Math.PI); ctx.fill()
+          var str = src.name + (src.state !== 'ok' && src.reason ? ': ' + src.reason : '')
+          ctx.fillStyle = C.text; ctx.fillText(str, x + 14, y)
+          x += 14 + ctx.measureText(str).width + 14
+        })
+        ctx.fillStyle = 'rgba(238,241,244,0.3)'; ctx.textAlign = 'right'; ctx.fillText(BUILD, W - 4, y)
+      }
+
+      function draw () {
+        fit()
+        ctx.clearRect(-W, -H, 3 * W, 3 * H)
+        ctx.fillStyle = 'rgba(10,12,16,0.55)'; ctx.fillRect(0, 0, W, H)
+        if (!state) {
+          text('Waiting for beamngFlight_core…', W / 2, H / 2, 16, C.dim)
+          return
+        }
+        var f = state.fields || {}, from = state.from || {}
+        attitude(f); speed(f); altitude(f, from); vsi(f); heading(f, from); corners(f); status(state)
+        if (state.plane === false || state.plane === undefined || state.plane === null) {
+          ctx.fillStyle = 'rgba(10,12,16,0.7)'; ctx.fillRect(0, 0, W, H - 26)
+          text(state.plane === false ? 'Not a plane (no airplaneSurfaces)' : (state.vehId ? 'Checking the vehicle…' : 'No vehicle'),
+            W / 2, H / 2 - 10, 18, C.text)
+        }
+      }
+
+      var logged = false
+      scope.$on('BeamNGFlightState', function (event, data) {
+        state = data
+        if (!logged) { logged = true; console.log('beamngFlight ' + BUILD + ': first state') }
+        draw()
+      })
+
+      function hello (on) { bngApi.engineLua('if beamngFlight_core then beamngFlight_core.hello(' + on + ') end') }
+      hello(true)
+      var again = setInterval(function () { hello(true) }, 2000)   // (a GE Lua reload forgets the panel)
+      draw()
+      scope.$on('$destroy', function () { clearInterval(again); hello(false) })
+    }
+  }
+}]);

@@ -1,0 +1,19 @@
+# Roadmap
+
+Agreed with dark on 2026-12-04. Each milestone ends with an in-game test and a commit; a milestone gets a spec in
+`docs/feature-specs/` when it starts.
+
+1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
+   angle of attack and g). Works on the Strato HMX-105 first, any `airplaneSurfaces` plane in principle. Knots, feet,
+   feet per minute. Spec: `feature-specs/instruments.md`.
+2. **Basic autopilot.** Wing leveler, then heading, altitude and vertical-speed holds. Per-plane control signs (plane
+   profiles). Auto-throttle later.
+3. **Airports.** Get OurAirports' airports and runways into the game; nearest airports; direct-to with bearing,
+   distance and ETA; runway markers in the world.
+4. **Navigation and flight plans.** Waypoints (airports or lat / lon); course deviation indicator; an autopilot mode
+   that follows the plan along great-circle legs; our own route line (BeamNG.Earth's GPS plans on roads only).
+5. **Approaches.** A synthetic 3° glide path to any runway end; approach mode; maybe autoland.
+6. **Later.** Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units.
+
+Throughout: keep systems swappable (`docs/ARCHITECTURE.md`), so a change in BeamNG, BeamNG.Earth or a plane mod, or a
+better way of getting a value, touches one module.

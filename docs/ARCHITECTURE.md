@@ -1,0 +1,58 @@
+# Architecture
+
+The rule: everything that depends on someone else's code (BeamNG's vehicle API, BeamNG.Earth, a plane mod) sits in
+one small module behind a plain interface, so it can be swapped or fixed without touching the rest.
+
+## Flight state: the one contract
+
+Every frame the core builds one table, the **flight state**: named fields in SI units (m, m/s, degrees for angles,
+g for load factor), plus, for each field, which source gave it. Everything else (the display now, the autopilot and
+navigation later) reads only this table. Field names and units are listed in `lua/ge/extensions/beamngFlight/fields.lua`
+and are the API between parts: add fields freely, change one only with every reader.
+
+## Sources
+
+A source is a module in `lua/ge/extensions/beamngFlight/sources/` that provides some fields:
+
+```lua
+return {
+  id = 'earth',
+  name = 'BeamNG.Earth',
+  read = function(ctx, dt) ... end,     -- the fields it has this frame (may be partial),
+                                        -- or nil, reason when it can't give any now ("not loaded", "map open")
+  -- optional: onVehicle(ctx) (the player's vehicle or its plane-ness changed), receive(...) (data sent to it
+  -- through beamngFlight_core.sourceData(id, ...), e.g. from the vehicle VM), stop(ctx) (GE extension unloading)
+}
+```
+
+`ctx` holds `veh` (the player's vehicle object or nil), `vehId`, `plane` (true / false / nil while not known yet)
+and `log(msg)`.
+
+The core loads every file in `sources/`, runs each call in `pcall`, and keeps a status per source (`ok`, `inactive`
+with a reason, `error` with the message) that the UI shows and the log records on change.
+
+Which source wins a field is one routing table in `core.lua` (`ROUTES`): an ordered list of source ids per field. The
+first source that is `ok` and gave the field this frame wins. To use a better way of getting a value, add a source
+and put it first in that field's list; to drop a broken one, take it out. Nothing else changes.
+
+Today's sources:
+
+| id | where | gives |
+|---|---|---|
+| `probe` | `beamngFlight_probe`, a vehicle extension in the player's plane, sending to GE ~30 Hz | airspeeds, attitude, AoA, slip, g, vertical speed, heading in the world frame |
+| `earth` | `beamngEarth_api` (BeamNG.Earth's modding API) | lat / lon, altitude, true heading |
+| `world` | the vehicle object in GE | altitude and heading in raw world terms: the fallback off BeamNG.Earth |
+
+## Vehicle side
+
+Physics values that only the vehicle VM has (air-relative velocity, air density) come from
+`lua/vehicle/extensions/beamngFlight/probe.lua`. The core loads it into the player's vehicle when that vehicle has the
+stock `airplaneSurfaces` controller (our definition of a plane) and unloads it when the player leaves. It knows
+nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceData('probe', ...)`.
+
+## Consumers
+
+- UI: GE sends the flight state and source statuses to the UI as the `BeamNGFlightState` event, only while a panel
+  has said hello in the last few seconds. Units are converted in the UI.
+- Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane
+  controls via a plane profile), never straight into another part.
