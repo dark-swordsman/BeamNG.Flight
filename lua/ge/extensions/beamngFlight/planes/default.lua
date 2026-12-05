@@ -11,7 +11,8 @@
 --                           electrics that hold the throttle lever, all set to the same value), min / max (its range,
 --                           default 0..1), pilot (electrics that show the pilot moving the throttle), controller +
 --                           pilotFields (a controller's fields that do). Moving the throttle disconnects SPD only.
---   gains.speedHold         (optional) SPD: kp (throttle per m/s of IAS error), ki (per m/s-second); default 0.04 / 0.008
+--   gains.speedHold         (optional) SPD: kp (throttle per m/s of IAS error), ki (per m/s-second); default 0.04 / 0.008;
+--                           kd (per m/s² of the smoothed speed trend), default 0.08
 --   rollSign, pitchSign     the electrics sign that rolls right / raises the nose (pitchSign nil: vertical modes off,
 --                           since the wrong sign would dive instead of climb)
 --   gains.roll / .pitch     kp (per degree of error), ki (per degree-second), kd (per degree/s of rate); commands are

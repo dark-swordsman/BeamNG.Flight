@@ -41,9 +41,15 @@ local satFor = { roll = 0, pitch = 0 }
 local ctl = DEFAULT_CONTROLS
 -- auto-throttle (SPD): holds an indicated airspeed with the plane's throttle lever (profile.throttle: the electrics
 -- that hold the lever, its range, what shows the pilot moving it). Moving the throttle disconnects SPD only.
-local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008, kd = 0.12 }   -- throttle per m/s of IAS error, per m/s-second,
+local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008, kd = 0.08 }   -- throttle per m/s of IAS error, per m/s-second,
                                                                    -- per m/s² of speed trend (damping: without it SPD
                                                                    -- overshot a 20 kt change, 2026-12-05)
+-- SPD flies on its own, smoother airspeed: IAS jitters a few kt frame to frame (gusts in getFlow, jbeam flex), and
+-- the 1 s trend above swung +-2 kt/s at steady speed, so kd moved the lever 0.11-0.40 every half second (2026-12-05).
+-- Two stages, as real auto-throttles filter speed before acting on it: low-pass the IAS, then take the trend from the
+-- filtered IAS and smooth that too. The ~2 s of lag doesn't matter to a loop that settles over tens of seconds.
+local SPD_IAS_TAU_S = 1.5
+local SPD_TREND_TAU_S = 1.5
 local THROTTLE_RATE = 0.25                               -- the most the lever moves per second
 local at = { on = false, lever = 0, i = 0 }
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
@@ -143,14 +149,18 @@ local function speedHold(dt, m, spd)
   if not at.on then
     at.on, at.lever, at.i = true, leverNow(t), 0
     at.base = at.lever
+    at.ias, at.trend = m.ias or 0, 0
     log('I', 'beamngFlight', string.format('ap: SPD on, lever at %.2f', at.lever))
   end
   if throttlePilot(t) then return atStop('pilot throttle') end
   local lo, hi = throttleRange(t)
   local G = prof.gains.speedHold or DEFAULT_SPEED_GAINS
-  local e = spd - (m.ias or 0)
+  local prev = at.ias
+  at.ias = at.ias + ((m.ias or 0) - at.ias) * min(1, dt / SPD_IAS_TAU_S)
+  at.trend = at.trend + ((at.ias - prev) / dt - at.trend) * min(1, dt / SPD_TREND_TAU_S)
+  local e = spd - at.ias
   at.i = clamp(at.i + e * G.ki * dt, lo - hi, hi - lo)
-  local want = clamp(at.base + G.kp * e + at.i - (G.kd or DEFAULT_SPEED_GAINS.kd) * iasRate, lo, hi)
+  local want = clamp(at.base + G.kp * e + at.i - (G.kd or DEFAULT_SPEED_GAINS.kd) * at.trend, lo, hi)
   local step = THROTTLE_RATE * dt
   at.lever = at.lever + clamp(want - at.lever, -step, step)
   for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
@@ -256,7 +266,8 @@ local function fly(m, dt)
       m.roll, rollT, m.rollRate or 0, ail, iRoll, m.pitch, pitchT and string.format('%.1f', pitchT) or '-',
       m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value) or '-',
       (m.ias or 0) * 1.943844, iasRate * 1.943844,
-      at.on and string.format(' | spd %.0f thr %.2f i %.2f', tgt.spd * 1.943844, at.lever, at.i) or ''))
+      at.on and string.format(' | spd %.0f ias~ %.1f (%+.2f/s) thr %.2f i %.2f', tgt.spd * 1.943844,
+        at.ias * 1.943844, at.trend * 1.943844, at.lever, at.i) or ''))
   end
 end
 
