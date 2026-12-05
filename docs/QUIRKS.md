@@ -83,6 +83,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   from the Lua console instead (unload, then load: `extensions.load` alone does nothing when it's loaded).
 - (2026-12-04, darks-tweaks) Add-ons page: installs the newest non-prerelease GitHub release that has the asset;
   refuses files without GitHub's SHA-256 digest; game folders must be at the zip's top.
+- (2026-12-04) A BeamNG.Earth "add-on" is an ordinary mod zip, not code loaded inside BeamNG.Earth: the Add-ons page
+  (`lua/ge/extensions/beamngEarth/addons.lua`) downloads the GitHub release asset and hands it to the game's mod
+  manager (renamed into `mods/`, or `core_modmanager.updateZipMod` for an update), unloading the mod's extensions and
+  reloading the UI around updates. Listed from a curated `addons.json` (TecnaGamer/BeamNG.Earth-data: id, kind
+  `beamng-mod`, repo, asset regex, modFile) or added by the player with "Add from GitHub" (owner/name). Needs a
+  public repo. Optional `beamngEarth_addon.json` declares options shown on BeamNG.Earth's Options tab
+  (`api.addonOptions(id)`).
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
   (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta). `api.ready()`, `api.pose()` → `{ lat,
   lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,

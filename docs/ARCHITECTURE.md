@@ -3,6 +3,14 @@
 The rule: everything that depends on someone else's code (BeamNG's vehicle API, BeamNG.Earth, a plane mod) sits in
 one small module behind a plain interface, so it can be swapped or fixed without touching the rest.
 
+## Distribution
+
+A standalone BeamNG mod that also installs as a BeamNG.Earth add-on (decided 2026-12-04): it works without
+BeamNG.Earth (the `world` source), uses only BeamNG.Earth's public API, and its release zip (`tools/release.sh`) has
+the layout the Add-ons page needs. Being an add-on is only a way to install and update it (docs/QUIRKS.md). At the
+first release: make the repo public, and don't install it through the Add-ons page on a machine with the dev symlink
+(two mounted copies).
+
 ## Flight state: the one contract
 
 Every frame the core builds one table, the **flight state**: named fields in SI units (m, m/s, degrees for angles,
