@@ -60,7 +60,7 @@ local function measure(dt)
   end
   lastVx, lastVy, lastVz = v.x, v.y, v.z
 
-  local slow = tas < 1   -- (AoA and slip mean nothing standing still)
+  local slow = tas < 5   -- (AoA and slip mean nothing below ~10 kt: at rest, jitter gives random angles)
   return {
     ias = ias,
     tas = tas,
