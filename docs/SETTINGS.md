@@ -1,0 +1,29 @@
+# Settings (for the future settings panel)
+
+Everything a user should be able to change. The panel doesn't exist yet; until it does, each value lives as a
+default in one place in the code (named below), so the panel can later override it there. Add to this list whenever
+a new value looks like a preference rather than a fact.
+
+## In place (a default in one spot, ready to be overridden)
+
+| setting | default | where |
+|---|---|---|
+| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/app.js` |
+| Autopilot step buttons per bug | HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
+| Pill scroll wheel steps | HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
+| Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |
+| Wheel: pause that starts over (ms) | 1000 | `SETTINGS.wheelResetMs`, same file |
+| Wheel: quick notches that step up | 7 | `SETTINGS.wheelFastRun`, same file |
+
+## Not yet a setting (hard-coded; make it one when the panel comes)
+
+- Units: knots / km/h / mph, feet / metres, ft/min / m/s (roadmap: later).
+- Instrument layout: position and size of each instrument in the full-screen app (`LAYOUT`), show / hide each one
+  (roadmap: editable layout).
+- Autopilot panel size / scale.
+- Autopilot key bindings: already settable in the game's Controls (BeamNG.Flight actions); the panel could link
+  there.
+- Autopilot disconnect on stick input: threshold (profile `limits.override`, 0.3), or off.
+- Autopilot climb / descent rate in ALT (profile `limits.maxVs`), maximum bank in HDG (`limits.bank`): per plane
+  today; a user cap on top might make sense.
+- UI update rate (`UI_SEND_S` in `lua/ge/extensions/beamngFlight/core.lua`, 30 Hz): lower for slow machines.

@@ -37,6 +37,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 
 ## Knowledge
 
+- A value that's a user preference (sizes, steps, timings, units) goes in one named default (e.g. the UI's
+  `SETTINGS` object) and on the list in `docs/SETTINGS.md`, for the future settings panel.
+
 - Keep personal information out of tracked files: no absolute paths from your machine, names, emails or machine
   details. Use `<game>` / `<user folder>`; machine-specific notes go in the gitignored `CLAUDE.local.md`.
 - When you learn something non-obvious about BeamNG, its Lua/UI, a plane mod or BeamNG.Earth, add a dated line to

@@ -6,7 +6,17 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 7'
+  var BUILD = 'flight 8'
+
+  // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
+  var SETTINGS = {
+    pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
+    buttonSteps: { hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the panel's step buttons
+    wheelLadders: { hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
+    wheelSlowMs: 250,                // a notch this long after the last: one step down
+    wheelResetMs: 1000,              // this long: back to the smallest step
+    wheelFastRun: 7                  // this many quick notches in a row: one step up
+  }
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -27,7 +37,7 @@ angular.module('beamng.apps')
   }
 
   // where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape
-  var PFD_H = '28vh', PFD_W = 'calc(28vh * 500 / 360)'   // (28% of the screen's height, bottom middle)
+  var PFD_H = SETTINGS.pfdHeightVh + 'vh', PFD_W = 'calc(' + PFD_H + ' * 500 / 360)'
   var LAYOUT = {
     pfd: 'left:50%;bottom:1vh;height:' + PFD_H + ';width:' + PFD_W + ';transform:translateX(-50%);',
     ap: 'bottom:1vh;right:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;'
@@ -64,9 +74,9 @@ angular.module('beamng.apps')
             '<span ng-click="ap(\'toggle\')" style="' + MODE + 'width:60px;" ng-style="apStyle()">AP</span>' +
             '<span style="flex:1;opacity:.8;font-size:12px;">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>' +
           '</div>' +
-          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync', [1, 5]) +
-          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync', [10, 100]) +
-          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null, [10, 30]) +
+          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', SETTINGS.buttonSteps.hdg, 'hdgSync', SETTINGS.wheelLadders.hdg) +
+          row('ALT', 'alt', '{{ altText() }}', 'altBug', SETTINGS.buttonSteps.alt, 'altSync', SETTINGS.wheelLadders.alt) +
+          row('VS', 'vs', '{{ vsText() }}', 'vsBug', SETTINGS.buttonSteps.vs, null, SETTINGS.wheelLadders.vs) +
           '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
         '</div>' +
       '</div>',
@@ -349,7 +359,7 @@ angular.module('beamng.apps')
       // more steps one rung down first, and after RESET_MS it starts at the bottom again. Shift: the top rung.
       // Swallowed, so the game camera doesn't zoom too. Deltas add up, so a touchpad's small ones step once per
       // notch's worth (100 px).
-      var SLOW_MS = 250, RESET_MS = 1000, FAST_RUN = 7
+      var SLOW_MS = SETTINGS.wheelSlowMs, RESET_MS = SETTINGS.wheelResetMs, FAST_RUN = SETTINGS.wheelFastRun
       var wheel = {}   // per bug: { sum, rung, run, last }
       element[0].addEventListener('wheel', function (e) {
         var pill = e.target.closest ? e.target.closest('[data-bug]') : null
