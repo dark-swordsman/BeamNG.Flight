@@ -78,7 +78,7 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   refuses files without GitHub's SHA-256 digest; game folders must be at the zip's top.
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
   (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta). `api.ready()`, `api.pose()` → `{ lat,
-  lon, alt (m; documented as over the ellipsoid, in practice MSL, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
+  lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
   `api.toGame(lat, lon, h)` / `api.toGeo(x, y, z)`, GPS (`gpsSet`, `gpsSetRoute` up to 10 waypoints, `gps()`,
   `gpsRoute()`), `weather()`, `notify()`, `teleport()`, and events `onBeamNGEarthWorldReady`, `...Teleported`,
   `...Rebased` (also `api.on(event, fn)`). Use it rather than `beamngEarth_core._state()`.
@@ -89,11 +89,14 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   corrects both.
 - (2026-12-04) World z is not altitude: off the anchor a point at height h has z ≈ h − d²/2R (~18 m low at 15 km).
   Use `pose().alt` / `toGeo`.
-- (2026-12-04) BeamNG.Earth's heights are over mean sea level, not the WGS84 ellipsoid, whatever api.lua's comments
-  say ("m over the WGS84 ellipsoid"): the terrain is built from orthometric heights, and the anchor frame's h = 0 is
-  sea level. Verified by dark on KAPA 17R's threshold: `pose().alt` read 5,795 ft, OurAirports says 5,800 ft MSL;
-  ellipsoid heights would have read ~5,745 (Denver's geoid is ~−17 m). So `pose().alt` is MSL altitude and compares
-  directly with airport and runway elevations.
+- (2026-12-04) BeamNG.Earth's heights are very likely over mean sea level, not the WGS84 ellipsoid, whatever api.lua's
+  comments say ("m over the WGS84 ellipsoid"). Evidence: on KAPA 17R's threshold `pose().alt` read 5,795 ft,
+  OurAirports says 5,800 ft MSL; ellipsoid heights would have read ~5,745 (Denver's geoid is ~−17 m). `pose().alt`
+  comes from the vehicle's physics position on the collision terrain, so mesh / collision differences don't enter.
+  Likely mechanism (inferred, server code not read): its DEM is Mapterhorn (`dem/mapterhorn/` in its cache), built
+  from orthometric sources (Copernicus GLO-30, national DEMs such as 3DEP), used as h directly. Not yet ruled out: a
+  coincidental ~+17 m offset near Denver. Decisive check: VOBL (Bangalore) 09L/27R, published 2,960 ft at both ends,
+  geoid ~−90 m: ~2,965 ft = MSL, ~2,670 ft = ellipsoid.
 - (2026-12-04) Wind in BeamNG.Earth's weather is visual only (cloud scroll, `weather.lua`); it doesn't set a physical
   wind, so `getFlow()` is ~zero and IAS ≈ TAS corrected for density.
 - (2026-12-04) Airport data: the launcher downloads OurAirports' `airports.csv` (~86k rows) and `runways.csv` (~50k)

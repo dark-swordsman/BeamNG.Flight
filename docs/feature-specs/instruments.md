@@ -31,8 +31,8 @@ One UI app, "BeamNG.Flight PFD" (category BeamNG.Flight), display-only:
 | `g` | g | probe | (acceleration − gravity) · up / \|gravity\|, smoothed |
 | `lat`, `lon` | deg | earth | `pose()` |
 
-`alt` from BeamNG.Earth is MSL in practice (checked on KAPA 17R: 5,795 ft against a published 5,800 ft; see
-`docs/QUIRKS.md`).
+`alt` from BeamNG.Earth is very likely MSL (KAPA 17R: 5,795 ft against a published 5,800 ft; a check at VOBL is
+pending, see `docs/QUIRKS.md`).
 
 ## Done when (in-game test)
 
