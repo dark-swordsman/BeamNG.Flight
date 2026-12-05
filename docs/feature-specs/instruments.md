@@ -31,12 +31,12 @@ One UI app, "BeamNG.Flight PFD" (category BeamNG.Flight), display-only:
 | `g` | g | probe | (acceleration − gravity) · up / \|gravity\|, smoothed |
 | `lat`, `lon` | deg | earth | `pose()` |
 
-`alt` from BeamNG.Earth is over the WGS84 ellipsoid; it's shown as altitude until the runway check below says
-whether that's MSL.
+`alt` from BeamNG.Earth is MSL in practice (checked on KAPA 17R: 5,795 ft against a published 5,800 ft; see
+`docs/QUIRKS.md`).
 
 ## Done when (in-game test)
 
-1. Strato on a BeamNG.Earth runway: altitude reads the airport's published elevation within ~50 ft; IAS ~0;
+1. ✓ Strato on a BeamNG.Earth runway: altitude reads the runway's published elevation within ~50 ft (2026-12-04); IAS ~0;
    pitch ≈ the tail-dragger's sit angle; status shows probe ok, earth ok.
 2. In flight: IAS agrees with the Strato's cockpit ASI; banking right tilts the horizon left-side-up and the sky
    pointer (it turns with the horizon) moves left of the yellow top mark; climbing shows positive ft/min; heading agrees with BeamNG.Earth's map.

@@ -5,7 +5,7 @@ return {
   tas     = { unit = 'm/s', desc = 'true airspeed' },
   gs      = { unit = 'm/s', desc = 'ground speed (horizontal)' },
   vs      = { unit = 'm/s', desc = 'vertical speed, up positive' },
-  alt     = { unit = 'm',   desc = 'altitude (BeamNG.Earth: over the WGS84 ellipsoid; world: the world z)' },
+  alt     = { unit = 'm',   desc = 'altitude, MSL with BeamNG.Earth (docs/QUIRKS.md); the world z without it' },
   heading = { unit = 'deg', desc = 'heading, 0..360 clockwise from north (true north with BeamNG.Earth)' },
   pitch   = { unit = 'deg', desc = 'pitch, nose up positive' },
   roll    = { unit = 'deg', desc = 'bank, right wing down positive' },
