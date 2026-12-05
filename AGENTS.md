@@ -1,0 +1,55 @@
+# Rules for agents
+
+BeamNG.Flight is a BeamNG.drive mod that adds a flight-sim experience to plane mods: instruments, autopilot,
+navigation, airports and flight plans, mainly over BeamNG.Earth's real-world terrain. BeamNG's own physics flies the
+plane (the plane mod's jbeam aero); this mod never writes a flight model.
+
+## Before you start
+
+- Read `docs/QUIRKS.md` before touching game, plane-mod or BeamNG.Earth code.
+- Specs live in `docs/feature-specs/`, one per feature, and only when a feature needs one. `docs/ROADMAP.md` (once
+  agreed) holds the milestones.
+- Read the code you're about to hook before writing the hook. Reference copies: BeamNG.Earth at
+  `<user folder>/mods/unpacked/beamng_earth/`, the game's `lua/` and `ui/` in `<game>` (the install folder), plane mods
+  as zips in `<user folder>/mods/repo/`. `<user folder>` is BeamNG's user folder (`mods/`, `settings/`, `beamng.log`).
+  Read, never write: BeamNG.Earth's copy is overwritten by its launcher on every start, and plane mods aren't ours.
+  The actual paths on a given machine are in `CLAUDE.local.md` when it exists.
+
+## How the mod is built
+
+- The repo root is the mod root: only game folders (`lua/`, `scripts/`, `ui/`, …) ship. Docs and tools stay out of
+  the release zip.
+- Names: mod folder `beamng_flight`, GE extensions `beamngFlight_*` (files in `lua/ge/extensions/beamngFlight/`),
+  vehicle extensions in `lua/vehicle/extensions/beamngFlight/`, UI apps in `ui/modules/apps/BeamNGFlight*/`.
+  `scripts/beamng_flight/modScript.lua` sets the GE extensions' unload mode to `manual`.
+- Talk to BeamNG.Earth through its modding API, `beamngEarth_api` (versioned, `api.version()` / `api.has(name)`), not
+  its internals. Reach for an internal only when the API lacks something, name the exact function in a comment, and
+  check it exists before use.
+- Plane-agnostic: read what every BeamNG plane has (the vehicle object, `airplaneSurfaces`' electrics) before anything
+  one plane mod adds. Where a plane differs (control signs, its own electrics), keep that in a per-plane profile, not
+  scattered through the code.
+- Fail loudly, not silently. Each part runs in `pcall`, checks its hook targets exist, and reports an error or
+  `inactive` with a reason, visibly in the UI and in the log. A broken part never breaks the others.
+- Hook, don't edit. Never change BeamNG.Earth's, the game's or a plane mod's files; undo hooks cleanly when a part is
+  turned off.
+- Keep it small. Prefer the simplest thing that works; don't add settings, options or abstractions until a second
+  user needs them.
+
+## Knowledge
+
+- Keep personal information out of tracked files: no absolute paths from your machine, names, emails or machine
+  details. Use `<game>` / `<user folder>`; machine-specific notes go in the gitignored `CLAUDE.local.md`.
+- When you learn something non-obvious about BeamNG, its Lua/UI, a plane mod or BeamNG.Earth, add a dated line to
+  `docs/QUIRKS.md`.
+- Comments explain why, especially where behavior depends on someone else's code.
+
+## Testing and releases
+
+- Development: the repo is symlinked as `<user folder>/mods/unpacked/beamng_flight` (the game follows symlinks).
+  Reload GE Lua with Ctrl+L, vehicle Lua with Ctrl+R, the UI with F5.
+- Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
+  `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
+- No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
+  without waiting to be asked; push and release only when dark says so.
+- Release with `tools/release.sh X.Y.Z` (try `--dry-run` first): it checks syntax and personal info, builds
+  `beamng-flight.zip` outside the repo from the game folders, tags `vX.Y.Z` and publishes the GitHub release.

@@ -1,0 +1,6 @@
+# Machine-specific agent notes and settings (see CLAUDE.md)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Build output never lives here: the game mounts any zip under mods/ (docs/QUIRKS.md)
+*.zip
