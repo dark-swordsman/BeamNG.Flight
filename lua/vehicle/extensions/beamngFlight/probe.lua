@@ -22,8 +22,10 @@ local lastRoll, lastPitch = nil, nil
 local rollRate, pitchRate = 0, 0
 local RATE_TAU_S = 0.05     -- smoothing of the attitude rates
 
--- the latest measurement, every frame (nil before the first): read by beamngFlight_ap, the autopilot's inner loops
+-- the latest measurement, every frame (nil before the first); also pushed to beamngFlight_ap (the autopilot's inner
+-- loops) with each reading, so it never works on a stale or missing one
 M.latest = nil
+local apErr = nil
 
 -- a number as Lua source; nil for nan / inf (they would break the GE side's parse)
 local function num(x)
@@ -98,6 +100,12 @@ local function updateGFX(dt)
   sendIn = sendIn - dt
   local m = measure(dt)
   M.latest = m
+  local ap = m and rawget(_G, 'beamngFlight_ap')
+  if ap and ap.onProbe then
+    local ok, err = pcall(ap.onProbe, m, dt)   -- (a broken autopilot never stops the instruments)
+    if not ok and tostring(err) ~= apErr then log('E', 'beamngFlight', 'beamngFlight_ap.onProbe: ' .. tostring(err)) end
+    apErr = not ok and tostring(err) or nil
+  end
   if sendIn > 0 then return end
   sendIn = SEND_S
   if not m then return end

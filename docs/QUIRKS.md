@@ -65,6 +65,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   `lua/common/extensions/ui/imgui_luaintf.lua`), which would allow separate OS windows, but whether the game turns
   viewports on is unchecked.
 
+- (2026-12-05) Two vehicle extensions where one reads the other's per-frame result: the game doesn't promise which
+  one's `updateGFX` runs first, and after a reload the reader can run before the writer has anything. Push instead:
+  the producer calls the consumer with each new value (our probe calls `beamngFlight_ap.onProbe`), and the consumer
+  keeps only a watchdog in its own `updateGFX`.
 - (2026-12-04) Choosing a vehicle in the menu *replaces* the player's vehicle in place: the new one keeps the old
   object id (a Strato became an ETK with the same id), its vehicle VM starts fresh (our extensions gone). Watching
   the player's id for changes misses it; `onVehicleSpawned(vid)` fires for it (and for Ctrl+R).
