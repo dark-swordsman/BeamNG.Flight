@@ -143,11 +143,21 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   public repo. Optional `beamngEarth_addon.json` declares options shown on BeamNG.Earth's Options tab
   (`api.addonOptions(id)`).
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
-  (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta). `api.ready()`, `api.pose()` → `{ lat,
+  (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta, v1.13 in 1.11.0-beta). `api.ready()`, `api.pose()` → `{ lat,
   lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
   `api.toGame(lat, lon, h)` / `api.toGeo(x, y, z)`, GPS (`gpsSet`, `gpsSetRoute` up to 10 waypoints, `gps()`,
   `gpsRoute()`), `weather()`, `notify()`, `teleport()`, and events `onBeamNGEarthWorldReady`, `...Teleported`,
   `...Rebased` (also `api.on(event, fn)`). Use it rather than `beamngEarth_core._state()`.
+- (2026-12-05) BeamNG.Earth 1.11.0-beta (API 1.13) adds `api.groundHeight(x, y)` (game coordinates; the terrain
+  block's height near the player, the far field's drawn land past it; nil until known: ask again a frame later) and
+  `api.fromOldFrame` / `fromOldFrameDir` to carry kept game coordinates across the last rebase. Their `has()` names
+  are `groundHeight` and `frameChange` (not `fromOldFrame`). `onBeamNGEarthRebased` now also gives `distance` (m
+  between the origins). Checked in game: `pose().z - groundHeight(pose().x, pose().y)` = height above ground.
+- (2026-12-05) BeamNG.Earth 1.11's per-model wind scaling (`trafficwind.lua`) only touches the game's
+  `simple_traffic` cars (`factorFor` returns 1 for every other jbeam): planes get the full wind. Its weather "Off"
+  mode is `weatherMode = 'manual'`: BeamNG.Earth stops writing the wind and the game's own Time & Weather settings
+  apply. Live air traffic (`beamngEarth_airtraffic`, off by default) is internal only, not in the API (for #34: ask
+  for it in the API rather than read the module).
 - (2026-12-04) The world is a local ENU frame around an anchor that moves (a "rebase") once the player is 15 km
   (`rebase.DEFAULT_DISTANCE`, 2-16 km) from it. Game coordinates jump at a rebase: keep positions as lat / lon and
   convert again after `onBeamNGEarthRebased`. The frame's +y is true north only at the anchor (`anchor:northAt`):
