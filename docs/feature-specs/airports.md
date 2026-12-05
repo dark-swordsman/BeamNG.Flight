@@ -1,0 +1,59 @@
+# Milestone 3: airports
+
+OurAirports' airports and runways in the game; the nearest airports; direct-to with bearing, distance and ETA;
+runway markers in the world. Issues #13 (data), #14 (nearest and direct-to), #15 (runway markers).
+
+Status: data approach agreed with dark (2026-12-04): keep heliports, data generated and gitignored.
+
+## Getting the data in (#13)
+
+What we found:
+
+- OurAirports (public domain) has `airports.csv` (86k rows, 12.8 MB) and `runways.csv` (50k rows, 4.1 MB).
+  BeamNG.Earth's launcher downloads both into its cache, outside the game's file system.
+- Game Lua can't reach that cache: GE `io.open` goes through the game's virtual file system (an absolute path
+  outside it is "No such file or directory"), `os.getenv` gives nothing (docs/QUIRKS.md).
+- BeamNG.Earth's API has no airports. Its `places` (Overture POIs) might name an airport but has no runways, and only
+  answers for map cells its app has around the player.
+- Without closed airports and balloon ports: 72,680 airports (23,321 of them heliports) and 44,718 open runways. Only
+  17,542 runways have both ends' coordinates; the rest have ident, length, width and surface only.
+- A compact tab-separated file of all of that is 6.7 MB (2.6 MB zipped). GE Lua reads it in 7 ms; parsing every line
+  into a table per airport took 400 ms in one go: a visible hitch.
+
+Proposal:
+
+- **A build tool, `tools/build_airports.py`**, downloads the two CSVs from OurAirports (or reads a folder given with
+  `--from`, e.g. BeamNG.Earth's cache) and writes one compact file into the mod:
+  `lua/ge/extensions/beamngFlight/data/airports.tsv`. Kept: ident, type, name, lat / lon, elevation (ft MSL), IATA
+  code; runways: idents, length, width, surface, both ends' lat / lon / elevation / true heading / displaced
+  threshold. Dropped: closed airports, balloon ports, closed runways. Heliports stay (dark: keep everything, filter in
+  the UI); so do seaplane bases (the CL-215). 72,681 airports, 44,718 runways, 8.9 MB.
+- **Not in git.** The file is generated (gitignored); `tools/release.sh` runs the tool so each release ships fresh
+  data, and a dev runs it once after cloning. Committing it would add megabytes to the history at every refresh.
+- **Loaded in the background.** `beamngFlight_airports` (GE) parses the file a slice per frame (about 5 ms each, done
+  in well under a few seconds) into flat arrays plus a 1° lat / lon grid for nearest-airport lookups and an ident
+  index (ident, ICAO, IATA, GPS code). Status `loading` → `ok`, or `error` with the reason (file missing: "run
+  tools/build_airports.py").
+- Off BeamNG.Earth there's no lat / lon: the airport features report `inactive` ("no position: needs BeamNG.Earth").
+
+Alternatives not taken: reading BeamNG.Earth's cache at runtime (impossible, see above, and its internals); Overture
+places (no runways, patchy); downloading from the game (HTTPS from game Lua unchecked, #28; the data would still
+need a build step); parsing in the UI (no Workers there, one thread with every app, and fetching a mod file is slow:
+docs/QUIRKS.md); tiles loaded on demand (more files
+and code for a load that fits in a second of background frames; revisit if memory or time says so).
+
+## Nearest airports and direct-to (#14)
+
+- An airports panel in the BeamNG.Flight app: the ~10 nearest airports (heliports hidden by default) (ident, name, distance, bearing, longest
+  runway), refreshed about once a second, sent to the UI only when the list changes (docs/ARCHITECTURE.md). A search
+  box takes an ident.
+- Direct-to: pick one; the flight state gets `dtoBearing` (initial great-circle true course, deg), `dtoDist` (m),
+  `dtoEta` (s, from ground speed), shown on the PFD. One button sets the heading bug to the bearing; following the
+  great circle on its own is the NAV mode of milestone 4.
+
+## Runway markers (#15)
+
+- For the airports near the player (runways with both ends known): a line along each runway and its end idents, drawn
+  each frame with the game's `debugDrawer` (simplest; objects in the scene only if that looks wrong), placed with
+  `beamngEarth_api.toGame` and recomputed after `onBeamNGEarthRebased`.
+- Elevations: OurAirports' are ft MSL, matching BeamNG.Earth's heights if they are MSL (#11).

@@ -8,3 +8,6 @@ CLAUDE.local.md
 # Local crash reports (docs: AGENTS.md); machine-specific, never committed
 crash-reports/
 __pycache__/
+
+# Generated airport data (tools/build_airports.py; tools/release.sh builds it into each release)
+lua/ge/extensions/beamngFlight/data/airports.tsv
