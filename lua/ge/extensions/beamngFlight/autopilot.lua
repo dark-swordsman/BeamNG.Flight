@@ -182,7 +182,12 @@ function M.update(dt, ctx, flight)
   end
 end
 
-function M.stop(ctx) disengage(ctx, 'mod unloaded') end
+-- The core is unloading (mod off, or a reload of beamngFlight_core): also unload the vehicle side, so the next
+-- engagement loads ap.lua from disk again. Otherwise a core reload kept the old vehicle code running.
+function M.stop(ctx)
+  disengage(ctx, 'mod unloaded')
+  if ctx.veh then send(ctx.veh, string.format('if %s then extensions.unload(%q) end', VEH_EXT, VEH_EXT)) end
+end
 
 -- for the UI (units SI, like the flight state)
 function M.ui()

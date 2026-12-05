@@ -8,7 +8,7 @@ return {
     roll = { kp = 0.03, ki = 0.006, kd = 0.012 },
     pitch = { kp = 0.05, ki = 0.012, kd = 0.02 },
     vs = { kp = 0.8 },
-    speed = { kp = 1.0 },
+    speed = { kp = 1.0, kd = 4 },
   },
   hdgGain = 0.8,
   altGain = 0.08,

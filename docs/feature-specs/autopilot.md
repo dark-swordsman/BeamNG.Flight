@@ -10,9 +10,11 @@ UI panel and from key bindings; shown on the PFD.
 - Vertical: **PIT**, **VS** (pressing it sets the VS bug to the current vertical speed, then holds the bug), **ALT**
   (fly to and hold the altitude bug as set, climbing or descending at most the plane's `maxVs`; only a bug that was
   never set starts at the current altitude).
-- Low speed protection: below the profile's `protectIas` the vertical modes never raise the nose and lower it by
-  `gains.speed.kp` degrees per m/s short of it, until speed recovers (PFD: LOW SPD at the top of the speed tape). The AP won't engage below
-  `minIas` (e.g. on the runway).
+- Low speed protection: the vertical modes' pitch is capped at the current pitch plus `gains.speed.kp` degrees per
+  m/s of speed above the profile's `protectIas`, the speed predicted `gains.speed.kd` seconds ahead on the current
+  trend: short of it the nose goes down until speed recovers, and the trend term keeps it from rocking around
+  `protectIas`; far above it the cap never binds (PFD: LOW SPD at the top of the speed tape below `protectIas`). The
+  AP won't engage below `minIas` (e.g. on the runway).
 - Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
   / PIT.
 - Bugs: heading (°, true), altitude (ft), vertical speed (ft/min). A bug that was never set starts at the current
@@ -33,7 +35,8 @@ UI panel and from key bindings; shown on the PFD.
 - `lua/vehicle/extensions/beamngFlight/ap.lua` (vehicle VM, the output): inner loops at frame rate on the probe's
   attitude: aileron from bank error (PID with roll rate as D), elevator from pitch error (PID with pitch rate as D);
   a VS target becomes a pitch target (flight path angle for that VS at the current TAS, plus the current AoA, plus a
-  correction from the VS error). Commands are limited (`authority`) and rate limited (`rate`), then **added** to
+  correction from the VS error). Commands are limited (`authority`), low-passed (0.15 s: attitude and AoA jitter
+  made the CL-215's elevator buzz) and rate limited (`rate`), then **added** to
   `electrics.aileron / elevator` in the extensions' `updateGFX` hook: after `airplaneSurfaces` wrote stick + trim
   there, before `hydros` read it (lua/vehicle/main.lua order). The pilot's input stays in; trim is untouched. No
   rudder yet.
@@ -65,7 +68,8 @@ UI panel and from key bindings; shown on the PFD.
 
 Gains start as guesses and get tuned in game. While engaged the vehicle logs a trace line twice a second (`ap:`
 bank / pitch / VS target vs actual, commands) so tuning can be read from `beamng.log`. Edit the profile, reload
-`beamngFlight_core` in Mod Dev Tools, engage again (the profile is sent on engagement).
+`beamngFlight_core` in Mod Dev Tools (that also unloads the vehicle side, so `ap.lua` changes load too), engage
+again (the profile is sent on engagement).
 
 ## Done when (in-game test, Strato first, then CL-215)
 
