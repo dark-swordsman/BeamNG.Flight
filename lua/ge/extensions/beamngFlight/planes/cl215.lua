@@ -1,5 +1,5 @@
 -- Canadair CL-215 (vehicle 'cl215'). Its "pitch up" input sends a positive elevator: pitchSign +1. Heavy and slow
--- to respond: larger gains and authority. Starting values, to be tuned in game (fields: default.lua).
+-- to respond: larger gains and authority. Flown and kept as is 2026-12-04 (#2; fields: default.lua).
 return {
   name = 'Canadair CL-215',
   rollSign = 1,

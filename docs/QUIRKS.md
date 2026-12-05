@@ -74,6 +74,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04) CL-215: controller `cl215_controller.lua` publishes `airspeedAdjusted` (from ground speed),
   `vertSpeed` (smoothed, scaled for its needle), `pitch` (deg); twin engines (`rpmLeft/Right`, `throttleLeft/Right`,
   thrust via `targetThrustSettingIncrease/Decrease`). `custom_input.lua` handles gear and flaps (`electrics.flaps`).
+- (2026-12-04) CL-215 spawns with engines off but not empty: 1000 of 2995 L per tank (`$startFuell` / `$startFuelr`,
+  Tuning). Its controller reports fuel volume to `engineInfo` times `ignitionLevel > 0`, so the fuel display reads 0
+  until the ignition is on. Start: V (`activateStarterMotor`: tap for ignition, hold to crank); per-engine ignition
+  and starter actions exist (`left/rightIgnitionToggle`, `left/rightStarter`) but only work with the ignition on.
+- (2026-12-04) CL-215 ships no `inputmaps/` (the Strato ships keyboard and xinput maps), so a gamepad does nothing
+  on it until bound by hand in Options → Controls. Its `rightRudder` / `leftRudder` titles are swapped ("Rudder
+  Left" / "Rudder Right"); dark's rudder binding ended up reversed.
 
 ## BeamNG.Earth
 

@@ -69,7 +69,10 @@ bank / pitch / VS target vs actual, commands) so tuning can be read from `beamng
 
 ## Done when (in-game test, Strato first, then CL-215)
 
-Passed on the Strato 2026-12-04 (tests 1-6 below, before the ALT / low speed / panel changes).
+Passed on the Strato 2026-12-04 (tests 1-5 below, before the ALT / low speed / panel changes).
+Passed on the CL-215 2026-12-04 with its starting gains (planes/cl215.lua): wings held within ~0.5°, HDG turns
+overshoot the 20° bank by ~4° then settle, VS held within ~0.3 m/s. A long climb at `maxVs` bleeds speed (117 → 91
+m/s) and saturates the pitch integrator (VS sags to ~2.7 of 4 m/s): power and trim, not gains; auto-throttle (#5).
 
 1. AP on in level cruise: wings level, pitch held, no oscillation; a bank of 20° rolled in by hand is taken out
    after releasing the stick.
