@@ -161,6 +161,34 @@ function M.nearest(la, lo, k, filter, maxDeg)
   return found
 end
 
+-- every airport within radius m of lat / lon (filter(i) -> false leaves one out): { { i, dist }, ... }, unsorted
+function M.within(la, lo, radius, filter)
+  if not M.ready() then return {} end
+  local dLat = radius / LAT_M * CELL
+  local c = math.cos(math.rad(math.min(89, math.abs(la) + dLat)))
+  local dLon = c > 0.01 and dLat / c or 180
+  local out = {}
+  for i = math.floor((la - dLat) / CELL), math.floor((la + dLat) / CELL) do
+    local seen = {}
+    for j = math.floor((lo - dLon) / CELL), math.floor((lo + dLon) / CELL) do
+      local jj = (j + LON_CELLS / 2) % LON_CELLS - LON_CELLS / 2   -- (wrap across the antimeridian)
+      if not seen[jj] then
+        seen[jj] = true
+        local cell = grid[i * 1000 + jj]
+        if cell then
+          for _, a in ipairs(cell) do
+            if not filter or filter(a) ~= false then
+              local d = geo.distance(la, lo, lat[a], lon[a])
+              if d <= radius then out[#out + 1] = { i = a, dist = d } end
+            end
+          end
+        end
+      end
+    end
+  end
+  return out
+end
+
 local function str(s) return s ~= '' and s or nil end
 local function numOrNil(s) return tonumber(s) end
 

@@ -12,6 +12,8 @@ local FIELDS = require('beamngFlight/fields')
 package.loaded['beamngFlight/autopilot'] = nil
 local autopilot = require('beamngFlight/autopilot')
 package.loaded['beamngFlight/geo'] = nil
+package.loaded['beamngFlight/map'] = nil
+local map = require('beamngFlight/map')
 package.loaded['beamngFlight/airports'] = nil
 local airports = require('beamngFlight/airports')
 package.loaded['beamngFlight/direct'] = nil
@@ -26,6 +28,7 @@ local ROUTES = {
   vs      = { 'probe', 'earth', 'world' },
   alt     = { 'earth', 'world' },
   heading = { 'earth', 'probe', 'world' },
+  track   = { 'earth', 'world' },
   pitch   = { 'probe' },
   roll    = { 'probe' },
   aoa     = { 'probe' },
@@ -40,6 +43,7 @@ local UI_SEND_S = 1 / 30
 local UI_AIRPORTS_EVENT = 'BeamNGFlightAirports'   -- the nearest list, about once a second (bigger, changes slowly)
 local UI_AIRPORTS_S = 1
 local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when the MFD asks (airport('info', code))
+local UI_MAP_EVENT = 'BeamNGFlightMap'   -- the airports and runways around a point, when the MFD's map asks
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
 local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
@@ -220,6 +224,19 @@ function M.airport(cmd, arg)
   if not ok then log('E', 'airport ' .. tostring(cmd) .. ': ' .. tostring(err)) end
   if ok then airportsMsg = err else airportsMsg = tostring(err) end   -- (err: direct.command's message, nil when fine)
   airportsIn = 0   -- (the panel sees the change at once)
+end
+
+-- the MFD's map: airports and runways within radius m of lat / lon (beamngFlight/map.lua), answered with UI_MAP_EVENT
+function M.map(lat, lon, radius)
+  lat, lon, radius = tonumber(lat), tonumber(lon), tonumber(radius)
+  if not (lat and lon and radius) then return end
+  if not airports.ready() then guihooks.trigger(UI_MAP_EVENT, { error = 'airports not loaded' }); return end
+  local t0 = os.clock()
+  local ok, view = pcall(map.view, airports, lat, lon, math.min(radius, 1000000), direct.filter)
+  if not ok then log('E', 'map: ' .. tostring(view)); view = { error = tostring(view) } end
+  local ms = (os.clock() - t0) * 1000
+  if ms > 20 then log('W', string.format('map: %d airports in %.0f ms', view.ident and #view.ident or 0, ms)) end
+  guihooks.trigger(UI_MAP_EVENT, view)
 end
 
 -- from the vehicle-side autopilot (beamngFlight_ap)

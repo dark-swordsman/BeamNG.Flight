@@ -8,8 +8,9 @@
       <span v-for="p in PAGES" :key="p" class="tab" :class="{ on: page === p }" @click="setPage(p)">{{ p }}</span>
       <span class="status" :class="{ warn: !!msg }">{{ msg || apt.reason || "" }}</span>
     </div>
-    <div ref="body" class="body">
-      <div v-if="page === 'MAP'" class="empty">Moving map: next (#30)</div>
+    <div ref="body" class="body" :class="{ full: page === 'MAP' }">
+      <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
+        :show-all="!!apt.showAll" />
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
@@ -28,14 +29,21 @@ import { SETTINGS, arr, airport, wheelStepper } from "./common.js"
 import MfdNrst from "./mfdNrst.vue"
 import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
+import MfdMap from "./mfdMap.vue"
 
 const props = defineProps({
   state: { type: Object, default: null },
   apt: { type: Object, default: () => ({}) },
+  theme: { type: String, default: "night" },
 })
 
 const PAGES = ["MAP", "NRST", "DTO", "INFO"]
-const page = ref("NRST")   // (MAP once it draws a map, #30)
+const page = ref("MAP")
+
+// the map's range (an index into SETTINGS.mapRangesNm) and orientation, kept while on other pages
+const rangeAt = ref(Math.max(0, SETTINGS.mapRangesNm.indexOf(SETTINGS.mapRangeNm)))
+const trackUp = ref(SETTINGS.mapTrackUp)
+function zoom(steps) { rangeAt.value = Math.max(0, Math.min(SETTINGS.mapRangesNm.length - 1, rangeAt.value + steps)) }
 
 const fields = computed(() => (props.state && props.state.fields) || {})
 const dto = computed(() => (props.state && props.state.dto) || null)
@@ -88,7 +96,14 @@ const dtoPage = ref(null)
 const softkeys = computed(() => {
   let keys = []
   const s = selected.value
-  if (page.value === "NRST") {
+  if (page.value === "MAP") {
+    keys = [
+      { label: "RNG −", title: "range in (wheel up over the map)", act: rangeAt.value > 0 && (() => zoom(-1)) },
+      { label: "RNG +", title: "range out (wheel down over the map)", act: rangeAt.value < SETTINGS.mapRangesNm.length - 1 && (() => zoom(1)) },
+      { label: trackUp.value ? "TRK UP" : "NORTH UP", title: "map orientation: track up / north up", act: () => { trackUp.value = !trackUp.value } },
+      { label: "HELI", title: "show heliports too", on: !!props.apt.showAll, act: () => airport("showAll", !props.apt.showAll) },
+    ]
+  } else if (page.value === "NRST") {
     keys = [
       { label: "DTO", title: "direct to the selected airport", act: s && (() => directTo(s)) },
       { label: "INFO", title: "the selected airport's details", act: s && (() => showInfo(s)) },
@@ -118,6 +133,11 @@ const bar = ref(null), body = ref(null)
 const notches = wheelStepper()
 function wheel(e) {
   const onBar = bar.value && bar.value.contains(e.target)
+  if (!onBar && page.value === "MAP") {   // range: wheel up / away zooms in
+    const n = notches(e)
+    if (n) zoom(Math.sign(n))
+    return
+  }
   if (!onBar && page.value !== "NRST") {   // scroll the page
     if (body.value) body.value.scrollTop += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY
     return
@@ -144,6 +164,7 @@ function wheel(e) {
 .status { flex: 1; text-align: right; font-size: 11px; color: var(--bnf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status.warn { color: var(--bnf-warn); }
 .body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 8px; }
+.body.full { padding: 0; }
 .empty { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--bnf-dim); }
 .softkeys { display: flex; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--bnf-line); }
 .softkey { flex: 1; font-weight: bold; min-height: 1.3em; }

@@ -4,6 +4,7 @@
 local M = { id = 'earth', name = 'BeamNG.Earth' }
 
 local API_MAJOR = 1
+local TRACK_MIN_GS = 2.5   -- m/s (~5 kt): slower than this the track is noise; left out (readers use the heading)
 
 function M.read()
   local api = rawget(_G, 'beamngEarth_api')
@@ -16,7 +17,11 @@ function M.read()
   local p = api.pose()
   if not p then return nil, 'no position yet' end
   if p.camera then return nil, 'following the camera (map open?)' end
-  return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = p.vu }
+  local track
+  if p.ve and p.vn and p.ve * p.ve + p.vn * p.vn >= TRACK_MIN_GS * TRACK_MIN_GS then
+    track = (math.deg(math.atan2(p.ve, p.vn)) + 360) % 360   -- (ve / vn: east / north, so true)
+  end
+  return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = p.vu, track = track }
 end
 
 return M

@@ -2,7 +2,7 @@
      clicks). Each instrument is its own component, placed by LAYOUT:
        PFD        pfd.vue        the flight state on a canvas
        autopilot  autopilot.vue  the AP panel
-       MFD        mfd.vue        pages (NRST, DTO, INFO; the map next) and softkeys
+       MFD        mfd.vue        pages (MAP, NRST, DTO, INFO) and softkeys
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
@@ -11,7 +11,7 @@
   <div ref="root" class="bnf-root" :class="'bnf-' + theme">
     <Pfd :state="state" class="bnf-place" :style="LAYOUT.pfd" />
     <Autopilot :ap="state && state.ap" class="bnf-place" :style="LAYOUT.ap" />
-    <Mfd :state="state" :apt="apt" class="bnf-place" :style="LAYOUT.mfd" />
+    <Mfd :state="state" :apt="apt" :theme="theme" class="bnf-place" :style="LAYOUT.mfd" />
   </div>
 </template>
 

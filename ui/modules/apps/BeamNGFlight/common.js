@@ -1,13 +1,16 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 15"
+export const BUILD = "flight 16"
 
 // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
 export const SETTINGS = {
   pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
   mfdHeightVh: 40,                 // MFD height, % of the screen's height (top right); 4:3
-  theme: "auto",                   // "auto" (day / night by the game's time of day), "day" or "night"
+  theme: "auto",
+  mapRangesNm: [1, 2, 5, 10, 20, 50, 100, 200],   // the map's range steps (plane to the nearer edge)
+  mapRangeNm: 20,                  // the map's range at start, one of mapRangesNm
+  mapTrackUp: true,                // the map at start: track up (true) or north up                   // "auto" (day / night by the game's time of day), "day" or "night"
   buttonSteps: { hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
   wheelLadders: { hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
   wheelSlowMs: 250,                // a notch this long after the last: one step down
@@ -70,5 +73,7 @@ export function ap(cmd, arg) { core("ap", [JSON.stringify(cmd)].concat(arg !== u
 // airports and direct-to: beamngFlight_core.airport(cmd, arg) (lua/ge/extensions/beamngFlight/direct.lua); 'info'
 // answers with the 'BeamNGFlightAirportInfo' event
 export function airport(cmd, arg) { core("airport", [JSON.stringify(cmd)].concat(arg !== undefined ? [JSON.stringify(arg)] : [])) }
+// the map: the airports and runways within radius m of lat / lon, answered with the 'BeamNGFlightMap' event
+export function mapView(lat, lon, radius) { core("map", [lat, lon, radius].map(x => String(Number(x)))) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }

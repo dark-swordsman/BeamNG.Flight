@@ -28,6 +28,7 @@ local function longestRunwayFt(a)
 end
 
 local function filter(i) return showAll or not HIDDEN_BY_DEFAULT[airports.kind(i)] end
+M.filter = filter   -- (the map hides what the nearest list hides)
 
 local function refresh(f)
   local list = {}

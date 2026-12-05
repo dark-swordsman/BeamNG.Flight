@@ -35,7 +35,7 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   return null (tested 2026-12-04, native Linux). The game starts CEF's GPU process with `--use-gl=disabled` and
   `--disable-gpu-compositing` (seen in the running processes' command lines), so the UI has no GPU: canvas 2D is drawn
   in software (`--enable-gpu-rasterization` is set but has no GL to use). Windows unchecked. 2,000 random lines on a
-  1024 x 1024 canvas took 17 ms. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
+  1024 x 1024 canvas took 17 ms; the MFD map (400 airport symbols, labels, runways) draws in 1.6 ms at 562 x 361. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
   game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +
   `app.js`, most stock apps) and Vue 3 (the menus, some newer apps such as `topCenterApps/app.vue`; BeamNG.Earth's
   pages under `ui/ui-vue/mods/beamngEarth/`).

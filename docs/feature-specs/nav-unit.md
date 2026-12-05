@@ -74,6 +74,15 @@ enough for a vector map (2,000 lines in 17 ms; a map at 20 nm shows tens to a fe
 - Data: the plane's position and track come with the flight state (30 Hz). Airports in view come from GE as their own
   event, sent only when the view moves past a margin or the range changes (big data only when it changes,
   docs/ARCHITECTURE.md): compact arrays, runways only where both ends are known.
+- Built (#30, 2026-12-04): as above, but no offscreen canvas: drawing everything each frame at 12 Hz took 0.5 ms
+  (20 nm, 33 airports) to 1.6 ms (200 nm, 400 airports) at 562 x 361 in game, so the cache isn't worth its code yet.
+  Plane in the middle, range to the nearer edge, rings at half and full range. GE answers `beamngFlight_core.map(lat,
+  lon, radius)` with `BeamNGFlightMap` (beamngFlight/map.lua): up to 400 airports, biggest kinds first, then nearest
+  (`more` when cut), and runways with both ends known as flat lat / lon arrays; 3 ms at 40 nm, 30 ms at 300 nm. The map
+  asks for 1.8 ranges around the plane and again after 0.3 ranges of travel. Declutter by range: small airports' and
+  seaplane bases' symbols to 100 nm, heliports' to 20; idents L 200, M 100, S / W 20, H 5. `track` comes from
+  BeamNG.Earth's pose (ve, vn) or the world velocity, absent below ~5 kt. Wheel over the map: range; softkeys RNG −,
+  RNG +, TRK UP / NORTH UP, HELI.
 - No base map at first: no terrain, water or roads. That needs a data source we don't have; BeamNG.Earth has its own
   map (satellite tiles), reachable only if its API offers it one day. Open question, not this milestone.
 
