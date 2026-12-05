@@ -3,15 +3,22 @@
      (true distances and bearings from it; a straight line from the plane is the great circle), plane in the middle,
      `range` nm from it to the nearer edge. Track up turns the map so the ground track points up (heading below
      ~5 kt, when there's no track). Airports and runways come from GE ('BeamNGFlightMap', beamngFlight/map.lua), asked
-     only when the plane has moved past a margin or the range changed. Every colour comes from MAP_STYLES. -->
+     only when the plane has moved past a margin or the range changed. Every colour comes from MAP_STYLES.
+     Clicking picks what's under the pointer (#16), as a real unit's map pointer does: a flight plan waypoint, else an
+     airport, within SETTINGS.mapPickPx; on open map, the lat / lon there. The pick ('pick' event, `pick` prop, kept
+     by mfd.vue) flashes its label and shows in the readout at the bottom; the MFD's softkeys act on it. A right click
+     drops it. -->
 <template>
-  <canvas ref="canvas" class="bnf-map" />
+  <div class="bnf-mapwrap">
+    <canvas ref="canvas" class="bnf-map" @click="click" @contextmenu.prevent="emit('pick', null)" />
+    <div v-if="pick" class="readout">{{ readout }}</div>
+  </div>
 </template>
 
 <script setup>
-import { ref, shallowRef, watch, onMounted, onBeforeUnmount } from "vue"
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { num, arr, pad3, distance, bearing, mapView } from "./common.js"
+import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView } from "./common.js"
 import { MAP_STYLES } from "./mapStyle.js"
 
 const props = defineProps({
@@ -21,7 +28,9 @@ const props = defineProps({
   theme: { type: String, default: "night" },
   showAll: { type: Boolean, default: false },  // heliports shown (the nearest list's HELI): ask again when it changes
   plan: { type: Object, default: null },        // the flight plan ('BeamNGFlightPlan'): its legs and the active one
+  pick: { type: Object, default: null },        // what the pointer picked: { kind: 'plan' | 'airport' | 'user', ident, lat, lon }
 })
+const emit = defineEmits(["pick"])
 
 const DRAW_HZ = 12
 const ASK_RADIUS = 1.8    // ask for airports this many ranges around the plane (the corners are ~1.67 out)
@@ -40,6 +49,36 @@ const events = useEvents()
 events.on("BeamNGFlightMap", d => { data.value = d && !d.error ? d : null; if (d && d.error) asked = null })
 
 function fields() { return (props.state && props.state.fields) || {} }
+
+// what was drawn where in the last frame, for clicks: plan waypoints first (they win a tie), then airports
+let hits = []
+let view = null   // the last frame's projection: { lat, lon, rot, pxPerM, cx, cy }
+
+function click(e) {
+  if (!view) return
+  const el = canvas.value, r = el.getBoundingClientRect()
+  // (the UI may scale the app: from screen pixels to the canvas's own)
+  const x = (e.clientX - r.left) * el.clientWidth / r.width, y = (e.clientY - r.top) * el.clientHeight / r.height
+  let best = null, bestD = SETTINGS.mapPickPx
+  for (const h of hits) {
+    const d = Math.hypot(h.x - x, h.y - y)
+    if (d < bestD - (best && best.kind === "plan" && h.kind !== "plan" ? 3 : 0)) { best = h; bestD = d }
+  }
+  if (best) return emit("pick", { kind: best.kind, ident: best.ident, lat: best.lat, lon: best.lon, airport: best.airport })
+  // open map: the lat / lon under the pointer (azimuthal equidistant, so pixels from the plane are true distance)
+  const dx = x - view.cx, dy = y - view.cy
+  const [lat, lon] = destination(view.lat, view.lon, Math.hypot(dx, dy) / view.pxPerM, Math.atan2(dx, -dy) * 180 / Math.PI + view.rot * 180 / Math.PI)
+  emit("pick", { kind: "user", ident: null, lat, lon })
+}
+
+// the readout under the map: what's picked, and its bearing / distance from the plane
+const readout = computed(() => {
+  const p = props.pick, f = fields()
+  if (!p) return ""
+  const what = p.kind === "user" ? latLonText(p.lat, p.lon) : p.ident + (p.kind === "plan" ? "  (in plan)" : "")
+  if (!(num(f.lat) && num(f.lon))) return what
+  return what + "   " + brgText(bearing(f.lat, f.lon, p.lat, p.lon)) + "  " + nm(distance(f.lat, f.lon, p.lat, p.lon)) + " nm"
+})
 
 // ask GE for the airports around the plane when the view has moved past the margin, the range or the filter changed
 function maybeAsk() {
@@ -68,6 +107,21 @@ function haloText(str, x, y, st, align, base) {
   ctx.fillStyle = st.color; ctx.fillText(str, x, y)
 }
 
+// the picked item's label: flashes between the label inverted (a box in the text's colour, the text in the
+// background's) and the label as normal with a thin box around it, SETTINGS.mapPickFlashMs each way
+function pickedText(str, x, y, st, bg) {
+  ctx.font = st.font; ctx.textAlign = "left"; ctx.textBaseline = "middle"
+  const w = ctx.measureText(str).width, hgt = parseInt(st.font.match(/(\d+)px/)[1], 10) + 4
+  const bx = Math.round(x) - 2.5, by = Math.round(y - hgt / 2) - 0.5
+  if (Math.floor(Date.now() / SETTINGS.mapPickFlashMs) % 2 === 0) {
+    ctx.fillStyle = st.color; ctx.fillRect(bx, by, w + 5, hgt)
+    ctx.fillStyle = bg; ctx.fillText(str, x, y)
+  } else {
+    haloText(str, x, y, st)
+    ctx.strokeStyle = st.color; ctx.lineWidth = 1; ctx.strokeRect(bx, by, w + 5, hgt)
+  }
+}
+
 let perf = { n: 0, sum: 0, max: 0, logged: false }
 function draw() {
   if (!ctx) return
@@ -77,13 +131,18 @@ function draw() {
   const cx = w / 2, cy = h / 2
   ctx.fillStyle = S.background; ctx.fillRect(0, 0, w, h)
   const f = fields()
+  hits = []
   if (!(num(f.lat) && num(f.lon))) {
+    view = null
     haloText("no position: needs BeamNG.Earth", cx, cy, S.text, "center")
     return
   }
   const dirUp = props.trackUp ? (num(f.track) ? f.track : f.heading) : 0   // the true direction pointing up
   const rot = (num(dirUp) ? dirUp : 0) * Math.PI / 180
   const pxPerM = Math.min(w, h) / 2 / (props.range * NM)
+  view = { lat: f.lat, lon: f.lon, rot, pxPerM, cx, cy }
+  const pick = props.pick
+  let picked = null   // where the pick's label goes, drawn last (over everything): [text, x, y, style]
   // a point by its distance and bearing from the plane
   function at(d, brg) {
     const a = brg * Math.PI / 180 - rot
@@ -128,7 +187,11 @@ function draw() {
       if (kind === "W") ctx.rect(p[0] - sym.r, p[1] - sym.r, sym.r * 2, sym.r * 2)
       else ctx.arc(p[0], p[1], sym.r, 0, 2 * Math.PI)
       ctx.fill(); ctx.stroke()
-      if (props.range <= (LABEL_UP_TO[kind] || 0) && !inPlan.has(idents[i])) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
+      if (!inPlan.has(idents[i])) {
+        hits.push({ kind: "airport", ident: idents[i], lat: la[i], lon: lo[i], x: p[0], y: p[1] })
+        if (pick && pick.kind === "airport" && pick.ident === idents[i]) picked = [idents[i], p[0] + sym.r + 3, p[1], S.label]
+        else if (props.range <= (LABEL_UP_TO[kind] || 0)) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
+      }
     }
     for (const l of labels) haloText(l[0], l[1], l[2], S.label)
   }
@@ -161,13 +224,27 @@ function draw() {
     const on = wps[i].ident === toIdent
     ctx.fillStyle = on ? S.dto.color : S.route.wpt
     ctx.beginPath(); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0] + 6, p[1]); ctx.lineTo(p[0], p[1] + 6); ctx.lineTo(p[0] - 6, p[1]); ctx.closePath(); ctx.fill()
-    haloText(wps[i].ident, p[0] + 8, p[1] - 8, { ...S.label, color: on ? S.dto.color : S.label.color })
+    const st = { ...S.label, color: on ? S.dto.color : S.label.color }
+    hits.unshift({ kind: "plan", ident: wps[i].ident, lat: wps[i].lat, lon: wps[i].lon, airport: wps[i].kind === "airport", x: p[0], y: p[1] })
+    if (pick && pick.kind === "plan" && pick.ident === wps[i].ident) picked = [wps[i].ident, p[0] + 8, p[1] - 8, st]
+    else haloText(wps[i].ident, p[0] + 8, p[1] - 8, st)
   }
   if (direct && !wps.some(w => w.ident === direct.ident)) {   // a direct-to off the plan: its target too
     const p = project(direct.lat, direct.lon)
     ctx.fillStyle = S.dto.color
     ctx.beginPath(); ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] + 7, p[1]); ctx.lineTo(p[0], p[1] + 7); ctx.lineTo(p[0] - 7, p[1]); ctx.closePath(); ctx.fill()
   }
+
+  // a picked lat / lon: a cross there, its coordinates as the label
+  if (pick && pick.kind === "user") {
+    const p = project(pick.lat, pick.lon)
+    if (onScreen(p)) {
+      ctx.strokeStyle = S.label.color; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.moveTo(p[0] - 6, p[1]); ctx.lineTo(p[0] + 6, p[1]); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0], p[1] + 6); ctx.stroke()
+      picked = [latLonText(pick.lat, pick.lon), p[0] + 9, p[1] - 9, S.label]
+    }
+  }
+  if (picked) pickedText(picked[0], picked[1], picked[2], picked[3], S.background)
 
   // the plane: nose along its heading
   const hdg = num(f.heading) ? f.heading : (num(dirUp) ? dirUp : 0)
@@ -218,5 +295,11 @@ watch(() => [props.range, props.trackUp, props.theme], () => { perf = { n: 0, su
 </script>
 
 <style scoped>
-.bnf-map { display: block; width: 100%; height: 100%; }
+.bnf-mapwrap { position: relative; width: 100%; height: 100%; }
+.bnf-map { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.readout {
+  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font: bold 12px sans-serif; padding: 2px 8px; border-radius: 3px; color: var(--bnf-text);
+  background: var(--bnf-panel); border: 1px solid var(--bnf-line);
+}
 </style>

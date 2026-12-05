@@ -122,9 +122,14 @@ local function reresolve(fallback)
 end
 
 -- the plan: insert a waypoint at position i (default: the end), remove one, move one, clear, invert
+-- Inserting right before the active waypoint splits the active leg: the new waypoint becomes the one flown to, as
+-- real units do (the leg kept its old target and only moved its start, so the plane cut across to join the line from
+-- the new waypoint, 2026-12-05). A direct-to keeps its target.
 function M.insert(a, i)
   i = math.max(1, math.min(tonumber(i) or (#plan + 1), #plan + 1))
-  table.insert(plan, i, wp(a))
+  local w = wp(a)
+  table.insert(plan, i, w)
+  if leg and not leg.direct and leg.toIndex == i then leg.to = w end
   reresolve()
   changed()
 end

@@ -7,10 +7,12 @@ export const BUILD = "flight 19"
 export const SETTINGS = {
   pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
   mfdHeightVh: 40,                 // MFD height, % of the screen's height (top right); 4:3
-  theme: "auto",
+  theme: "auto",                   // "auto" (day / night by the game's time of day), "day" or "night"
   mapRangesNm: [1, 2, 5, 10, 20, 50, 100, 200],   // the map's range steps (plane to the nearer edge)
   mapRangeNm: 20,                  // the map's range at start, one of mapRangesNm
-  mapTrackUp: true,                // the map at start: track up (true) or north up                   // "auto" (day / night by the game's time of day), "day" or "night"
+  mapTrackUp: true,                // the map at start: track up (true) or north up
+  mapPickPx: 12,                   // a map click this close to a waypoint or airport picks it (else a lat / lon)
+  mapPickFlashMs: 750,             // the picked item's label flashes, this long each way
   buttonSteps: { spd: [1, 10], hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
   wheelLadders: { spd: [1, 5], hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
   wheelSlowMs: 250,                // a notch this long after the last: one step down
@@ -62,6 +64,17 @@ export function distance(lat1, lon1, lat2, lon2) {
 export function bearing(lat1, lon1, lat2, lon2) {
   const p1 = lat1 * RAD, p2 = lat2 * RAD, dl = (lon2 - lon1) * RAD
   return wrap360(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / RAD)
+}
+// the point d metres from lat / lon along the true bearing brg
+export function destination(lat, lon, d, brg) {
+  const p1 = lat * RAD, l1 = lon * RAD, t = brg * RAD, a = d / R
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(a) + Math.cos(p1) * Math.sin(a) * Math.cos(t))
+  const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p1), Math.cos(a) - Math.sin(p1) * Math.sin(p2))
+  return [p2 / RAD, ((l2 / RAD + 540) % 360) - 180]
+}
+// "39.5712N 104.8523W"
+export function latLonText(lat, lon) {
+  return Math.abs(lat).toFixed(4) + (lat < 0 ? "S" : "N") + " " + Math.abs(lon).toFixed(4) + (lon < 0 ? "W" : "E")
 }
 
 // Calls into beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua); does nothing while it isn't loaded

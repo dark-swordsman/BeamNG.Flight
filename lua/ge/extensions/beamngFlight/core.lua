@@ -219,26 +219,6 @@ local function sendAirports()
   guihooks.trigger(UI_AIRPORTS_EVENT, list)
 end
 
--- airport commands from the panel (beamngFlight/direct.lua): 'dto' code, 'clear', 'showAll' true / false, 'hdg' (the
--- heading bug to the direct-to bearing), 'info' code (answered with UI_INFO_EVENT: the airport, or { code, error })
-function M.airport(cmd, arg)
-  if cmd == 'info' then
-    local ok, a, err = pcall(direct.info, arg)
-    if not ok then log('E', 'airport info: ' .. tostring(a)); a, err = nil, tostring(a) end
-    guihooks.trigger(UI_INFO_EVENT, a or { code = tostring(arg), error = err })
-    return
-  end
-  if cmd == 'hdg' then
-    local dto = state and state.dto
-    if dto and dto.brg then M.ap('hdgSet', dto.brg) end
-    return
-  end
-  local ok, err = pcall(direct.command, cmd, arg, state)
-  if not ok then log('E', 'airport ' .. tostring(cmd) .. ': ' .. tostring(err)) end
-  if ok then airportsMsg = err else airportsMsg = tostring(err) end   -- (err: direct.command's message, nil when fine)
-  airportsIn = 0   -- (the panel sees the change at once)
-end
-
 -- "39.57N 104.85W", "N39.57 W104.85", "39.57,-104.85", "39.57 -104.85": lat, lon (degrees) or nil
 local function parseLatLon(str)
   local s = tostring(str or ''):upper()
@@ -257,6 +237,35 @@ local function findWaypoint(code)
   if i then return airports.get(i) end
   local lat, lon = parseLatLon(code)
   if lat then return nav.userWaypoint(lat, lon) end
+end
+
+-- airport commands from the panel (beamngFlight/direct.lua): 'dto' code (an airport, or a lat / lon: a map pick), 'clear', 'showAll' true / false, 'hdg' (the
+-- heading bug to the direct-to bearing), 'info' code (answered with UI_INFO_EVENT: the airport, or { code, error })
+function M.airport(cmd, arg)
+  if cmd == 'info' then
+    local ok, a, err = pcall(direct.info, arg)
+    if not ok then log('E', 'airport info: ' .. tostring(a)); a, err = nil, tostring(a) end
+    guihooks.trigger(UI_INFO_EVENT, a or { code = tostring(arg), error = err })
+    return
+  end
+  if cmd == 'hdg' then
+    local dto = state and state.dto
+    if dto and dto.brg then M.ap('hdgSet', dto.brg) end
+    return
+  end
+  if cmd == 'dto' and not (airports.ready() and airports.find(tostring(arg or ''))) then
+    local lat, lon = parseLatLon(arg)
+    if lat then
+      local ok, err = pcall(nav.directTo, nav.userWaypoint(lat, lon), state and state.fields)
+      if not ok then log('E', 'airport dto: ' .. tostring(err)) end
+      airportsMsg, airportsIn = ok and err or tostring(err), 0
+      return
+    end
+  end
+  local ok, err = pcall(direct.command, cmd, arg, state)
+  if not ok then log('E', 'airport ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  if ok then airportsMsg = err else airportsMsg = tostring(err) end   -- (err: direct.command's message, nil when fine)
+  airportsIn = 0   -- (the panel sees the change at once)
 end
 
 -- flight plan commands from the MFD (beamngFlight/nav.lua): 'add' code [index] (an airport or a lat / lon; at the

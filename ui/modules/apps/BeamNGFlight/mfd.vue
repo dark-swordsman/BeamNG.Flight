@@ -10,7 +10,7 @@
     </div>
     <div ref="body" class="body" :class="{ full: page === 'MAP' }">
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
-        :show-all="!!apt.showAll" :plan="plan" />
+        :show-all="!!apt.showAll" :plan="plan" :pick="pick" @pick="setPick" />
       <MfdFpl v-else-if="page === 'FPL'" :plan="plan" :cursor="cursor" @cursor="cursor = $event" />
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
@@ -26,7 +26,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, arr, airport, fpl, wheelStepper } from "./common.js"
+import { SETTINGS, arr, distance, airport, fpl, wheelStepper } from "./common.js"
 import MfdNrst from "./mfdNrst.vue"
 import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
@@ -65,6 +65,41 @@ events.on("BeamNGFlightPlan", p => { plan.value = p || null })
 const cursor = ref(0)
 const planLen = computed(() => arr(plan.value && plan.value.waypoints).length)
 watch(planLen, n => { if (cursor.value > n) cursor.value = n })
+// what the map's pointer picked (mfdMap.vue): the MAP softkeys act on it. A plan waypoint also moves the FPL cursor to
+// it, so INS and the FPL page agree. Dropped once acted on, and when a picked plan waypoint leaves the plan.
+const pick = shallowRef(null)
+function planIndex(p) {   // 1-based, as Lua counts; null when it's not in the plan
+  const i = arr(plan.value && plan.value.waypoints).findIndex(w => w.ident === p.ident)
+  return i < 0 ? null : i + 1
+}
+function setPick(p) {
+  pick.value = p
+  if (p && p.kind === "plan") { const i = planIndex(p); if (i) cursor.value = i - 1 }
+}
+watch(plan, () => { if (pick.value && pick.value.kind === "plan" && !planIndex(pick.value)) pick.value = null })
+function picked(fn) { return () => { fn(); pick.value = null } }
+// where INS puts a map pick: into the leg it lengthens least, from the active leg on (a click on the map means "on
+// the way", not "before the FPL cursor", which sits on another page). 1-based position for Lua, and the leg's ends.
+function insertAt(p) {
+  const w = arr(plan.value && plan.value.waypoints)
+  const act = plan.value && plan.value.activeIndex
+  let best = null
+  for (let i = Math.max(1, (act || 1) - 1); i < w.length; i++) {
+    const a = w[i - 1], b = w[i]
+    const cost = distance(a.lat, a.lon, p.lat, p.lon) + distance(p.lat, p.lon, b.lat, b.lon) - distance(a.lat, a.lon, b.lat, b.lon)
+    if (!best || cost < best.cost) best = { cost, at: i + 1, after: a.ident, before: b.ident }
+  }
+  return best
+}
+// delete waypoint i (1-based): the cursor lands on the one after it, or the one before when it was the last (not on
+// the empty end row)
+function del(i) {
+  fpl("remove", i)
+  cursor.value = Math.max(0, i < planLen.value ? i - 1 : i - 2)
+}
+// how Lua finds the pick: an airport by its ident, a map point by "lat lon" (core.lua parseLatLon)
+function pickCode(p) { return p.kind === "user" ? p.lat.toFixed(5) + " " + p.lon.toFixed(5) : p.ident }
+
 // CLR asks for a second press within a few seconds, as real units confirm deleting a whole plan
 const clearArmed = ref(false)
 let clearTimer = null
@@ -113,7 +148,28 @@ const dtoPage = ref(null)
 const softkeys = computed(() => {
   let keys = []
   const s = selected.value
-  if (page.value === "MAP") {
+  const p = pick.value
+  if (page.value === "MAP" && p && p.kind === "plan") {
+    const i = planIndex(p)
+    keys = [
+      { label: "DTO", title: "direct to " + p.ident + " (the plan carries on after it)", act: picked(() => fpl("dto", i)) },
+      { label: "ACT LEG", title: "make the leg to " + p.ident + " the active one", act: i > 1 && picked(() => fpl("activate", i)) },
+      { label: "DEL", title: "remove " + p.ident + " from the plan", act: picked(() => del(i)) },
+      { label: "INFO", title: p.ident + "'s details", act: p.airport && picked(() => showInfo(p.ident)) },
+      { label: "CLR", title: "drop the pick (or right click the map)", act: () => { pick.value = null } },
+    ]
+  } else if (page.value === "MAP" && p) {
+    const ins = p.kind === "plan" ? null : insertAt(p)
+    const name = p.kind === "user" ? "this point" : p.ident
+    keys = [
+      { label: "DTO", title: "direct to " + name, act: picked(() => directTo(pickCode(p))) },
+      { label: "+FPL", title: "add " + name + " to the end of the flight plan", act: picked(() => fpl("add", pickCode(p))) },
+      { label: "INS", title: ins ? "insert " + name + " between " + ins.after + " and " + ins.before + " (where it adds the least distance)" : "insert into the route (needs two waypoints)",
+        act: ins && picked(() => fpl("add", pickCode(p), ins.at)) },
+      { label: "INFO", title: name + "'s details", act: p.kind === "airport" && picked(() => showInfo(p.ident)) },
+      { label: "CLR", title: "drop the pick (or right click the map)", act: () => { pick.value = null } },
+    ]
+  } else if (page.value === "MAP") {
     keys = [
       { label: "RNG −", title: "range in (wheel up over the map)", act: rangeAt.value > 0 && (() => zoom(-1)) },
       { label: "RNG +", title: "range out (wheel down over the map)", act: rangeAt.value < SETTINGS.mapRangesNm.length - 1 && (() => zoom(1)) },
@@ -125,7 +181,7 @@ const softkeys = computed(() => {
     keys = [
       { label: "ACT LEG", title: "make the leg to the cursor's waypoint the active one", act: onWp && c > 0 && (() => fpl("activate", lua)) },
       { label: "DTO", title: "direct to the cursor's waypoint (the plan carries on after it)", act: onWp && (() => fpl("dto", lua)) },
-      { label: "DEL", title: "remove the cursor's waypoint", act: onWp && (() => fpl("remove", lua)) },
+      { label: "DEL", title: "remove the cursor's waypoint", act: onWp && (() => del(lua)) },
       { label: "▲", title: "move the cursor's waypoint up", act: onWp && c > 0 && (() => { fpl("up", lua); cursor.value = c - 1 }) },
       { label: "▼", title: "move the cursor's waypoint down", act: onWp && c < n - 1 && (() => { fpl("down", lua); cursor.value = c + 1 }) },
       { label: "INV", title: "invert the plan", act: n > 1 && (() => fpl("invert")) },
