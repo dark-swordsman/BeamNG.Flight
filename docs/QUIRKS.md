@@ -163,6 +163,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   convert again after `onBeamNGEarthRebased`. The frame's +y is true north only at the anchor (`anchor:northAt`):
   headings from the vehicle's direction vector are off by up to ~0.1° at 15 km, more at high latitudes. `pose()`
   corrects both.
+- (2026-12-05) Fast jets get a noticeable hitch at each rebase (the world grid reset), in BeamNG.Earth's own code,
+  not ours. The faster the plane, the more often it rebases (one per ~15 km), so it shows most on jets. Not
+  investigated yet (#43).
 - (2026-12-05) `pose().vu` is the flat world's vertical velocity (`pl.vz`), not the climb rate over the curved Earth.
   With h = z + d²/2R, the true rate is vu + (x·ve + y·vn)/R (x, y: the position in the frame, whose origin is the
   anchor). Checked in game: alt − z matched d²/2R to 1 mm. It matters fast and far from the anchor: at 950 m/s
