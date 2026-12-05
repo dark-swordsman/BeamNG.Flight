@@ -27,6 +27,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04, darks-tweaks) A GE Lua reload forgets which UI apps are open: have the app re-announce itself to Lua
   every few seconds.
 - (2026-12-04, darks-tweaks) Lua sends an empty table to the UI as `{}`, not `[]`: normalise lists in JS.
+- (2026-12-04) An edited UI app's `app.js` showed up in game without F5 (seen once, in the UI edit menu): the game may
+  reload changed UI files of unpacked mods by itself. Unverified outside the edit menu; F5 is the sure way.
 - (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, WebAssembly, WebGL2,
   workers, OffscreenCanvas as browser features. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
   game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +

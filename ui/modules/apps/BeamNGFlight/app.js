@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 2'
+  var BUILD = 'flight 3'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -27,7 +27,7 @@ angular.module('beamng.apps')
   }
 
   // where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape
-  var PFD_H = '24vh', PFD_W = 'calc(24vh * 500 / 360)'   // (24% of the screen's height, bottom middle)
+  var PFD_H = '28vh', PFD_W = 'calc(28vh * 500 / 360)'   // (28% of the screen's height, bottom middle)
   var LAYOUT = {
     pfd: 'left:50%;bottom:1vh;height:' + PFD_H + ';width:' + PFD_W + ';transform:translateX(-50%);',
     ap: 'bottom:1vh;right:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;'
