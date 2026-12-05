@@ -52,6 +52,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   the app is remounted, state starts over. The host div is still `.ui-app-host` (absolute, clips; interactive apps
   take pointer events), so the same cover-the-screen override works. Vue apps log as
   `CEF.MainGEUI#/ui/modules/apps/<App>/app.vue:<line>` in `beamng.log`.
+- (2026-12-04) GE Lua can draw Dear ImGui windows (`ui_imgui`, `im.Begin(...)`): BeamNG.Earth's profiler
+  (`lua/ge/extensions/beamngEarth/profiler.lua`) is one. They're drawn by the game's renderer, not the UI's GL-less
+  browser, so they're an option for heavy displays. They stay inside the game window (dark checked: the profiler can't
+  be dragged out). The bindings include multi-viewport (`GetConfigFlagsViewportsEnable`, `SetNextWindowViewport`,
+  `lua/common/extensions/ui/imgui_luaintf.lua`), which would allow separate OS windows, but whether the game turns
+  viewports on is unchecked.
 
 - (2026-12-04) Choosing a vehicle in the menu *replaces* the player's vehicle in place: the new one keeps the old
   object id (a Strato became an ETK with the same id), its vehicle VM starts fresh (our extensions gone). Watching
