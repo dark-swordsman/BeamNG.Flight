@@ -57,5 +57,9 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
   instruments into their own apps only when there's a reason. GE sends the flight state, source statuses and the
   autopilot's state as the `BeamNGFlightState` event, only while the app has said hello in the last few seconds.
   Units are converted in the UI.
+- UI performance: keep fast-changing instruments on a canvas (one element redrawn, no DOM churn), panels in a
+  framework that updates only what changed (Vue 3, planned), and messages small: changing numbers at a fixed rate,
+  big data (plans, airport lists) only when it changes. Heavy maths that belongs in the UI can move to WebAssembly
+  (the UI is Chromium 150, docs/QUIRKS.md) if plain JS ever bogs down; measure first.
 - Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane
   controls via a plane profile), never straight into another part.

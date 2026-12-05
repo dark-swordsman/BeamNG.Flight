@@ -16,7 +16,8 @@ feels like it makes sense (dark decides). Status: 1 done (2026-12-04), 2 in prog
 4. **Navigation and flight plans.** Waypoints (airports or lat / lon); course deviation indicator; an autopilot mode
    that follows the plan along great-circle legs; our own route line (BeamNG.Earth's GPS plans on roads only).
 5. **Approaches.** A synthetic 3° glide path to any runway end; approach mode; maybe autoland.
-6. **Later.** Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units.
+6. **Later.** UI port to Vue 3 (after milestone 2's tests); editable instrument layout (move / resize the PFD and
+   panels inside the full-screen app); Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units.
 
 Throughout: keep systems swappable (`docs/ARCHITECTURE.md`), so a change in BeamNG, BeamNG.Earth or a plane mod, or a
 better way of getting a value, touches one module.
