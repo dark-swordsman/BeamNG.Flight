@@ -104,8 +104,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   from orthometric sources (Copernicus GLO-30, national DEMs such as 3DEP), used as h directly. Not yet ruled out: a
   coincidental ~+17 m offset near Denver. Decisive check: VOBL (Bangalore) 09L/27R, published 2,960 ft at both ends,
   geoid ~−90 m: ~2,965 ft = MSL, ~2,670 ft = ellipsoid.
-- (2026-12-04) Wind in BeamNG.Earth's weather is visual only (cloud scroll, `weather.lua`); it doesn't set a physical
-  wind, so `getFlow()` is ~zero and IAS ≈ TAS corrected for density.
+- (2026-12-04) BeamNG.Earth's weather sets a physical wind: `weather.lua` writes the real ground wind (gusts, lulls,
+  direction swings) to `core_environment.setGroundWind` at up to 4 Hz, which calls `obj:setWind(x, y, z)` in every
+  vehicle (`lua/ge/extensions/core/environment.lua` applyGroundWind). That's the air the physics flies in and, as far
+  as the code shows, what `obj:getFlow()` returns, so IAS includes it (corrected 2026-12-04: an earlier note here said
+  the wind was visual only; that was the cloud drift). One wind vector for the whole world: no wind gradient or
+  turning aloft. Unverified in game: parked nose into the wind, IAS should read about the wind speed.
 - (2026-12-04) Airport data: the launcher downloads OurAirports' `airports.csv` (~86k rows) and `runways.csv` (~50k)
   into its cache folder (outside the game's file system; see `CLAUDE.local.md`) and uses them itself. No airport or
   runway data reaches BeamNG.Earth's game Lua. We'll need our own way to get it into the game.
