@@ -27,6 +27,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04, darks-tweaks) A GE Lua reload forgets which UI apps are open: have the app re-announce itself to Lua
   every few seconds.
 - (2026-12-04, darks-tweaks) Lua sends an empty table to the UI as `{}`, not `[]`: normalise lists in JS.
+- (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, WebAssembly, WebGL2,
+  workers, OffscreenCanvas as browser features. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
+  game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +
+  `app.js`, most stock apps) and Vue 3 (the menus, some newer apps such as `topCenterApps/app.vue`; BeamNG.Earth's
+  pages under `ui/ui-vue/mods/beamngEarth/`).
 
 - (2026-12-04) Choosing a vehicle in the menu *replaces* the player's vehicle in place: the new one keeps the old
   object id (a Strato became an ETK with the same id), its vehicle VM starts fresh (our extensions gone). Watching
