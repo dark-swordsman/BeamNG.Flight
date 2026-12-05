@@ -25,8 +25,10 @@ return {
   altGain = 0.1,
   limits = {
     bank = 25, pitchUp = 15, pitchDown = -10, bankRate = 6, maxVs = 10,
-    authority = 0.8, rate = 1.0, integrator = 0.6, override = 0.3,   -- (0.3 / 0.2 ran out: at 280-320 kt it needed
-                                                                     -- more up elevator than that, 2026-12-05)
+    -- Full travel: the Arrow has no trim (dm_aircraft keeps one elevator value; its "Gradual" mode is the pilot's
+    -- trim), so the steady up elevator it needs (28% level at 370 kt, more climbing) has to come from us. 0.3 / 0.2,
+    -- then 0.8 / 0.6 ran out in climbs (2026-12-05); the rate limit keeps it from slamming the surface.
+    authority = 1.0, rate = 1.0, integrator = 0.9, override = 0.3,
     tripBank = 60, tripPitch = 30, minIas = 70, protectIas = 80, stopIas = 30,
   },
 }
