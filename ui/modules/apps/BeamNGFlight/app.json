@@ -4,7 +4,7 @@
   "types": [
     "ui.apps.categories.utility"
   ],
-  "description": "Flight instruments for plane mods, over the whole screen: primary flight display and autopilot.",
+  "description": "Flight instruments for plane mods, over the whole screen: primary flight display, autopilot, nearest airports and direct-to.",
   "css": {
     "top": "0px",
     "left": "0px",

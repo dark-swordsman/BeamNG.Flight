@@ -14,6 +14,8 @@ local autopilot = require('beamngFlight/autopilot')
 package.loaded['beamngFlight/geo'] = nil
 package.loaded['beamngFlight/airports'] = nil
 local airports = require('beamngFlight/airports')
+package.loaded['beamngFlight/direct'] = nil
+local direct = require('beamngFlight/direct')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -35,6 +37,8 @@ local ROUTES = {
 
 local UI_EVENT = 'BeamNGFlightState'
 local UI_SEND_S = 1 / 30
+local UI_AIRPORTS_EVENT = 'BeamNGFlightAirports'   -- the nearest list, about once a second (bigger, changes slowly)
+local UI_AIRPORTS_S = 1
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
 local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
 
@@ -44,8 +48,11 @@ local shared = { veh = nil, vehId = nil, plane = nil, model = nil }
 local detectIn = 0
 local panelFor = 0
 local sendIn = 0
+local airportsIn = 0
+local airportsMsg = nil   -- the last airport command's error, shown once in the panel
 local state = nil
 local lastErr = nil
+local lastDirectErr = nil
 
 local function log(level, msg) _G.log(level, TAG, msg) end
 
@@ -184,6 +191,27 @@ function M.ap(cmd, arg)
   if not ok then log('E', 'autopilot ' .. tostring(cmd) .. ': ' .. tostring(err)) end
 end
 
+local function sendAirports()
+  local ok, list = pcall(direct.list)
+  if not ok then log('E', 'direct.list: ' .. tostring(list)); return end
+  list.msg, airportsMsg = airportsMsg, nil
+  guihooks.trigger(UI_AIRPORTS_EVENT, list)
+end
+
+-- airport commands from the panel (beamngFlight/direct.lua): 'dto' code, 'clear', 'showAll' true / false, 'hdg' (the
+-- heading bug to the direct-to bearing)
+function M.airport(cmd, arg)
+  if cmd == 'hdg' then
+    local dto = state and state.dto
+    if dto and dto.brg then M.ap('hdgSet', dto.brg) end
+    return
+  end
+  local ok, err = pcall(direct.command, cmd, arg)
+  if not ok then log('E', 'airport ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  if ok then airportsMsg = err else airportsMsg = tostring(err) end   -- (err: direct.command's message, nil when fine)
+  airportsIn = 0   -- (the panel sees the change at once)
+end
+
 -- from the vehicle-side autopilot (beamngFlight_ap)
 function M.apReport(vehId, kind, msg)
   local ok, err = pcall(autopilot.report, vehId, kind, msg, shared)
@@ -209,6 +237,7 @@ function M.onExtensionLoaded()
   loadSources()
   local ok, err = pcall(airports.init, function(level, msg) log(level, msg) end)
   if not ok then log('E', 'airports.init: ' .. tostring(err)) end
+  direct.init(function(level, msg) log(level, msg) end, airports)
 end
 
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
@@ -234,7 +263,12 @@ function M.onUpdate(dtReal)
   -- (a part of its own: a broken airport loader never stops the flight state)
   local aok, aerr = pcall(airports.update)
   if not aok then log('E', 'airports.update: ' .. tostring(aerr)) end
-  if state then state.airports = airports.status() end
+  if state then
+    state.airports = airports.status()
+    local dok, dto = pcall(function() direct.update(dtReal, state); return direct.ui(state) end)
+    if not dok and tostring(dto) ~= lastDirectErr then log('E', 'direct: ' .. tostring(dto)) end   -- (once per message)
+    state.dto, lastDirectErr = dok and dto or nil, not dok and tostring(dto) or nil
+  end
   if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
   lastErr = not ok and tostring(err) or nil
 
@@ -244,6 +278,8 @@ function M.onUpdate(dtReal)
     sendIn = UI_SEND_S
     guihooks.trigger(UI_EVENT, state)
   end
+  airportsIn = airportsIn - dtReal
+  if panelFor > 0 and airportsIn <= 0 then airportsIn = UI_AIRPORTS_S; sendAirports() end
 end
 
 return M

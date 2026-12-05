@@ -14,6 +14,9 @@ a new value looks like a preference rather than a fact.
 | Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |
 | Wheel: pause that starts over (ms) | 1000 | `SETTINGS.wheelResetMs`, same file |
 | Wheel: quick notches that step up | 7 | `SETTINGS.wheelFastRun`, same file |
+| Panel message time (ms) | 4000 | `SETTINGS.messageMs`, same file |
+| Nearest airports: how many, how often (s) | 10, 1 | `NEAREST_N`, `NEAREST_EVERY_S`, `lua/ge/extensions/beamngFlight/direct.lua` |
+| Airport kinds hidden from the nearest list | heliports (the +HELI button shows them) | `HIDDEN_BY_DEFAULT`, same file |
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
 

@@ -126,6 +126,8 @@ function M.command(name, arg, ctx, flight)
     if base then ap.alt = math.max(0, base + arg * FT) end
   elseif name == 'vsBug' then
     ap.vs = clamp(ap.vs + arg * FPM, -4000 * FPM, 4000 * FPM)
+  elseif name == 'hdgSet' then   -- (to a value: e.g. the direct-to bearing)
+    ap.hdg = math.floor(arg % 360 + 0.5) % 360
   elseif name == 'hdgSync' then
     if f.heading then ap.hdg = math.floor(f.heading + 0.5) % 360 end
   elseif name == 'altSync' then

@@ -2,11 +2,13 @@
 // clicks). Instruments, each placed by LAYOUT below:
 //   PFD        a canvas drawing the flight state (fields in SI units and degrees, see fields.lua)
 //   autopilot  buttons for beamngFlight_core.ap(cmd, arg) (lua/ge/extensions/beamngFlight/autopilot.lua)
+//   airports   the nearest airports and direct-to: beamngFlight_core.airport(cmd, arg) (beamngFlight/direct.lua);
+//              the list comes as 'BeamNGFlightAirports' about once a second
 // State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'. Units are
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 10'
+  var BUILD = 'flight 12'
 
   // Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
   var SETTINGS = {
@@ -15,7 +17,8 @@ angular.module('beamng.apps')
     wheelLadders: { hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
     wheelSlowMs: 250,                // a notch this long after the last: one step down
     wheelResetMs: 1000,              // this long: back to the smallest step
-    wheelFastRun: 7                  // this many quick notches in a row: one step up
+    wheelFastRun: 7,                 // this many quick notches in a row: one step up
+    messageMs: 4000                  // how long a panel message (e.g. "no airport XYZ") stays up
   }
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
@@ -32,7 +35,7 @@ angular.module('beamng.apps')
 
   var C = {
     sky: '#2f6fb4', ground: '#7a5230', line: '#ffffff', tape: 'rgba(20,24,30,0.78)', text: '#eef1f4',
-    box: '#000000', sym: '#ffd400', dim: 'rgba(238,241,244,0.6)', bad: '#f44336',
+    box: '#000000', sym: '#ffd400', dim: 'rgba(238,241,244,0.6)', bad: '#f44336', dto: '#e040fb',
     ok: '#4caf50', inactive: '#ffb300', error: '#f44336', bug: '#00e5ff', mode: '#4caf50'
   }
 
@@ -40,7 +43,8 @@ angular.module('beamng.apps')
   var PFD_H = SETTINGS.pfdHeightVh + 'vh', PFD_W = 'calc(' + PFD_H + ' * 500 / 360)'
   var LAYOUT = {
     pfd: 'left:50%;bottom:1vh;height:' + PFD_H + ';width:' + PFD_W + ';transform:translateX(-50%);',
-    ap: 'bottom:1vh;right:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;'
+    ap: 'bottom:1vh;right:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;',
+    apt: 'bottom:1vh;left:calc(50% + ' + PFD_W + ' / 2 + 12px);width:330px;'
   }
 
   var BOX = 'background:rgba(10,12,16,0.82);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.3;'
@@ -78,6 +82,32 @@ angular.module('beamng.apps')
           row('ALT', 'alt', '{{ altText() }}', 'altBug', SETTINGS.buttonSteps.alt, 'altSync', SETTINGS.wheelLadders.alt) +
           row('VS', 'vs', '{{ vsText() }}', 'vsBug', SETTINGS.buttonSteps.vs, null, SETTINGS.wheelLadders.vs) +
           '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
+        '</div>' +
+        '<div class="bnf-apt" style="position:absolute;pointer-events:auto;' + LAYOUT.apt + BOX + 'padding:6px 8px;box-sizing:border-box;">' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<b style="letter-spacing:.05em;">AIRPORTS</b>' +
+            '<span style="flex:1;opacity:.7;font-size:11px;">{{ apt.reason || "" }}</span>' +
+            '<span ng-click="showAll()" style="' + BTN + '" ng-style="apt.showAll ? {background:\'#2e7d32\'} : {}" title="show heliports too">+HELI</span>' +
+          '</div>' +
+          '<div ng-if="dto" style="display:flex;align-items:center;gap:6px;margin-top:5px;color:#e040fb;font-weight:bold;">' +
+            '<span style="flex:1;" title="{{ dto.name }}">DTO {{ dto.ident }} · {{ brgText(dto.brg) }} · {{ nmText(dto.dist) }} · {{ etaText(dto.eta) }}</span>' +
+            '<span ng-click="airport(\'hdg\')" style="' + BTN + 'color:#eef1f4;" title="set the heading bug to the bearing">HDG</span>' +
+            '<span ng-click="airport(\'clear\')" style="' + BTN + 'color:#eef1f4;" title="clear direct-to">✕</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;margin-top:5px;">' +
+            '<input type="text" ng-model="apt.code" ng-keydown="$event.keyCode === 13 && go()" placeholder="ident, ICAO or IATA" spellcheck="false" ' +
+              'style="flex:1;min-width:0;background:rgba(255,255,255,0.08);color:#eef1f4;border:1px solid rgba(255,255,255,0.2);border-radius:3px;padding:2px 6px;font-size:12px;text-transform:uppercase;">' +
+            '<span ng-click="go()" style="' + BTN + '">DTO</span>' +
+          '</div>' +
+          '<div ng-if="apt.msg" style="margin-top:4px;font-size:11px;color:#ffb300;">{{ apt.msg }}</div>' +
+          '<div ng-repeat="a in apt.airports" ng-click="airport(\'dto\', a.ident)" title="{{ a.name }}{{ a.city ? \' (\' + a.city + \')\' : \'\' }}: direct to" ' +
+            'style="display:flex;gap:6px;margin-top:3px;cursor:pointer;font-size:12px;" ng-style="dto && dto.ident === a.ident ? {color:\'#e040fb\'} : {}">' +
+            '<b style="width:58px;overflow:hidden;">{{ a.ident }}</b>' +
+            '<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;">{{ a.name }}</span>' +
+            '<span style="width:44px;text-align:right;">{{ nmText(a.dist) }}</span>' +
+            '<span style="width:34px;text-align:right;">{{ brgText(a.brg) }}</span>' +
+            '<span style="width:46px;text-align:right;opacity:.7;">{{ a.rwyFt ? a.rwyFt + "\'" : (a.kind === "heliport" ? "H" : "") }}</span>' +
+          '</div>' +
         '</div>' +
       '</div>',
     replace: true,
@@ -290,9 +320,29 @@ angular.module('beamng.apps')
           var off = ((ap.hdg - h + 540) % 360 - 180) * 3
           bugMark(r.x + r.w / 2 + Math.max(-r.w / 2 + 7, Math.min(r.w / 2 - 7, off)), r.y, 0)
         }
+        var dto = state && state.dto
+        if (dto && num(dto.brg)) {   // the direct-to bearing: a magenta diamond (pinned to the ends when off the tape)
+          var doff = ((dto.brg - h + 540) % 360 - 180) * 3
+          var dx = r.x + r.w / 2 + Math.max(-r.w / 2 + 6, Math.min(r.w / 2 - 6, doff))
+          ctx.fillStyle = C.dto
+          ctx.beginPath(); ctx.moveTo(dx, r.y + r.h - 12); ctx.lineTo(dx + 6, r.y + r.h - 6); ctx.lineTo(dx, r.y + r.h); ctx.lineTo(dx - 6, r.y + r.h - 6); ctx.closePath(); ctx.fill()
+        }
         readout(CX - 28, r.y - 2, 56, 22, pad3(h) + '°')
         text(from.heading === 'earth' ? 'TRUE' : 'WORLD', r.x + r.w + 6, r.y + r.h / 2, 11,
           from.heading === 'earth' ? C.dim : C.inactive, 'left')
+      }
+
+      // direct-to under the heading tape: ident, bearing, distance, ETA
+      function dtoLine (dto) {
+        if (!dto) return
+        var str = 'DTO ' + dto.ident + (num(dto.brg) ? '  ' + pad3(dto.brg) + '°  ' + nm(dto.dist) + ' nm  ' + eta(dto.eta) : '  no position')
+        text(str, CX, HDG.y + HDG.h + 11, 12, C.dto)
+      }
+      function nm (m) { return num(m) ? (m / 1852 < 100 ? (m / 1852).toFixed(1) : String(Math.round(m / 1852))) : '---' }
+      function eta (s) {
+        if (!num(s)) return '--:--'
+        var m = Math.round(s / 60)
+        return m >= 60 ? Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2) : m + ' min'
       }
 
       function corners (f) {
@@ -348,7 +398,7 @@ angular.module('beamng.apps')
         }
         var f = state.fields || {}, from = state.from || {}
         var ap = state.ap
-        attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap); corners(f); modes(ap); status(state)
+        attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap); dtoLine(state.dto); corners(f); modes(ap); status(state)
         if (state.plane === false || state.plane === undefined || state.plane === null) {
           ctx.fillStyle = 'rgba(10,12,16,0.7)'; ctx.fillRect(0, 0, W, H - 26)
           text(state.plane === false ? 'Not a plane (no airplaneSurfaces)' : (state.vehId ? 'Checking the vehicle…' : 'No vehicle'),
@@ -414,10 +464,36 @@ angular.module('beamng.apps')
       }
 
 
+      // ---- airports panel ------------------------------------------------------------------------------
+      scope.apt = { airports: [], code: '' }
+      scope.dto = null
+      scope.airport = function (cmd, arg) {
+        bngApi.engineLua('if beamngFlight_core then beamngFlight_core.airport(' + JSON.stringify(cmd) +
+          (arg !== undefined ? ', ' + JSON.stringify(arg) : '') + ') end')
+      }
+      scope.go = function () {
+        var code = String(scope.apt.code || '').trim()
+        if (code) scope.airport('dto', code)
+      }
+      scope.showAll = function () { scope.airport('showAll', !scope.apt.showAll) }
+      scope.nmText = function (m) { return nm(m) + ' nm' }
+      scope.brgText = function (b) { return num(b) ? pad3(b) + '°' : '---' }
+      scope.etaText = eta
+      scope.$on('BeamNGFlightAirports', function (event, data) {
+        scope.$evalAsync(function () {
+          var code = scope.apt.code, msg = scope.apt.msg, msgAt = scope.apt.msgAt
+          scope.apt = data || {}
+          scope.apt.airports = arr(scope.apt.airports)
+          scope.apt.code = code
+          if (scope.apt.msg) scope.apt.msgAt = Date.now()   // (a message stays up a few seconds)
+          else if (msg && Date.now() - msgAt < SETTINGS.messageMs) { scope.apt.msg = msg; scope.apt.msgAt = msgAt }
+        })
+      })
+
       var logged = false
       scope.$on('BeamNGFlightState', function (event, data) {
         state = data
-        if (data && data.ap) scope.$evalAsync(function () { scope.s = data.ap })
+        if (data) scope.$evalAsync(function () { scope.s = data.ap || {}; scope.dto = data.dto || null })
         if (!logged) { logged = true; console.log('beamngFlight ' + BUILD + ': first state') }
         draw()
       })
