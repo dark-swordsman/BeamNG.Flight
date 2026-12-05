@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 6'
+  var BUILD = 'flight 7'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -64,9 +64,9 @@ angular.module('beamng.apps')
             '<span ng-click="ap(\'toggle\')" style="' + MODE + 'width:60px;" ng-style="apStyle()">AP</span>' +
             '<span style="flex:1;opacity:.8;font-size:12px;">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>' +
           '</div>' +
-          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync', [1, 10]) +
-          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync', [10, 100, 1000]) +
-          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null, [10, 100]) +
+          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync', [1, 5]) +
+          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync', [10, 100]) +
+          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null, [10, 30]) +
           '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
         '</div>' +
       '</div>',
