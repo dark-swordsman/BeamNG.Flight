@@ -15,6 +15,7 @@ local SEA_LEVEL_RHO = 1.225
 local sqrt, asin, atan2, deg, abs, min, max = math.sqrt, math.asin, math.atan2, math.deg, math.abs, math.min, math.max
 
 local sendIn = 0
+local active = false        -- only in a plane (set on load)
 local lastVx, lastVy, lastVz = nil, nil, nil
 local gLoad = nil
 
@@ -77,6 +78,7 @@ end
 local FIELDS = { 'ias', 'tas', 'gs', 'vs', 'pitch', 'roll', 'heading', 'aoa', 'slip', 'g' }
 
 local function updateGFX(dt)
+  if not active then return end
   sendIn = sendIn - dt
   local m = measure(dt)
   if sendIn > 0 then return end
@@ -94,6 +96,15 @@ end
 
 M.updateGFX = updateGFX
 M.onReset = onReset
-M.onExtensionLoaded = function() onReset(); log('I', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID()) end
+M.onExtensionLoaded = function()
+  -- (only planes: GE should never load us elsewhere, but if it does, say so and stay out of the way)
+  active = controller.getController('airplaneSurfaces') ~= nil
+  if not active then
+    log('W', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID() .. ', which is not a plane; staying idle')
+    return
+  end
+  onReset()
+  log('I', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID())
+end
 
 return M

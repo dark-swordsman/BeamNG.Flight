@@ -41,7 +41,10 @@ function M.read(ctx, dt)
   clock = clock + dt
   if ctx.plane == nil then return nil, 'checking the vehicle' end
   if not ctx.plane then return nil, 'not a plane' end
-  if packet and packetVeh == ctx.vehId and clock - packetAt <= STALE_S then return packet end
+  if packet and packetVeh == ctx.vehId then
+    if ctx.paused then packetAt = clock end   -- (a paused vehicle sends nothing: hold its last reading)
+    if clock - packetAt <= STALE_S then return packet end
+  end
   retryIn = retryIn - dt
   if retryIn <= 0 and ctx.veh then
     retryIn = RELOAD_S

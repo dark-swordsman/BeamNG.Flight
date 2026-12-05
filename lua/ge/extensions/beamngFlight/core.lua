@@ -116,6 +116,7 @@ local function trackVehicle(dt)
     vehicleChanged()
   end
   shared.veh = veh
+  shared.paused = simTimeAuthority and simTimeAuthority.getPause and simTimeAuthority.getPause() == true or false
   if veh and shared.plane == nil then
     detectIn = detectIn - dt
     if detectIn <= 0 then detectIn = DETECT_RETRY_S; detect(veh) end
@@ -180,6 +181,14 @@ end
 function M.onExtensionLoaded()
   log('I', 'loaded')
   loadSources()
+end
+
+-- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
+-- (same id), and Ctrl+R respawns it. Treat it as a new vehicle.
+function M.onVehicleSpawned(vid)
+  if vid ~= shared.vehId then return end
+  log('I', 'player vehicle ' .. tostring(vid) .. ' respawned or replaced; checking it again')
+  shared.vehId = nil   -- (trackVehicle sees a change next frame)
 end
 
 function M.onExtensionUnloaded()

@@ -28,6 +28,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   every few seconds.
 - (2026-12-04, darks-tweaks) Lua sends an empty table to the UI as `{}`, not `[]`: normalise lists in JS.
 
+- (2026-12-04) Choosing a vehicle in the menu *replaces* the player's vehicle in place: the new one keeps the old
+  object id (a Strato became an ETK with the same id), its vehicle VM starts fresh (our extensions gone). Watching
+  the player's id for changes misses it; `onVehicleSpawned(vid)` fires for it (and for Ctrl+R).
+- (2026-12-04) While the game is paused (menus, `simTimeAuthority.getPause()`), vehicle Lua stops sending: anything
+  that times out on vehicle data should hold its last values while paused.
+
 ## BeamNG.drive: what a vehicle tells you about flight
 
 - (2026-12-04) `electrics.values.airspeed` is **ground speed** (`obj:getGroundSpeed()`, `lua/vehicle/electrics.lua`
@@ -85,7 +91,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   elevation before showing "MSL". Data point (dark, 2026-12-04): flying over Denver the Strato's altimeter read about
   7,500 ft, plausible for a pattern height there; but Denver's geoid offset is only ~−17 m (~55 ft), so it can't tell
   the two apart. A runway with a large offset (e.g. India / Sri Lanka ~−100 m, Iceland / Papua New Guinea ~+60-70 m)
-  would.
+  would. Second data point (2026-12-04): the PFD's `pose().alt` read 5,823 ft on KAPA 17R facing south (OurAirports:
+  17R threshold 5,800 ft, 35L end 5,866 ft MSL). That fits MSL terrain heights (ellipsoid would read ~5,750), so the
+  terrain looks orthometric and `pose().alt` is effectively MSL despite the API's wording. To confirm: stop on 17R's
+  threshold markings and expect ~5,805.
 - (2026-12-04) Wind in BeamNG.Earth's weather is visual only (cloud scroll, `weather.lua`); it doesn't set a physical
   wind, so `getFlow()` is ~zero and IAS ≈ TAS corrected for density.
 - (2026-12-04) Airport data: the launcher downloads OurAirports' `airports.csv` (~86k rows) and `runways.csv` (~50k)
