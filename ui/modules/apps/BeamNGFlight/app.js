@@ -6,7 +6,7 @@
 // converted here: knots, feet, ft/min.
 angular.module('beamng.apps')
 .directive('beamngFlight', [function () {
-  var BUILD = 'flight 3'
+  var BUILD = 'flight 4'
   var W = 500, H = 360
   var KT = 1.943844, FT = 3.280840, FPM = 196.850394
 
@@ -36,15 +36,22 @@ angular.module('beamng.apps')
   var BOX = 'background:rgba(10,12,16,0.82);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.3;'
   var BTN = 'display:inline-block;cursor:pointer;user-select:none;text-align:center;border-radius:3px;' +
     'border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);padding:2px 6px;font-size:12px;'
-  var MODE = BTN + 'width:44px;font-weight:bold;'
-  function row (label, cmd, value, steps, sync) {
+  var MODE = BTN + 'width:48px;font-weight:bold;'
+  var PILL = 'display:inline-block;width:84px;box-sizing:border-box;text-align:center;border-radius:11px;padding:2px 8px;' +
+    'background:rgba(0,229,255,0.10);border:1px solid rgba(0,229,255,0.45);color:#00e5ff;font-weight:bold;'
+  var STEP = BTN + 'min-width:40px;box-sizing:border-box;'
+  // one row: mode button, the bug in a pill, a +/- toggle for the step buttons, the steps, SYNC (or a gap the size of it)
+  function row (label, cmd, value, bug, steps, sync) {
+    var key = bug
     return '<div style="display:flex;align-items:center;gap:4px;margin-top:5px;">' +
       '<span ng-click="ap(\'' + cmd + '\')" style="' + MODE + '" ng-style="modeStyle(\'' + label + '\')">' + label + '</span>' +
-      '<span style="width:70px;text-align:right;color:#00e5ff;font-weight:bold;">' + value + '</span>' +
-      steps.map(function (s) {
-        return '<span ng-click="ap(\'' + s[0] + '\', ' + s[1] + ')" style="' + BTN + '">' + (s[1] > 0 ? '+' : '−') + Math.abs(s[1]) + '</span>'
+      '<span style="' + PILL + '">' + value + '</span>' +
+      '<span ng-click="flip(\'' + key + '\')" style="' + BTN + 'width:26px;font-weight:bold;" title="step direction">{{ sign.' + key + ' > 0 ? "+" : "−" }}</span>' +
+      steps.map(function (n) {
+        return '<span ng-click="ap(\'' + bug + '\', sign.' + key + ' * ' + n + ')" style="' + STEP + '">' + n + '</span>'
       }).join('') +
-      (sync ? '<span ng-click="ap(\'' + sync + '\')" style="' + BTN + '" title="set to the current value">SYNC</span>' : '') +
+      (sync ? '<span ng-click="ap(\'' + sync + '\')" style="' + BTN + 'width:46px;box-sizing:border-box;" title="set to the current value">SYNC</span>'
+        : '<span style="display:inline-block;width:46px;"></span>') +
       '</div>'
   }
   return {
@@ -56,9 +63,9 @@ angular.module('beamng.apps')
             '<span ng-click="ap(\'toggle\')" style="' + MODE + 'width:60px;" ng-style="apStyle()">AP</span>' +
             '<span style="flex:1;opacity:.8;font-size:12px;">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>' +
           '</div>' +
-          row('HDG', 'hdg', '{{ hdgText() }}', [['hdgBug', -10], ['hdgBug', -1], ['hdgBug', 1], ['hdgBug', 10]], 'hdgSync') +
-          row('ALT', 'alt', '{{ altText() }}', [['altBug', -1000], ['altBug', -100], ['altBug', 100], ['altBug', 1000]], 'altSync') +
-          row('VS', 'vs', '{{ vsText() }}', [['vsBug', -500], ['vsBug', -100], ['vsBug', 100], ['vsBug', 500]], null) +
+          row('HDG', 'hdg', '{{ hdgText() }}', 'hdgBug', [1, 10], 'hdgSync') +
+          row('ALT', 'alt', '{{ altText() }}', 'altBug', [100, 1000], 'altSync') +
+          row('VS', 'vs', '{{ vsText() }}', 'vsBug', [100, 500], null) +
           '<div ng-if="s.msg" style="margin-top:6px;font-size:11px;opacity:.8;">{{ s.msg }}</div>' +
         '</div>' +
       '</div>',
@@ -292,6 +299,7 @@ angular.module('beamng.apps')
           if (ap.vert === 'ALT') parts.push(['ALT ' + Math.round(ap.alt * FT), C.mode])
           else if (ap.vert === 'VS') parts.push(['VS ' + (ap.vs > 0 ? '+' : '') + Math.round(ap.vs * FPM), C.mode])
           else if (ap.vert === 'PIT') parts.push(['PIT', C.mode])
+          if (ap.lowSpeed) parts.push(['LOW SPD', C.inactive])
         } else parts.push(['AP OFF', C.dim])
         ctx.font = 'bold 13px sans-serif'
         var widths = parts.map(function (p) { return ctx.measureText(p[0]).width }), gap = 12
@@ -333,6 +341,8 @@ angular.module('beamng.apps')
       // ---- autopilot panel ----------------------------------------------------------------------------
       scope.s = {}
 
+      scope.sign = { hdgBug: 1, altBug: 1, vsBug: 1 }   // the +/- toggles
+      scope.flip = function (k) { scope.sign[k] = -scope.sign[k] }
       scope.ap = function (cmd, arg) {
         bngApi.engineLua('if beamngFlight_core then beamngFlight_core.ap(' + JSON.stringify(cmd) +
           (arg !== undefined ? ', ' + Number(arg) : '') + ') end')
@@ -355,7 +365,7 @@ angular.module('beamng.apps')
       scope.vsText = function () {
         if (!n(scope.s.vs)) return '---'
         var v = Math.round(scope.s.vs * FPM / 10) * 10
-        return (v > 0 ? '+' : '') + v
+        return (v > 0 ? '+' : '') + v + ' fpm'
       }
 
 

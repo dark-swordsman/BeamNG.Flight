@@ -15,6 +15,7 @@ local ap = {
   lat = 'ROL', vert = 'PIT',
   hdg = nil, alt = nil, vs = 500 * FPM, -- bugs: deg true, m, m/s
   pitchHold = 0,
+  lowSpeed = false,                    -- below the profile's protectIas: the inner loop is lowering the nose
   rollT = 0,                           -- the bank target sent last (rate limited)
   msg = nil,
 }
@@ -78,6 +79,10 @@ local function engage(ctx, flight)
   if not (f.roll and f.pitch and f.heading) then say('no attitude yet (plane probe not ok)'); return false end
   local p, name = loadProfile(ctx.model)
   if not p then say('no plane profile, not even planes/default.lua'); return false end
+  if (f.ias or 0) < p.limits.minIas then
+    say(string.format('too slow to engage (%.0f kt, needs %.0f)', (f.ias or 0) * 1.943844, p.limits.minIas * 1.943844))
+    return false
+  end
   prof, profModel = p, name
   ap.lat, ap.vert = 'ROL', p.pitchSign and 'PIT' or 'NONE'
   ap.pitchHold, ap.rollT = f.pitch, f.roll
@@ -110,7 +115,7 @@ function M.command(name, arg, ctx, flight)
     if not (prof and prof.pitchSign) then say('vertical modes need a profile for ' .. tostring(ctx.model)); return end
     local mode = name:upper()
     if ap.vert == mode then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold
-    elseif mode == 'ALT' then ap.alt = ftAlt() or ap.alt; ap.vert = ap.alt and 'ALT' or ap.vert
+    elseif mode == 'ALT' then ap.alt = ap.alt or ftAlt(); ap.vert = ap.alt and 'ALT' or ap.vert   -- (the bug as set)
     else ap.vs = f.vs and math.floor(f.vs / FPM / 100 + 0.5) * 100 * FPM or ap.vs; ap.vert = 'VS' end
   elseif name == 'hdgBug' then
     ap.hdg = math.floor(((ap.hdg or f.heading or 0) + arg) % 360 + 0.5) % 360
@@ -148,9 +153,11 @@ function M.vehicleChanged(ctx)
 end
 
 function M.update(dt, ctx, flight)
+  ap.lowSpeed = false
   if not ap.engaged then return end
   local f = flight and flight.fields or {}
   local L = prof.limits
+  ap.lowSpeed = ap.vert ~= 'NONE' and f.ias ~= nil and f.ias < L.protectIas
 
   -- lateral: a bank target, changed at most bankRate deg/s
   local want = 0
@@ -181,7 +188,7 @@ function M.stop(ctx) disengage(ctx, 'mod unloaded') end
 function M.ui()
   return {
     engaged = ap.engaged, pending = ap.pending, lat = ap.lat, vert = ap.vert,
-    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, profile = prof and prof.name or nil, msg = ap.msg,
+    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     vertical = prof == nil or prof.pitchSign ~= nil,
   }
 end

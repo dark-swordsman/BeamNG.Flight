@@ -7,8 +7,12 @@ UI panel and from key bindings; shown on the PFD.
 
 - **AP** on / off. Engaging with no mode chosen: **ROL** (wings level) and **PIT** (hold the pitch at engagement).
 - Lateral: **ROL** (bank 0) or **HDG** (turn to and hold the heading bug, bank limited per plane).
-- Vertical: **PIT**, **VS** (hold the VS bug), **ALT** (fly to and hold the altitude bug; pressing ALT sets the bug to
-  the current altitude; changing the bug in ALT climbs or descends at most the plane's `maxVs`).
+- Vertical: **PIT**, **VS** (pressing it sets the VS bug to the current vertical speed, then holds the bug), **ALT**
+  (fly to and hold the altitude bug as set, climbing or descending at most the plane's `maxVs`; only a bug that was
+  never set starts at the current altitude).
+- Low speed protection: below the profile's `protectIas` the vertical modes never raise the nose and lower it by
+  `gains.speed.kp` degrees per m/s short of it, until speed recovers (PFD: LOW SPD). The AP won't engage below
+  `minIas` (e.g. on the runway).
 - Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
   / PIT.
 - Bugs: heading (°, true), altitude (ft), vertical speed (ft/min). A bug that was never set starts at the current
@@ -17,7 +21,7 @@ UI panel and from key bindings; shown on the PFD.
 ## Disconnects (always with a message on screen, in the panel and in the log)
 
 - AP button again (pilot); stick input past the profile's `override` (default 0.3 of full travel) on aileron or
-  elevator; bank or pitch beyond the trip limits; IAS below `minIas`; the vehicle changes or is replaced; no
+  elevator; bank or pitch beyond the trip limits; IAS below `stopIas` (landed or crashed; low speed in flight is handled by the protection, not a disconnect); the vehicle changes or is replaced; no
   targets from GE for 0.5 s (GE Lua reloaded); no attitude from the probe.
 
 ## How it works (docs/ARCHITECTURE.md)
@@ -62,6 +66,8 @@ bank / pitch / VS target vs actual, commands) so tuning can be read from `beamng
 `beamngFlight_core` in Mod Dev Tools, engage again (the profile is sent on engagement).
 
 ## Done when (in-game test, Strato first, then CL-215)
+
+Passed on the Strato 2026-12-04 (tests 1-6 below, before the ALT / low speed / panel changes).
 
 1. AP on in level cruise: wings level, pitch held, no oscillation; a bank of 20° rolled in by hand is taken out
    after releasing the stick.

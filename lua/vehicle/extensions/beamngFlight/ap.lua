@@ -70,7 +70,7 @@ local function updateGFX(dt)
   if abs(m.roll) > L.tripBank or abs(m.pitch) > L.tripPitch then
     return stop(string.format('attitude out of limits (bank %.0f°, pitch %.0f°)', m.roll, m.pitch), true)
   end
-  if (m.ias or 0) < L.minIas then
+  if (m.ias or 0) < L.stopIas then   -- (landed, crashed, or falling: not a flight any more)
     return stop(string.format('airspeed too low (%.0f kt)', (m.ias or 0) * 1.943844), true)
   end
 
@@ -89,6 +89,10 @@ local function updateGFX(dt)
       pitchT = fpa + (m.aoa or 0) + G.vs.kp * (tgt.value - m.vs)
     else
       pitchT = tgt.value
+    end
+    -- low speed protection: below protectIas never raise the nose, lower it by speed.kp deg per m/s short
+    if (m.ias or 0) < L.protectIas then
+      pitchT = min(pitchT, m.pitch - G.speed.kp * (L.protectIas - m.ias))
     end
     pitchT = clamp(pitchT, L.pitchDown, L.pitchUp)
     local eP = pitchT - m.pitch

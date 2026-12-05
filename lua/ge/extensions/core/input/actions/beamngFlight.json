@@ -21,7 +21,7 @@
   "ctx": "tlua",
   "onDown": "if beamngFlight_core then beamngFlight_core.ap('alt') end",
   "title": "BeamNG.Flight: Autopilot: altitude hold",
-  "desc": "Holds the current altitude; change the altitude bug to climb or descend to a new one."
+  "desc": "Flies to and holds the altitude bug (the current altitude if the bug was never set)."
  },
  "beamngFlight_apVs": {
   "cat": "gameplay",

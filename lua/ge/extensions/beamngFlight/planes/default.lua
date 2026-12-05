@@ -5,12 +5,15 @@
 --   gains.roll / .pitch     kp (per degree of error), ki (per degree-second), kd (per degree/s of rate); commands are
 --                           fractions of full control travel
 --   gains.vs.kp             degrees of extra pitch per m/s of vertical speed error
+--   gains.speed.kp          degrees of nose-down per m/s below limits.protectIas (low speed protection)
 --   hdgGain                 degrees of bank per degree of heading error (HDG)
 --   altGain                 m/s of vertical speed per metre of altitude error (ALT)
 --   limits                  bank / pitchUp / pitchDown (targets, deg), bankRate (deg/s the bank target may change),
 --                           maxVs (m/s, ALT), authority (largest command), rate (command change per second),
 --                           integrator (largest integrator term), override (stick input that disconnects),
---                           tripBank / tripPitch (deg: disconnect beyond), minIas (m/s: disconnect below)
+--                           tripBank / tripPitch (deg: disconnect beyond), minIas (m/s: won't engage below),
+--                           protectIas (m/s: below it the nose is lowered, never raised), stopIas (m/s: disconnect
+--                           below; landed or crashed)
 return {
   name = 'generic (lateral only)',
   rollSign = 1,
@@ -19,12 +22,13 @@ return {
     roll = { kp = 0.015, ki = 0.004, kd = 0.004 },
     pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
     vs = { kp = 1.0 },
+    speed = { kp = 1.0 },
   },
   hdgGain = 1.0,
   altGain = 0.1,
   limits = {
     bank = 20, pitchUp = 12, pitchDown = -8, bankRate = 6, maxVs = 4,
     authority = 0.4, rate = 1.0, integrator = 0.2, override = 0.3,
-    tripBank = 60, tripPitch = 30, minIas = 25,
+    tripBank = 60, tripPitch = 30, minIas = 25, protectIas = 30, stopIas = 13,
   },
 }

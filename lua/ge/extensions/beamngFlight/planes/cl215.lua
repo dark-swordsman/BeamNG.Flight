@@ -8,12 +8,13 @@ return {
     roll = { kp = 0.03, ki = 0.006, kd = 0.012 },
     pitch = { kp = 0.05, ki = 0.012, kd = 0.02 },
     vs = { kp = 0.8 },
+    speed = { kp = 1.0 },
   },
   hdgGain = 0.8,
   altGain = 0.08,
   limits = {
     bank = 20, pitchUp = 12, pitchDown = -8, bankRate = 4, maxVs = 4,
     authority = 0.6, rate = 1.0, integrator = 0.3, override = 0.3,
-    tripBank = 50, tripPitch = 25, minIas = 40,
+    tripBank = 50, tripPitch = 25, minIas = 40, protectIas = 45, stopIas = 20,
   },
 }
