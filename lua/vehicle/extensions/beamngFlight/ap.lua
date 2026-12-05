@@ -10,6 +10,8 @@
 local M = {}
 
 local TARGET_TIMEOUT_S = 0.5   -- no targets from GE for this long: disconnect (GE Lua reloaded or stuck)
+local PROBE_GRACE_S = 1.0      -- just engaged: wait this long for the probe's first reading (after a reload the probe
+                               -- starts fresh and the resume engaged a frame before it had one, 2026-12-05)
 local TRACE_S = 0.5            -- trace line in the log this often while engaged (for tuning)
 local CMD_TAU_S = 0.15         -- low-pass on the commands: the probe's attitude, rates and AoA carry frame-to-frame
                                -- jitter (jbeam flex, gusts) that the PID passed straight to the surfaces (CL-215's
@@ -24,6 +26,7 @@ local abs, min, max, asin, deg = math.abs, math.min, math.max, math.asin, math.d
 local DEFAULT_CONTROLS = { roll = 'aileron', pitch = 'elevator', held = false }
 
 local engaged = false
+local engagedFor = 0
 local prof = nil
 local tgt = nil                -- { roll = deg, mode = 'pitch' | 'vs' | 'none', value = deg | m/s }
 local tgtAge = 0
@@ -158,7 +161,7 @@ function M.engage(profile)
   ctl = profile and profile.controls or DEFAULT_CONTROLS
   added = { roll = 0, pitch = 0 }
   pilotRef = { roll = pilotValue('roll'), pitch = pilotValue('pitch') }
-  engaged, tgt, tgtAge, traceIn = true, nil, 0, 0
+  engaged, tgt, tgtAge, traceIn, engagedFor = true, nil, 0, 0, 0
   iRoll, iPitch, ail, ele, ailF, eleF, lastIas, iasRate = 0, 0, 0, 0, 0, 0, nil, 0
   satFor = { roll = 0, pitch = 0 }
   log('I', 'beamngFlight', 'ap: engaged with profile ' .. tostring(profile and profile.name))
@@ -178,10 +181,14 @@ end
 local function updateGFX(dt)
   if not engaged or dt <= 0 then return end
   tgtAge = tgtAge + dt
+  engagedFor = engagedFor + dt
   if tgtAge > TARGET_TIMEOUT_S then return stop('no targets from the game (GE Lua reloaded?)', true) end
   local probe = rawget(_G, 'beamngFlight_probe')
   local m = probe and probe.latest
-  if not m then return stop('no attitude from beamngFlight_probe', true) end
+  if not m then
+    if engagedFor < PROBE_GRACE_S then return end
+    return stop('no attitude from beamngFlight_probe', true)
+  end
   if not tgt then return end
   local L, G = prof.limits, prof.gains
   if m.ias then
