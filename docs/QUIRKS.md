@@ -30,8 +30,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-04) An edited UI app's `app.js` shows up in game without F5: the game reloads changed UI files of unpacked
   mods by itself (`lua/ge/extensions/ui/uiMods.lua` onFilesChanged → `UiAppsChanged`). Seen in the UI edit menu and,
   confirmed later the same day, in normal play. F5 is still the sure way when in doubt.
-- (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, WebGL2, OffscreenCanvas
-  (but no Workers and no WebAssembly in the game's UI page, see #27 below). Nothing in the stock UI uses `.wasm`; GPU features depend on how the
+- (2026-12-04) The UI is Chromium 150 via CEF (`BinLinux/libcef.so` in 0.40.6): modern JS, canvas 2D, OffscreenCanvas.
+  Not in the game's UI page: Workers, WebAssembly (#27 below) and WebGL: `getContext('webgl2')` and `('webgl')` both
+  return null (tested 2026-12-04, native Linux). The game starts CEF's GPU process with `--use-gl=disabled` and
+  `--disable-gpu-compositing` (seen in the running processes' command lines), so the UI has no GPU: canvas 2D is drawn
+  in software (`--enable-gpu-rasterization` is set but has no GL to use). Windows unchecked. 2,000 random lines on a
+  1024 x 1024 canvas took 17 ms. Nothing in the stock UI uses `.wasm`; GPU features depend on how the
   game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +
   `app.js`, most stock apps) and Vue 3 (the menus, some newer apps such as `topCenterApps/app.vue`; BeamNG.Earth's
   pages under `ui/ui-vue/mods/beamngEarth/`).

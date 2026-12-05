@@ -1,0 +1,92 @@
+# Nav unit (MFD) and the flight deck
+
+A multi-function display with a moving map and pages (nearest, direct-to, airport info; the flight plan in
+milestone 4, approaches in 5), next to the PFD and the autopilot controller. Between milestones 3 and 4; the UI moves
+to Vue 3 first (#6).
+
+Status: draft for review (2026-12-04).
+
+## The flight deck: three displays, one design language
+
+Agreed with dark (2026-12-04): separate displays, the way integrated cockpits do it, styled alike.
+
+- **PFD**: attitude, tapes, autopilot mode annunciations, the direct-to bearing. Always visible, never pages. (Exists;
+  canvas.)
+- **MFD**: the nav unit below. Pages, map, softkeys.
+- **AP controller**: mode buttons and bug knobs, always one click away. (Exists as the AP panel.)
+
+Each is its own component inside the one full-screen BeamNG.Flight app, placed by `LAYOUT` (moving and resizing them:
+#9).
+
+Generic, standard avionics words only (PFD, MFD, NRST, FPL, direct-to, CDI, OBS, waypoint, active leg, softkey, range,
+track-up). No product names, no branded feature names, and no page-for-page copy of any one maker's unit.
+
+## Vue 3 first (#6)
+
+The current app is AngularJS with its HTML built in JS strings; a paged unit with a map and softkeys outgrows that.
+The game supports Vue UI apps (`app.vue`; `lua/ge/extensions/ui/uiMods.lua` lists `vueFile` / `hasAppVue`) and its own
+Vue components (`@/common/components/...`). Port the existing app (PFD canvas, AP panel, airports panel) to Vue with
+no change in behaviour, test, then build the MFD in it. Research before the port: how a Vue app is declared and loaded
+(read the game's own Vue apps), how it gets GE events, and whether the auto-reload on file change still works.
+
+## Input: mouse first
+
+- Click: softkeys, page tabs, list rows, buttons.
+- Scroll wheel as the knob: over the map, range in / out; over a list, move the selection; over a value (a bug, the
+  OBS course), change it with the same speed-up ladder as the AP pills.
+- Key bindings (game Controls, like the AP's) for a few: range in / out, direct-to, next page, later more as needed.
+
+## MFD pages
+
+| page | what | when |
+|---|---|---|
+| MAP | moving map (below), range, north-up / track-up | now |
+| NRST | the nearest airports (today's airports panel), later navaids | now |
+| Direct-to | pick by code or from a list, shows bearing / distance / ETA | now (moves in from the panel) |
+| INFO | one airport: elevation, runways (idents, length, width, surface, lighted), position | now |
+| FPL | the flight plan | milestone 4 |
+| PROC | approaches | milestone 5 |
+
+Softkeys along the bottom edge, labelled per page. A page bar along the top, or a softkey group, to change page.
+
+## The map
+
+Drawn on a canvas, 2D: the game's UI has no WebGL, no Workers, no WebAssembly (docs/QUIRKS.md). Canvas 2D is quick
+enough for a vector map (2,000 lines in 17 ms; a map at 20 nm shows tens to a few hundred airports).
+
+- Drawn in software: the game runs the UI's browser with GL disabled (docs/QUIRKS.md), so no acceleration. Keep it
+  cheap: the static layers (background, rings, runways, airports, labels) on an offscreen canvas redrawn only when the
+  view moves past a margin, the range or style changes; each frame only copies it into place, rotated / shifted, and
+  draws the plane and the route on top. Redraw at a modest rate (e.g. 10-20 Hz), not on every state message.
+- Layers, bottom up: background; range rings; runways (lines from both ends' coordinates where known, else a symbol);
+  airports (a symbol by kind, ident label when the range allows); the direct-to / route line; the plane; overlays
+  (range, orientation, wind later).
+- Projection: azimuthal equidistant around the plane (true distances and bearings from the plane; fine to a few
+  hundred nm).
+- Range steps: 1, 2, 5, 10, 20, 50, 100, 200 nm. Declutter by range: labels and small airports go first.
+- Data: the plane's position and track come with the flight state (30 Hz). Airports in view come from GE as their own
+  event, sent only when the view moves past a margin or the range changes (big data only when it changes,
+  docs/ARCHITECTURE.md): compact arrays, runways only where both ends are known.
+- No base map at first: no terrain, water or roads. That needs a data source we don't have; BeamNG.Earth has its own
+  map (satellite tiles), reachable only if its API offers it one day. Open question, not this milestone.
+
+## Styling: themes and style sheets
+
+Light and dark, and room for custom styles later, from one model:
+
+- **Chrome** (frames, softkeys, text, lists) uses CSS custom properties (`--bnf-bg`, `--bnf-text`, `--bnf-accent`,
+  ...). A theme is a set of values for them.
+- **The map** uses a style object (JSON): background, range rings, runway fill and outline, airport symbol colours by
+  kind, label font and halo, route and direct-to colours, line widths. The renderer reads only this object, never
+  hard-coded colours.
+- **Built in**: *Day*, a light, paper-chart look (cream ground, magenta and blue airport symbols, thin dark text with
+  halos: inspired by classic VFR charts, not a copy of any chart's legend), and *Night*, dark and dim for flying at
+  night. The PFD and AP controller follow the theme's chrome colours.
+- **Custom styles** (later, with the settings panel #8): extra style files in the user folder, picked in settings.
+  The format comes first; loading user files waits until there's a settings panel to pick them in.
+
+## Open questions
+
+- A placement for the MFD on screen by default (left of the PFD, with the AP strip moving under the PFD?).
+- Track-up rotates by ground track or heading (track needs a ground-velocity direction in the flight state).
+- Whether the day / night switch follows BeamNG.Earth's time of day automatically.
