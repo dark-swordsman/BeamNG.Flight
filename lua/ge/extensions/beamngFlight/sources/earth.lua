@@ -4,6 +4,7 @@
 local M = { id = 'earth', name = 'BeamNG.Earth' }
 
 local API_MAJOR = 1
+local R = 6371008.8          -- m, as geo.lua
 local TRACK_MIN_GS = 2.5   -- m/s (~5 kt): slower than this the track is noise; left out (readers use the heading)
 
 function M.read()
@@ -21,7 +22,14 @@ function M.read()
   if p.ve and p.vn and p.ve * p.ve + p.vn * p.vn >= TRACK_MIN_GS * TRACK_MIN_GS then
     track = (math.deg(math.atan2(p.ve, p.vn)) + 360) % 360   -- (ve / vn: east / north, so true)
   end
-  return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = p.vu, track = track }
+  -- True vertical speed. The game world is flat and BeamNG.Earth's altitude is h = z + d^2 / 2R (d: distance from its
+  -- anchor, the frame's origin; docs/QUIRKS.md), so dh/dt = vz + (position . velocity, horizontal) / R. pose().vu is
+  -- vz alone, the flat world's. At 950 m/s with d at 44 km (rebases falling behind) the difference was 6.7 m/s: ALT
+  -- held 200-330 ft high and VS read -2000 fpm while climbing (2026-12-05). ve / vn are turned by the frame's small
+  -- north correction relative to x / y: negligible here.
+  local vsCurv = (p.x and p.y and p.ve and p.vn) and (p.x * p.ve + p.y * p.vn) / R or 0
+  return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = (p.vu or 0) + vsCurv, vsCurv = vsCurv,
+    track = track }
 end
 
 return M

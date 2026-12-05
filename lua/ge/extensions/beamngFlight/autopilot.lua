@@ -246,6 +246,10 @@ function M.update(dt, ctx, flight)
     mode, value = 'vs', clamp(prof.altGain * (ap.alt - f.alt), -L.maxVs, L.maxVs)
   end
 
+  -- the vehicle's inner loop flies vertical speed in the game's flat world: take BeamNG.Earth's curvature out of a
+  -- true VS target (fields.vsCurv: 0 off BeamNG.Earth)
+  if mode == 'vs' then value = value - (f.vsCurv or 0) end
+
   sendIn = sendIn - dt
   if sendIn <= 0 and ctx.veh then
     sendIn = SEND_S

@@ -5,6 +5,7 @@ return {
   tas     = { unit = 'm/s', desc = 'true airspeed' },
   gs      = { unit = 'm/s', desc = 'ground speed (horizontal)' },
   vs      = { unit = 'm/s', desc = 'vertical speed, up positive' },
+  vsCurv  = { unit = 'm/s', desc = 'true vertical speed minus the flat game world\'s (BeamNG.Earth\'s curvature, 0 without it): subtract from a true VS to fly it in the world frame' },
   alt     = { unit = 'm',   desc = 'altitude, very likely MSL with BeamNG.Earth (docs/QUIRKS.md); the world z without it' },
   track   = { unit = 'deg', desc = 'ground track, 0..360 clockwise from north (direction of the ground velocity); absent below ~5 kt' },
   heading = { unit = 'deg', desc = 'heading, 0..360 clockwise from north (true north with BeamNG.Earth)' },
