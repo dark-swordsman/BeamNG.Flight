@@ -72,6 +72,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 
 - (2026-12-04, darks-tweaks) The launcher copies its mod into `mods/unpacked/beamng_earth/` on every start: any edit
   there is lost. Fix things from a separate mod instead.
+- (2026-12-04) Ctrl+L (GE Lua reload) reloads much of BeamNG.Earth too and takes a while. Reload just our extension
+  from the Lua console instead (unload, then load: `extensions.load` alone does nothing when it's loaded).
 - (2026-12-04, darks-tweaks) Add-ons page: installs the newest non-prerelease GitHub release that has the asset;
   refuses files without GitHub's SHA-256 digest; game folders must be at the zip's top.
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
