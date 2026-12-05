@@ -6,7 +6,7 @@ Agreed with dark on 2026-12-04. Each milestone ends with an in-game test and a c
 Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
-feels like it makes sense (dark decides). Status: 1 done (2026-12-04), 2 in progress.
+feels like it makes sense (dark decides). Status: 1 and 2 done (2026-12-04), 3 next.
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX-105 first, any `airplaneSurfaces` plane in principle. Knots, feet,

@@ -73,10 +73,18 @@ again (the profile is sent on engagement).
 
 ## Done when (in-game test, Strato first, then CL-215)
 
-Passed on the Strato 2026-12-04 (tests 1-5 below, before the ALT / low speed / panel changes).
-Passed on the CL-215 2026-12-04 with its starting gains (planes/cl215.lua): wings held within ~0.5°, HDG turns
-overshoot the 20° bank by ~4° then settle, VS held within ~0.3 m/s. A long climb at `maxVs` bleeds speed (117 → 91
-m/s) and saturates the pitch integrator (VS sags to ~2.7 of 4 m/s): power and trim, not gains; auto-throttle (#5).
+Passed 2026-12-04 on both planes; milestone 2 closed. Gains as tuned live in `planes/aerobatic.lua` and
+`planes/cl215.lua`.
+
+- Strato HMX-105: tests 1-5 with its starting gains; retested after the ALT, low speed protection, panel and command
+  low-pass changes: pitch held within ~0.2°, ALT climbs at `maxVs`, low speed protection holds 61-63 kt (just above
+  `protectIas`, 58 kt) at idle in a glide.
+- CL-215: starting gains, then pitch integrator 0.3 → 0.5 and `gains.speed.kd` 2.5. Wings within ~0.5°, HDG turns
+  overshoot the 20° bank by ~4° then settle, VS within ~0.3 m/s. The command low-pass (0.15 s) stopped an elevator
+  buzz. Low speed protection holds 85-92 kt (`protectIas` 87 kt); at idle it glides (~13:1).
+- Known limits, both planes: untrimmed, the AP holds all the elevator through the pitch integrator, which saturates
+  at low speed and leaves a slow pitch / VS cycle (CL-215 about ±2°, 15-20 s): auto-trim, #25. A long climb at
+  `maxVs` bleeds speed (CL-215 117 → 91 kt) for lack of power: auto-throttle, #5.
 
 1. AP on in level cruise: wings level, pitch held, no oscillation; a bank of 20° rolled in by hand is taken out
    after releasing the stick.
