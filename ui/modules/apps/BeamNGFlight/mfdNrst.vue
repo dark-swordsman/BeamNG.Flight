@@ -1,12 +1,14 @@
 <!-- MFD page NRST: the nearest airports (Lua's list, about once a second). Click selects (the softkeys act on the
-     selection), double-click goes direct to it; the wheel moves the selection (mfd.vue). -->
+     selection), double-click goes direct to it; the wheel moves the selection (mfd.vue). Double-clicks are two clicks
+     on one row within DOUBLE_MS, timed here: the game's UI doesn't deliver the browser's dblclick (it times its own too,
+     ui-vue/src/common/directives/BngDoubleClick.js). -->
 <template>
   <div class="nrst">
     <div v-if="!list.length" class="empty">no airports</div>
     <div v-for="a in list" :key="a.ident" class="airport"
       :class="{ sel: a.ident === selected, active: dto && dto.ident === a.ident }"
       :title="a.name + (a.city ? ' (' + a.city + ')' : '') + ': double-click to go direct'"
-      @click="emit('select', a.ident)" @dblclick="emit('dto', a.ident)">
+      @click="click(a.ident)">
       <b class="ident">{{ a.ident }}</b>
       <span class="name">{{ a.name }}</span>
       <span class="dist">{{ nm(a.dist) }} nm</span>
@@ -25,6 +27,15 @@ defineProps({
   dto: { type: Object, default: null },
 })
 const emit = defineEmits(["select", "dto"])
+
+const DOUBLE_MS = 400
+let last = { ident: null, at: 0 }
+function click(ident) {
+  const now = Date.now()
+  if (last.ident === ident && now - last.at < DOUBLE_MS) { emit("dto", ident); last = { ident: null, at: 0 }; return }
+  last = { ident, at: now }
+  emit("select", ident)
+}
 </script>
 
 <style scoped>
