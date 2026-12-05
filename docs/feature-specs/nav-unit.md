@@ -28,6 +28,7 @@ The game supports Vue UI apps (`app.vue`; `lua/ge/extensions/ui/uiMods.lua` list
 Vue components (`@/common/components/...`). Port the existing app (PFD canvas, AP panel, airports panel) to Vue with
 no change in behaviour, test, then build the MFD in it. Research before the port: how a Vue app is declared and loaded
 (read the game's own Vue apps), how it gets GE events, and whether the auto-reload on file change still works.
+Research done (2026-12-04): findings in docs/QUIRKS.md.
 
 ## Input: mouse first
 

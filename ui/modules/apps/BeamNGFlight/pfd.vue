@@ -1,0 +1,311 @@
+<!-- The PFD: a canvas drawing the flight state (fields in SI units and degrees, see lua/ge/extensions/beamngFlight/fields.lua),
+     redrawn on every state message. Drawn in a fixed 500 x 360 logical space, scaled to fit the canvas. -->
+<template>
+  <canvas ref="canvas" class="bnf-pfd" />
+</template>
+
+<script setup>
+import { ref, watch, onMounted } from "vue"
+import { BUILD, KT, FT, FPM, num, arr, wrap360, pad3, nm, eta } from "./common.js"
+
+const props = defineProps({ state: { type: Object, default: null } })
+
+const W = 500, H = 360
+
+// layout (logical px)
+const ATT = { x: 95, y: 30, w: 290, h: 250 }          // attitude
+const CX = ATT.x + ATT.w / 2, CY = ATT.y + ATT.h / 2
+const SPD = { x: 22, y: 40, w: 62, h: 230 }           // speed tape
+const ALT = { x: 396, y: 40, w: 66, h: 230 }          // altitude tape
+const VSI = { x: 468, y: 60, w: 26, h: 190 }          // vertical speed
+const HDG = { x: 95, y: 288, w: 290, h: 34 }          // heading tape
+const PX_PER_DEG = 4                                  // pitch scale
+const BANK_R = 112
+
+const C = {
+  sky: "#2f6fb4", ground: "#7a5230", line: "#ffffff", tape: "rgba(20,24,30,0.78)", text: "#eef1f4",
+  box: "#000000", sym: "#ffd400", dim: "rgba(238,241,244,0.6)", bad: "#f44336", dto: "#e040fb",
+  ok: "#4caf50", inactive: "#ffb300", error: "#f44336", bug: "#00e5ff", mode: "#4caf50",
+}
+
+const canvas = ref(null)
+let ctx = null
+
+function fit() {
+  const el = canvas.value
+  const dpr = window.devicePixelRatio || 1
+  const cw = Math.max(1, Math.round(el.clientWidth * dpr)), ch = Math.max(1, Math.round(el.clientHeight * dpr))
+  if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch }
+  const s = Math.min(cw / W, ch / H)
+  ctx.setTransform(s, 0, 0, s, (cw - W * s) / 2, (ch - H * s) / 2)
+}
+
+function text(str, x, y, size, color, align, base) {
+  ctx.font = "bold " + size + "px sans-serif"
+  ctx.fillStyle = color || C.text
+  ctx.textAlign = align || "center"
+  ctx.textBaseline = base || "middle"
+  ctx.fillText(str, x, y)
+}
+
+function cross(r) {   // a failed instrument
+  ctx.strokeStyle = C.bad; ctx.lineWidth = 3
+  ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y + r.h)
+  ctx.moveTo(r.x + r.w, r.y); ctx.lineTo(r.x, r.y + r.h); ctx.stroke()
+}
+
+function readout(x, y, w, h, str, align) {
+  ctx.fillStyle = C.box; ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+  ctx.fillRect(x, y - h / 2, w, h); ctx.strokeRect(x, y - h / 2, w, h)
+  text(str, align === "left" ? x + 5 : x + w / 2, y, 17, C.text, align === "left" ? "left" : "center")
+}
+
+// ---- attitude ------------------------------------------------------------------------------
+function attitude(f) {
+  const pitch = f.pitch, roll = f.roll
+  ctx.save()
+  ctx.beginPath(); ctx.rect(ATT.x, ATT.y, ATT.w, ATT.h); ctx.clip()
+  if (!num(pitch) || !num(roll)) {
+    ctx.fillStyle = "#1b1f26"; ctx.fillRect(ATT.x, ATT.y, ATT.w, ATT.h)
+    ctx.restore(); cross(ATT); return
+  }
+  ctx.translate(CX, CY)
+  ctx.rotate(-roll * Math.PI / 180)
+  ctx.save()
+  ctx.translate(0, pitch * PX_PER_DEG)
+  ctx.fillStyle = C.sky; ctx.fillRect(-600, -1200, 1200, 1200)
+  ctx.fillStyle = C.ground; ctx.fillRect(-600, 0, 1200, 1200)
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(-600, 0); ctx.lineTo(600, 0); ctx.stroke()
+  // pitch ladder, around the current pitch only
+  ctx.lineWidth = 1.5
+  const lo = Math.ceil((pitch - 35) / 5) * 5, hi = Math.floor((pitch + 35) / 5) * 5
+  for (let p = lo; p <= hi; p += 5) {
+    if (p === 0 || p < -90 || p > 90) continue
+    const y = -p * PX_PER_DEG, half = p % 10 === 0 ? 40 : 18
+    ctx.beginPath(); ctx.moveTo(-half, y); ctx.lineTo(half, y); ctx.stroke()
+    if (p % 10 === 0) {
+      text(String(Math.abs(p)), -half - 14, y, 12, C.line)
+      text(String(Math.abs(p)), half + 14, y, 12, C.line)
+    }
+  }
+  ctx.restore()
+  // sky pointer: turns with the horizon, points up into the sky
+  ctx.fillStyle = C.line
+  ctx.beginPath(); ctx.moveTo(0, -BANK_R + 2); ctx.lineTo(-8, -BANK_R + 15); ctx.lineTo(8, -BANK_R + 15); ctx.closePath(); ctx.fill()
+  // slip: the bar under the pointer moves sideways with sideslip
+  if (num(f.slip)) {
+    const sx = Math.max(-14, Math.min(14, f.slip * 2))
+    ctx.fillRect(-9 + sx, -BANK_R + 18, 18, 4)
+  }
+  ctx.restore()
+
+  // fixed bank scale
+  ctx.save()
+  ctx.translate(CX, CY)
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.arc(0, 0, BANK_R, (-90 - 60) * Math.PI / 180, (-90 + 60) * Math.PI / 180); ctx.stroke()
+  for (const a of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) {
+    const r = a * Math.PI / 180, len = Math.abs(a) % 30 === 0 ? 12 : 7
+    ctx.beginPath()
+    ctx.moveTo(Math.sin(r) * BANK_R, -Math.cos(r) * BANK_R)
+    ctx.lineTo(Math.sin(r) * (BANK_R + len), -Math.cos(r) * (BANK_R + len))
+    ctx.stroke()
+  }
+  ctx.fillStyle = C.sym   // zero index
+  ctx.beginPath(); ctx.moveTo(0, -BANK_R - 1); ctx.lineTo(-7, -BANK_R - 12); ctx.lineTo(7, -BANK_R - 12); ctx.closePath(); ctx.fill()
+  // aircraft symbol
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.fillStyle = C.sym
+  for (const seg of [[-75, -30], [30, 75]]) {
+    ctx.fillRect(seg[0], -3, seg[1] - seg[0], 6); ctx.strokeRect(seg[0], -3, seg[1] - seg[0], 6)
+  }
+  ctx.fillRect(-4, -4, 8, 8); ctx.strokeRect(-4, -4, 8, 8)
+  ctx.restore()
+  ctx.restore()
+}
+
+// ---- tapes ---------------------------------------------------------------------------------
+// a vertical tape: value v at the middle, pxPer px per unit, a tick every `minor`, a label every `major`
+function vtape(r, v, pxPer, minor, major, side, label) {
+  ctx.save()
+  ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip()
+  if (num(v)) {
+    const mid = r.y + r.h / 2, span = r.h / 2 / pxPer
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+    for (let t = Math.ceil((v - span) / minor) * minor; t <= v + span; t += minor) {
+      const y = mid - (t - v) * pxPer, isMajor = Math.round(t) % major === 0, len = isMajor ? 12 : 6
+      const x0 = side === "left" ? r.x + r.w - len : r.x
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + len, y); ctx.stroke()
+      if (isMajor) text(label(t), side === "left" ? r.x + r.w - 16 : r.x + 16, y, 12, C.text, side === "left" ? "right" : "left")
+    }
+  }
+  ctx.restore()
+  if (!num(v)) cross(r)
+}
+
+function speed(f) {
+  const kt = num(f.ias) ? f.ias * KT : null
+  vtape(SPD, kt, 3, 5, 10, "left", t => t < 0 ? "" : String(t))
+  readout(SPD.x - 4, SPD.y + SPD.h / 2, SPD.w + 4, 26, kt === null ? "---" : String(Math.max(0, Math.round(kt))))
+  text("IAS kt", SPD.x + SPD.w / 2, SPD.y - 10, 11, C.dim)
+  text("GS " + (num(f.gs) ? Math.round(f.gs * KT) : "---"), SPD.x + SPD.w / 2, SPD.y + SPD.h + 12, 12, C.text)
+}
+
+// a bug: a cyan notch on a tape's inner edge (the callers pin it to the ends when off the tape)
+function bugMark(x, y, dir) {   // dir: +1 points right, -1 left, 0 points down (heading tape)
+  ctx.fillStyle = C.bug
+  ctx.beginPath()
+  if (dir === 0) { ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x + 7, y + 6); ctx.lineTo(x, y + 2); ctx.lineTo(x - 7, y + 6) }
+  else { ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.lineTo(x + 6 * dir, y + 7); ctx.lineTo(x + 2 * dir, y); ctx.lineTo(x + 6 * dir, y - 7) }
+  ctx.closePath(); ctx.fill()
+}
+
+function altitude(f, from, ap) {
+  const ft = num(f.alt) ? f.alt * FT : null
+  vtape(ALT, ft, 0.25, 100, 100, "right", t => t % 200 === 0 ? String(t) : "")
+  if (ap && num(ap.alt) && ft !== null) {
+    const by = ALT.y + ALT.h / 2 - (ap.alt * FT - ft) * 0.25
+    bugMark(ALT.x, Math.max(ALT.y + 7, Math.min(ALT.y + ALT.h - 7, by)), 1)
+    text(String(Math.round(ap.alt * FT)), ALT.x + ALT.w / 2, ALT.y - 10, 13, C.bug)
+  } else text("ALT ft", ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
+  readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? "-----" : String(Math.round(ft)))
+  if (from.alt && from.alt !== "earth") text("(" + from.alt + ")", ALT.x + ALT.w / 2, ALT.y + ALT.h + 12, 11, C.inactive)
+}
+
+// non-linear: 60 % of the half-height reaches 1000 ft/min, the rest up to 3000
+function vsPx(fpm) {
+  const half = VSI.h / 2, a = Math.abs(fpm)
+  const px = a <= 1000 ? a / 1000 * half * 0.6 : half * 0.6 + Math.min(1, (a - 1000) / 2000) * half * 0.4
+  return fpm < 0 ? -px : px
+}
+
+function vsi(f, ap) {
+  const r = VSI, mid = r.y + r.h / 2
+  ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+  ctx.strokeStyle = C.dim; ctx.lineWidth = 1
+  for (const m of [-2000, -1000, -500, 500, 1000, 2000]) {
+    const y = mid - vsPx(m); ctx.beginPath(); ctx.moveTo(r.x, y); ctx.lineTo(r.x + 6, y); ctx.stroke()
+  }
+  ctx.beginPath(); ctx.moveTo(r.x, mid); ctx.lineTo(r.x + r.w, mid); ctx.stroke()
+  if (!num(f.vs)) { cross(r); return }
+  if (ap && ap.engaged && ap.vert === "VS" && num(ap.vs)) bugMark(r.x + r.w, mid - vsPx(ap.vs * FPM), -1)
+  const fpm = f.vs * FPM
+  ctx.fillStyle = C.text
+  const h = vsPx(fpm)
+  ctx.fillRect(r.x + 9, h > 0 ? mid - h : mid, 8, Math.abs(h))
+  text((fpm > 0 ? "+" : "") + Math.round(fpm / 10) * 10, r.x + r.w / 2, fpm >= 0 ? r.y - 10 : r.y + r.h + 10, 11, C.text)
+}
+
+function heading(f, from, ap, dto) {
+  const r = HDG, h = f.heading
+  ctx.save()
+  ctx.fillStyle = C.tape; ctx.fillRect(r.x, r.y, r.w, r.h)
+  ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip()
+  if (num(h)) {
+    const pxPer = 3, span = r.w / 2 / pxPer, mid = r.x + r.w / 2
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5
+    for (let t = Math.ceil((h - span) / 5) * 5; t <= h + span; t += 5) {
+      const x = mid + (t - h) * pxPer, major = wrap360(t) % 10 === 0
+      ctx.beginPath(); ctx.moveTo(x, r.y); ctx.lineTo(x, r.y + (major ? 10 : 5)); ctx.stroke()
+      if (major) {
+        const d = wrap360(t), lbl = { 0: "N", 90: "E", 180: "S", 270: "W" }[d]
+        text(lbl || pad3(d), x, r.y + 22, 12, lbl ? C.sym : C.text)
+      }
+    }
+  }
+  ctx.restore()
+  if (!num(h)) { cross(r); return }
+  if (ap && num(ap.hdg)) {
+    const off = ((ap.hdg - h + 540) % 360 - 180) * 3
+    bugMark(r.x + r.w / 2 + Math.max(-r.w / 2 + 7, Math.min(r.w / 2 - 7, off)), r.y, 0)
+  }
+  if (dto && num(dto.brg)) {   // the direct-to bearing: a magenta diamond (pinned to the ends when off the tape)
+    const doff = ((dto.brg - h + 540) % 360 - 180) * 3
+    const dx = r.x + r.w / 2 + Math.max(-r.w / 2 + 6, Math.min(r.w / 2 - 6, doff))
+    ctx.fillStyle = C.dto
+    ctx.beginPath(); ctx.moveTo(dx, r.y + r.h - 12); ctx.lineTo(dx + 6, r.y + r.h - 6); ctx.lineTo(dx, r.y + r.h); ctx.lineTo(dx - 6, r.y + r.h - 6); ctx.closePath(); ctx.fill()
+  }
+  readout(CX - 28, r.y - 2, 56, 22, pad3(h) + "°")
+  text(from.heading === "earth" ? "TRUE" : "WORLD", r.x + r.w + 6, r.y + r.h / 2, 11,
+    from.heading === "earth" ? C.dim : C.inactive, "left")
+}
+
+// direct-to under the heading tape: ident, bearing, distance, ETA
+function dtoLine(dto) {
+  if (!dto) return
+  const str = "DTO " + dto.ident + (num(dto.brg) ? "  " + pad3(dto.brg) + "°  " + nm(dto.dist) + " nm  " + eta(dto.eta) : "  no position")
+  text(str, CX, HDG.y + HDG.h + 11, 12, C.dto)
+}
+
+function corners(f) {
+  text("AoA " + (num(f.aoa) ? f.aoa.toFixed(1) + "°" : "---"), SPD.x - 4, 14, 13, C.text, "left")
+  text("G " + (num(f.g) ? f.g.toFixed(1) : "---"), W - 6, 14, 13, C.text, "right")
+}
+
+// the autopilot's mode line, top centre, in fixed columns (AP, lateral, vertical) so nothing moves as modes change:
+// modes in green when engaged
+const MODE_COLS = [CX - 92, CX - 22, CX + 66]   // column centres
+function modes(ap) {
+  if (!ap) return
+  const y = 14
+  if (!(ap.engaged || ap.pending)) { text("AP OFF", CX, y, 13, C.dim); return }
+  const vert = ap.vert === "ALT" ? "ALT " + Math.round(ap.alt * FT)
+    : ap.vert === "VS" ? "VS " + (ap.vs > 0 ? "+" : "") + Math.round(ap.vs * FPM)
+    : ap.vert === "PIT" ? "PIT" : ""
+  text("AP", MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
+  text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : "ROL", MODE_COLS[1], y, 13, C.mode)
+  if (vert) text(vert, MODE_COLS[2], y, 13, C.mode)
+}
+
+// speed warnings, in their own spot at the top of the speed tape
+function speedFlags(ap) {
+  if (!(ap && ap.lowSpeed)) return
+  const w = SPD.w + 4, x = SPD.x - 4, y = SPD.y + 4
+  ctx.fillStyle = "rgba(0,0,0,0.85)"; ctx.fillRect(x, y, w, 18)
+  ctx.strokeStyle = C.inactive; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, 18)
+  text("LOW SPD", x + w / 2, y + 9, 11, C.inactive)
+}
+
+function status(s) {
+  let x = 6
+  const y = H - 12
+  ctx.font = "12px sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left"
+  for (const src of arr(s.sources)) {
+    ctx.fillStyle = C[src.state] || C.dim
+    ctx.beginPath(); ctx.arc(x + 5, y, 5, 0, 2 * Math.PI); ctx.fill()
+    const str = src.name + (src.state !== "ok" && src.reason ? ": " + src.reason : "")
+    ctx.fillStyle = C.text; ctx.fillText(str, x + 14, y)
+    x += 14 + ctx.measureText(str).width + 14
+  }
+  ctx.fillStyle = "rgba(238,241,244,0.3)"; ctx.textAlign = "right"
+  ctx.fillText(BUILD + (s.luaLoadedAt ? " · lua " + s.luaLoadedAt : ""), W - 4, y)
+}
+
+function draw() {
+  if (!ctx) return
+  fit()
+  ctx.clearRect(-W, -H, 3 * W, 3 * H)
+  ctx.fillStyle = "rgba(10,12,16,0.55)"; ctx.fillRect(0, 0, W, H)
+  const state = props.state
+  if (!state) {
+    text("Waiting for beamngFlight_core…", W / 2, H / 2, 16, C.dim)
+    return
+  }
+  const f = state.fields || {}, from = state.from || {}, ap = state.ap
+  attitude(f); speed(f); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
+  dtoLine(state.dto); corners(f); modes(ap); status(state)
+  if (state.plane === false || state.plane === undefined || state.plane === null) {
+    ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)
+    text(state.plane === false ? "Not a plane (no airplaneSurfaces)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),
+      W / 2, H / 2 - 10, 18, C.text)
+  }
+}
+
+onMounted(() => { ctx = canvas.value.getContext("2d"); draw() })
+watch(() => props.state, draw)
+</script>
+
+<style scoped>
+.bnf-pfd { display: block; }
+</style>

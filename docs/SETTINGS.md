@@ -8,7 +8,7 @@ a new value looks like a preference rather than a fact.
 
 | setting | default | where |
 |---|---|---|
-| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/app.js` |
+| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/common.js` |
 | Autopilot step buttons per bug | HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
 | Pill scroll wheel steps | HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
 | Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |

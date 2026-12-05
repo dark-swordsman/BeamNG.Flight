@@ -77,13 +77,14 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
 
 ## Consumers
 
-- UI: one app, "BeamNG.Flight" (`ui/modules/apps/BeamNGFlight/`), covers the screen and holds every instrument (PFD,
-  autopilot panel), each placed by its `LAYOUT` entry; transparent and click-through except on the instruments. Split
+- UI: one app, "BeamNG.Flight" (`ui/modules/apps/BeamNGFlight/`, Vue 3: `app.vue` with one component per
+  instrument, shared settings and helpers in `common.js`), covers the screen and holds every instrument (PFD,
+  autopilot panel, airports panel), each placed by its `LAYOUT` entry; transparent and click-through except on the instruments. Split
   instruments into their own apps only when there's a reason. GE sends the flight state, source statuses and the
   autopilot's state as the `BeamNGFlightState` event, only while the app has said hello in the last few seconds.
   Units are converted in the UI.
 - UI performance: keep fast-changing instruments on a canvas (one element redrawn, no DOM churn), panels in a
-  framework that updates only what changed (Vue 3, planned), and messages small: changing numbers at a fixed rate,
+  framework that updates only what changed (Vue 3), and messages small: changing numbers at a fixed rate,
   big data (plans, airport lists) only when it changes. No heavy maths in the UI: no Workers, no WebAssembly there
   (see "Where code runs").
 - Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane

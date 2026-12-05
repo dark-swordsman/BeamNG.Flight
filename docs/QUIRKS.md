@@ -39,6 +39,19 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   game renders the CEF layer (unverified). UI apps come in two kinds: AngularJS 1.x directives (`app.json` +
   `app.js`, most stock apps) and Vue 3 (the menus, some newer apps such as `topCenterApps/app.vue`; BeamNG.Earth's
   pages under `ui/ui-vue/mods/beamngEarth/`).
+- (2026-12-04, #6) A Vue UI app is an `app.vue` next to the `app.json` (which still needs `domElement` and
+  `directive`): `lua/ge/extensions/ui/apps.lua` finds it (`hasAppVue`, `vueFile`) and the host
+  (`ui-vue/src/modules/apps/components/AppHost.vue`) renders it *instead of* `app.js` when both exist. The `.vue` is
+  compiled in game at run time, no build step: `<script setup>`, scoped and SCSS styles, imports of `vue`, the game's
+  `@/...` modules and the app folder's own `.vue` / `.js` files (`ui/ui-vue/mods/README.md`). The `"vue": true` key in
+  some stock `app.json` files isn't read by anything. GE events (`guihooks.trigger`) arrive through `useEvents()` from
+  `@/services/events` (`events.on(name, data => ...)`, removed on unmount); Lua calls through
+  `useBridge().api.engineLua(str)` from `@/bridge`. Text inputs get keystrokes with the `v-bng-text-input` directive
+  (`import { vBngTextInput } from "@/common/directives"`), which does the setCEFTyping dance and blurs on
+  `CEFTypingLostFocus`. Auto-reload on file change works for every file in the app's folder (uiMods `fileMatchesApp`):
+  the app is remounted, state starts over. The host div is still `.ui-app-host` (absolute, clips; interactive apps
+  take pointer events), so the same cover-the-screen override works. Vue apps log as
+  `CEF.MainGEUI#/ui/modules/apps/<App>/app.vue:<line>` in `beamng.log`.
 
 - (2026-12-04) Choosing a vehicle in the menu *replaces* the player's vehicle in place: the new one keeps the old
   object id (a Strato became an ETK with the same id), its vehicle VM starts fresh (our extensions gone). Watching
