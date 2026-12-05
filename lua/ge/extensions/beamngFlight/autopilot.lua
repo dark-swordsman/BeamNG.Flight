@@ -7,6 +7,8 @@ local M = {}
 local VEH_EXT = 'beamngFlight_ap'
 local SEND_S = 1 / 30
 local MSG_S = 5
+local LOW_SPD_MARGIN = 3   -- m/s: LOW SPD shows this far above protectIas, since the protection acts on the speed
+                          -- trend before speed gets there (planes held 3-6 kt above it, 2026-12-04)
 local FT, FPM = 0.3048, 0.00508   -- metres per foot, m/s per ft/min
 
 local log = function() end
@@ -15,7 +17,7 @@ local ap = {
   lat = 'ROL', vert = 'PIT',
   hdg = nil, alt = nil, vs = 500 * FPM, -- bugs: deg true, m, m/s
   pitchHold = 0,
-  lowSpeed = false,                    -- below the profile's protectIas: the inner loop is lowering the nose
+  lowSpeed = false,                    -- near or below the profile's protectIas: the protection may be acting
   rollT = 0,                           -- the bank target sent last (rate limited)
   msg = nil,
 }
@@ -157,7 +159,7 @@ function M.update(dt, ctx, flight)
   if not ap.engaged then return end
   local f = flight and flight.fields or {}
   local L = prof.limits
-  ap.lowSpeed = ap.vert ~= 'NONE' and f.ias ~= nil and f.ias < L.protectIas
+  ap.lowSpeed = ap.vert ~= 'NONE' and f.ias ~= nil and f.ias < L.protectIas + LOW_SPD_MARGIN
 
   -- lateral: a bank target, changed at most bankRate deg/s
   local want = 0

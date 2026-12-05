@@ -13,7 +13,7 @@ UI panel and from key bindings; shown on the PFD.
 - Low speed protection: the vertical modes' pitch is capped at the current pitch plus `gains.speed.kp` degrees per
   m/s of speed above the profile's `protectIas`, the speed predicted `gains.speed.kd` seconds ahead on the current
   trend: short of it the nose goes down until speed recovers, and the trend term keeps it from rocking around
-  `protectIas`; far above it the cap never binds (PFD: LOW SPD at the top of the speed tape below `protectIas`). The
+  `protectIas`; far above it the cap never binds (PFD: LOW SPD at the top of the speed tape below `protectIas` + 3 m/s, where the protection may be acting). The
   AP won't engage below `minIas` (e.g. on the runway).
 - Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
   / PIT.
