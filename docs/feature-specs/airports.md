@@ -70,13 +70,15 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   until the light is 12 px, then shrinking slowly (size ^ 0.25), never under 5 px.
 - **Brightness by distance** (dark agreed: "the Allard fade"): each size has its own material, so its brightness is
   set for the distances it's drawn at: log(E / Et) relative to near, E from Allard's law with the light's intensity
-  in candela, Et the night detection threshold 2e-7 lux, the air's extinction from the visibility
-  (`docs/references/airport-lighting.md` "How far lights are seen"). A step-1 edge light (15 cd) fades out at ~7 km;
+  in candela, Et a night threshold of 2e-8 lux (calibrated with dark: the marine standard's 2e-7 cut runways off at
+  ~7 km), the air's extinction from the visibility (`docs/references/airport-lighting.md` "How far lights are
+  seen"). A step-1 edge light (15 cd) fades out at ~15 km (8 NM);
   brighter lights and higher steps carry further. Each light type is its intensity by step, its colour and its step
   rule; PAPI, approach lights and the beacon get theirs in #58-#60. Written at most once a second (the distances move
   with the field of view), only when a value changed.
 - **Brightness by the sun** (tested at night, dusk, day): the game's auto exposure can't be read, so the base
-  brightness follows the sun's elevation (`sunsky.elevation`): ~0.08x at night (colour kept up to ~0.16x), ~1x with
+  brightness follows the sun's elevation (`sunsky.elevation`): 0.16x at night (dark: 0.08x looked half as bright;
+  green keeps its colour to ~0.16x), ~1x with
   the sun a few degrees up, 16x+ by day. Lights off = their materials dark (a Forest can't hide).
 - **Steps** ([ATC] TBL 3-4-9 / 3-4-10, night): HIRL step 1 above 5 mi visibility, 2 at 3-5, 3 at 1-3, 4 below 1;
   MIRL 1 above 3 mi, 2 at 1-3, 3 below 1. Intensities ([RVR] Table 3-1): 15 / 120 / 500 / 2,500 / 10,000 cd, used for

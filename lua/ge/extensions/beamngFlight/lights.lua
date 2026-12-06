@@ -40,14 +40,14 @@ local CFG = {
   removePerFrame = 300,   -- Forest items removed a frame at most (QUIRKS: batches are safe)
   buildMsPerFrame = 2,    -- time a frame for making objects
   groundPerS = 150,       -- new ground heights asked a second (x 4 lattice corners; BeamNG.Earth's cap ~2000 for all)
-  nightBase = 0.08,       -- brightness at night (colour kept up to ~0.16, QUIRKS)
+  nightBase = 0.16,       -- brightness at night (green kept its colour up to ~0.16, QUIRKS; dark: 0.08 half as bright)
 }
 
 -- the sun's elevation (deg) -> base brightness; lights on below SUN_ON (sunset). First guesses between the measured
 -- points (night 0.08 good; sun +5 deg: 1x). LATER: check at -2 / 0 deg in game.
 local SUN_ON = 0
 local SUN_HYST = 0.3
-local SUN_BRIGHT = { { -90, CFG.nightBase }, { -6, CFG.nightBase }, { -3, 0.15 }, { 0, 0.3 } }
+local SUN_BRIGHT = { { -90, CFG.nightBase }, { -6, CFG.nightBase }, { -3, 0.3 }, { 0, 0.6 } }
 
 -- light colours (the corona material's tint; a warm white came out nearly neutral, so it's warmer than looks right)
 local COLOURS = { white = { 1, 0.8, 0.5 }, yellow = { 1, 0.65, 0.05 }, green = { 0, 1, 0.25 }, red = { 1, 0.03, 0 } }
@@ -61,7 +61,10 @@ local function nightStep(visMi)
   if visMi > 5 then return 1 elseif visMi >= 3 then return 2 elseif visMi >= 1 then return 3 end
   return 4
 end
-local ET = 2e-7           -- lux: noticing a point of light at night (references "How far lights are seen")
+-- lux: the eye's threshold for a point of light at night. Ours, calibrated: 2e-7 (marine lights' standard) cut a
+-- step-1 runway off at ~7 km, short of what pilots see (dark, 2026-12-06); 2e-8 gives ~15 km (8 NM), between that
+-- and the dark-adapted eye's limit for stars (~1e-8). References "How far lights are seen".
+local ET = 2e-8
 local D0 = 200            -- m: the distance brightness is relative to
 local VIS_DEFAULT = 40000 -- m, when the weather gives none
 
