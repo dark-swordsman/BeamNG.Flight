@@ -1,7 +1,7 @@
 # Milestone 3: airports
 
 OurAirports' airports and runways in the game; the nearest airports; direct-to with bearing, distance and ETA;
-runway markers in the world. Issues #13 (data), #14 (nearest and direct-to), #15 (runway markers).
+airport lights in the world. Issues #13 (data), #14 (nearest and direct-to), #15 / #58-#60 (airport lights).
 
 Status: data approach agreed with dark (2026-12-04): keep heliports, data generated and gitignored.
 
@@ -51,9 +51,29 @@ and code for a load that fits in a second of background frames; revisit if memor
   `dtoEta` (s, from ground speed), shown on the PFD. One button sets the heading bug to the bearing; following the
   great circle on its own is the NAV mode of milestone 4.
 
-## Runway markers (#15)
+## Airport lights (#15, #58, #59, #60)
 
-- For the airports near the player (runways with both ends known): a line along each runway and its end idents, drawn
-  each frame with the game's `debugDrawer` (simplest; objects in the scene only if that looks wrong), placed with
-  `beamngEarth_api.toGame` and recomputed after `onBeamNGEarthRebased`.
-- Elevations: OurAirports' are ft MSL, matching BeamNG.Earth's heights if they are MSL (#11).
+Agreed with dark 2026-12-06. Rules and numbers: `docs/references/airport-lighting.md` (FAA AIM 2-1, AC 150/5340-30J,
+JO 7110.65 3-4). BeamNG.Earth draws the runways (surface, markings) but no lights; KBJC 30R's drawn threshold matched
+OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours for the foreseeable future (dark).
+
+- **Drawing:** points of light in the 3D world with `debugDrawer:drawDot` (a dot of fixed pixel size at a world
+  position, batched by the engine): visible far off as real runway lights are, and its colour can be worked out per
+  frame from where the camera is (PAPI red / white, threshold green outward / red inward, flashers). First a test on
+  KBJC 30R: does it hide behind terrain and buildings, does fog dim it, what do ~2000 dots a frame cost. Glow meshes
+  for bloom: later polish if needed. Placed with `beamngEarth_api.toGame`, heights from its `groundHeight`,
+  recomputed after a rebase.
+- **What each runway end has:** rules, since OurAirports has only `lighted`, length, width and the airport's kind.
+  Edge + threshold / end lights on lighted runways (HIRL-style on large airports' long runways, MIRL otherwise);
+  PAPI on every lighted end (4 boxes at medium / large airports or >= 6000 ft, else 2); approach lights at large
+  airports' long runways, REIL elsewhere. The rules stay as the fallback where no data exists; real per-end data
+  from FAA NASR later (#39).
+- **When on:** following JO 7110.65 3-4: runway, approach and REIL lights from sunset to sunrise (the game's light
+  state); PAPI always; beacon at night; sequenced flashers only when the visibility is under 3 mi
+  (`beamngEarth_api.weather().visibilityM`). Deliberate differences for now: with no ATC there's no runway "in use",
+  so every lighted runway is lit at night; daytime low-visibility switching comes later. Realism grows with features
+  (radios #48, ATIS #61).
+- Only airports within ~40 km of the camera.
+
+Issues: #15 runway edge and threshold / end lights (and the shared light layer), #58 PAPI, #59 approach lights /
+REIL / sequenced flashers, #60 beacon. Then #61 ATIS as the first radio function (dark).
