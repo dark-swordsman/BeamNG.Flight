@@ -21,6 +21,7 @@ export const SETTINGS = reactive({
   wheelResetMs: 1000,              // this long: back to the smallest step
   wheelFastRun: 7,                 // this many quick notches in a row: one step up
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
+  raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
   repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)
 })
 const DEFAULTS = { ...SETTINGS }
@@ -136,5 +137,7 @@ export function setting(cmd, key, value) {
   if (cmd === "set") SETTINGS[key] = value === null ? DEFAULTS[key] : value
   core("settings", [JSON.stringify(cmd)].concat(key !== undefined ? [JSON.stringify(key), value === null || value === DEFAULTS[key] ? "nil" : JSON.stringify(value)] : []))
 }
+// the radar altimeter's zero for this plane: 'set' (parked: the current height becomes 0) or 'clear'
+export function raZero(cmd) { core("raZero", [JSON.stringify(cmd)]) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }

@@ -17,7 +17,7 @@
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
-      <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
+      <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :state="state" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
       <MfdHelp v-else-if="page === 'HELP'" />
     </div>
     <div class="softkeys">

@@ -31,6 +31,13 @@ default), display-only:
 | `aoa`, `slip` | deg | probe | air-relative velocity in the body frame |
 | `g` | g | probe | (acceleration − gravity) · up / \|gravity\|, smoothed |
 | `lat`, `lon` | deg | earth | `pose()` |
+| `agl` | m | earth | `pose().z − groundHeight(pose().x, pose().y)` (API 1.13): the vehicle's position above bare terrain |
+| `ra` | m | (core) | `agl` minus the plane model's zero (SYS > SETUP, ZERO RA while parked): 0 on the wheels |
+
+Radar altitude (#41), as real units: a readout low right in the attitude area below 2,500 ft AGL (`SETTINGS.raMaxFt`,
+50 ft hysteresis), in 10 ft steps above 200 ft, 5 ft above 50, 1 ft below; and the ground as a hatched brown band on
+the altitude tape. Its label is amber while the plane has no zero. Differs from real: terrain only (no buildings or
+trees), and the zero is set by the pilot (on real aircraft it's fixed at installation).
 
 `alt` from BeamNG.Earth is very likely MSL (KAPA 17R: 5,795 ft against a published 5,800 ft; a check at VOBL is
 pending, see `docs/QUIRKS.md`).

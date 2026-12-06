@@ -13,6 +13,18 @@
         <span class="label">{{ s.label }}</span>
         <span class="value" :class="{ changed: !isDefault(s.key) }" title="click: next value" @click="step(s, 1)">{{ s.text(SETTINGS[s.key]) }}</span>
       </div>
+      <template v-if="view === 'SETUP'">
+        <h3 class="sub">RADAR ALTIMETER{{ state && state.model ? " · " + state.model : "" }}</h3>
+        <div class="row stat"><span class="label">Zero (wheels to the plane's position)</span>
+          <span class="value" :class="{ unset: !num(zero) }">{{ num(zero) ? zero.toFixed(2) + " m" : "not set" }}</span></div>
+        <div class="row stat"><span class="label">Reads now</span>
+          <span class="value">{{ num(ra) ? Math.round(ra * FT) + " ft" : "--- (BeamNG.Earth only)" }}</span></div>
+        <div class="row stat">
+          <span class="bnf-btn" title="parked on the ground: this height becomes 0" @click="raZero('set')">ZERO RA</span>
+          <span class="bnf-btn" :class="{ off: !num(zero) }" title="forget this plane's zero" @click="num(zero) && raZero('clear')">CLEAR</span>
+        </div>
+        <p class="note">Park the plane on level ground, then ZERO RA: the radar altitude reads 0 on the wheels. Kept per plane model.</p>
+      </template>
       <p v-if="rows[cursor] && rows[cursor].note" class="note">{{ rows[cursor].note }}</p>
       <p class="note">{{ view === "DEBUG" ? "For testing; not on real units." : "Changed values (in cyan) are kept across restarts; DEFAULT puts one back." }}</p>
     </template>
@@ -21,13 +33,17 @@
 
 <script setup>
 import { computed } from "vue"
-import { SETTINGS, USER_SETTINGS, SYS, BUILD, isDefault, setting } from "./common.js"
+import { SETTINGS, USER_SETTINGS, SYS, BUILD, FT, num, isDefault, setting, raZero } from "./common.js"
 
 const props = defineProps({
+  state: { type: Object, default: null },
   view: { type: String, default: "SETUP" },
   cursor: { type: Number, default: 0 },
 })
 const emit = defineEmits(["cursor"])
+
+const zero = computed(() => props.state && props.state.raZero)
+const ra = computed(() => props.state && props.state.fields && props.state.fields.ra)
 
 const rows = computed(() => USER_SETTINGS[props.view] || [])
 
@@ -62,5 +78,9 @@ h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; }
 .label { flex: 1; }
 .value { font-weight: bold; }
 .value.changed { color: var(--bnf-bug); }
+h3.sub { margin-top: 12px; }
+.row.stat .bnf-btn { padding: 1px 8px; font-weight: bold; }
+.bnf-btn.off { opacity: .35; cursor: default; }
+.value.unset { color: var(--bnf-dim); }
 .note { color: var(--bnf-dim); margin: 8px 4px 0; line-height: 1.4; }
 </style>

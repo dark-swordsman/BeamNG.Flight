@@ -7,6 +7,8 @@ return {
   vs      = { unit = 'm/s', desc = 'vertical speed, up positive' },
   vsCurv  = { unit = 'm/s', desc = 'true vertical speed minus the flat game world\'s (BeamNG.Earth\'s curvature, 0 without it): subtract from a true VS to fly it in the world frame' },
   alt     = { unit = 'm',   desc = 'altitude, very likely MSL with BeamNG.Earth (docs/QUIRKS.md); the world z without it' },
+  agl     = { unit = 'm',   desc = 'height of the vehicle\'s position (a point inside the plane) above the terrain; BeamNG.Earth only' },
+  ra      = { unit = 'm',   desc = 'radar altitude: agl minus the plane\'s zero (SYS page), so 0 on the wheels once zeroed; not routed, set by core.lua' },
   track   = { unit = 'deg', desc = 'ground track, 0..360 clockwise from north (direction of the ground velocity); absent below ~5 kt' },
   heading = { unit = 'deg', desc = 'heading, 0..360 clockwise from north (true north with BeamNG.Earth)' },
   pitch   = { unit = 'deg', desc = 'pitch, nose up positive' },

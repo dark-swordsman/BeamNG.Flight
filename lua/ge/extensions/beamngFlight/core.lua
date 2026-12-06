@@ -32,6 +32,7 @@ local ROUTES = {
   vs      = { 'earth', 'probe', 'world' },   -- (earth: the true VS over the curved Earth, sources/earth.lua)
   vsCurv  = { 'earth' },
   alt     = { 'earth', 'world' },
+  agl     = { 'earth' },
   heading = { 'earth', 'probe', 'world' },
   track   = { 'earth', 'world' },
   pitch   = { 'probe' },
@@ -56,7 +57,10 @@ local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- wri
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
+local raZero              -- (defined with buildState)
 local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
+local RA_ZERO_MAX_M = 10    -- the radar altimeter's zero is taken only parked: this low, this slow
+local RA_ZERO_MAX_SPEED = 0.5   -- m/s, ground and vertical speed
 
 local sources = {}          -- in load order: { mod, ctx, status = { state, reason }, out }
 local byId = {}
@@ -158,6 +162,18 @@ local function trackVehicle(dt)
   end
 end
 
+-- The radar altimeter's zero for the player's plane model: how far its position (agl's point) is above the bottom
+-- of the wheels, in m; nil when not set. Kept in the user's settings (settings.lua), one per jbeam model, and set by
+-- hand, parked (M.raZero).
+-- LATER: set it automatically the first time a plane without one sits still on its wheels (or from the plane's lowest
+-- node, probe side, which would also follow pitch and the gear); manual for now: reliable and costs nothing.
+local function raZeroKey() return shared.model and ('raZero_' .. shared.model:gsub('[^%w_]', '_')) or nil end
+raZero = function()
+  local key = raZeroKey()
+  local v = key and settings.get()[key]
+  return type(v) == 'number' and v or nil
+end
+
 local function buildState(dt)
   for _, s in ipairs(sources) do
     s.out = nil
@@ -179,8 +195,11 @@ local function buildState(dt)
   for i, s in ipairs(sources) do
     list[i] = { id = s.mod.id, name = s.mod.name or s.mod.id, state = s.status.state, reason = s.status.reason }
   end
+  -- the radar altitude: agl from the plane's zero (raZero), so it reads 0 on the wheels as a real one is set to
+  local zero = raZero()
+  if fields.agl then fields.ra = fields.agl - (zero or 0) end
   return { plane = shared.plane, vehId = shared.vehId, model = shared.model, fields = fields, from = from,
-    sources = list, luaLoadedAt = LOADED_AT }
+    sources = list, luaLoadedAt = LOADED_AT, raZero = zero }
 end
 
 -- ---- called from outside ----------------------------------------------------------------------------
@@ -347,6 +366,30 @@ function M.settings(cmd, key, value)
   end)
   if not ok then log('E', 'settings ' .. tostring(cmd) .. ': ' .. tostring(err)) end
   if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
+end
+
+-- the radar altimeter's zero (SYS page): 'set' takes the current height as the plane's zero (only parked on the
+-- ground), 'clear' forgets it. The answer shows in the MFD's message line.
+function M.raZero(cmd)
+  local ok, err = pcall(function()
+    local key = raZeroKey()
+    if not (key and shared.plane) then return 'RA zero: no plane' end
+    if cmd == 'clear' then
+      settings.set(key, nil)
+      return 'RA zero cleared for ' .. shared.model
+    elseif cmd == 'set' then
+      local f = state and state.fields or {}
+      if not f.agl then return 'RA zero: no height above ground (BeamNG.Earth only)' end
+      if f.agl > RA_ZERO_MAX_M or math.abs(f.gs or 0) > RA_ZERO_MAX_SPEED or math.abs(f.vs or 0) > RA_ZERO_MAX_SPEED then
+        return 'RA zero: park on the ground first'
+      end
+      local r = settings.set(key, math.floor(f.agl * 100 + 0.5) / 100)
+      return r or string.format('RA zero for %s: %.2f m', shared.model, f.agl)
+    end
+    return 'unknown command ' .. tostring(cmd)
+  end)
+  if not ok then log('E', 'raZero ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  airportsMsg, airportsIn = ok and err or tostring(err), 0
 end
 
 -- the MFD's map: airports and runways within radius m of lat / lon (beamngFlight/map.lua), answered with UI_MAP_EVENT

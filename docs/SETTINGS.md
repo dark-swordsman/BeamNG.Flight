@@ -13,6 +13,7 @@ whenever a new value looks like a preference rather than a fact.
 | PFD size (SETUP) | 28 | `SETTINGS.pfdHeightVh` |
 | MFD size (SETUP) | 40 | `SETTINGS.mfdHeightVh` |
 | Repeat flight plan (DEBUG) | off | `SETTINGS.repeatPlan`, read by Lua (`nav.setRepeat`) |
+| Radar altimeter zero, per plane model (SETUP, ZERO RA / CLEAR) | not set | `raZero_<model>` in settings.json, read by Lua (`core.lua` raZero) |
 
 ## In place (a default in one spot, ready to be overridden)
 
@@ -32,6 +33,7 @@ whenever a new value looks like a preference rather than a fact.
 | Wheel: pause that starts over (ms) | 1000 | `SETTINGS.wheelResetMs`, same file |
 | Wheel: quick notches that step up | 7 | `SETTINGS.wheelFastRun`, same file |
 | Panel message time (ms) | 4000 | `SETTINGS.messageMs`, same file |
+| Radar altitude shown below (ft above ground) | 2500 | `SETTINGS.raMaxFt`, same file |
 | Nearest airports: how many, how often (s) | 10, 1 | `NEAREST_N`, `NEAREST_EVERY_S`, `lua/ge/extensions/beamngFlight/direct.lua` |
 | Airport kinds hidden from the nearest list | heliports (the +HELI button shows them) | `HIDDEN_BY_DEFAULT`, same file |
 

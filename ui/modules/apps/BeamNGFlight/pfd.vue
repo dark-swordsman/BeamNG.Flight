@@ -6,7 +6,7 @@
 
 <script setup>
 import { ref, watch, onMounted } from "vue"
-import { BUILD, KT, FT, FPM, num, arr, wrap360, pad3, nm, eta } from "./common.js"
+import { BUILD, SETTINGS, KT, FT, FPM, num, arr, wrap360, pad3, nm, eta } from "./common.js"
 
 const props = defineProps({ state: { type: Object, default: null } })
 
@@ -26,6 +26,7 @@ const C = {
   sky: "#2f6fb4", ground: "#7a5230", line: "#ffffff", tape: "rgba(20,24,30,0.78)", text: "#eef1f4",
   box: "#000000", sym: "#ffd400", dim: "rgba(238,241,244,0.6)", bad: "#f44336", dto: "#e040fb",
   ok: "#4caf50", inactive: "#ffb300", error: "#f44336", bug: "#00e5ff", mode: "#4caf50",
+  earth: "#7a5230",
 }
 
 const canvas = ref(null)
@@ -168,6 +169,7 @@ function bugMark(x, y, dir) {   // dir: +1 points right, -1 left, 0 points down 
 function altitude(f, from, ap) {
   const ft = num(f.alt) ? f.alt * FT : null
   vtape(ALT, ft, 0.25, 100, 100, "right", t => t % 200 === 0 ? String(t) : "")
+  if (ft !== null && from.alt === "earth" && num(f.ra)) groundBand(ft, ft - f.ra * FT)
   readout(ALT.x, ALT.y + ALT.h / 2, ALT.w + 4, 26, ft === null ? "-----" : String(Math.round(ft)))
   if (ap && num(ap.alt) && ft !== null) {   // the altitude bug, over the readout so it shows when on the value
     const by = ALT.y + ALT.h / 2 - (ap.alt * FT - ft) * 0.25
@@ -175,6 +177,42 @@ function altitude(f, from, ap) {
     text(String(Math.round(ap.alt * FT)), ALT.x + ALT.w / 2, ALT.y - 10, 13, C.bug)
   } else text("ALT ft", ALT.x + ALT.w / 2, ALT.y - 10, 11, C.dim)
   if (from.alt && from.alt !== "earth") text("(" + from.alt + ")", ALT.x + ALT.w / 2, ALT.y + ALT.h + 12, 11, C.inactive)
+}
+
+// the ground on the altitude tape: a hatched brown band from the ground's altitude (where the radar altitude is 0)
+// down, once it's in view (on this scale below ~460 ft)
+function groundBand(ft, groundFt) {
+  const y = ALT.y + ALT.h / 2 - (groundFt - ft) * 0.25
+  if (y >= ALT.y + ALT.h) return
+  const top = Math.max(ALT.y, y)
+  ctx.save()
+  ctx.beginPath(); ctx.rect(ALT.x, top, ALT.w, ALT.y + ALT.h - top); ctx.clip()
+  ctx.fillStyle = C.earth; ctx.globalAlpha = 0.85; ctx.fillRect(ALT.x, top, ALT.w, ALT.y + ALT.h - top)
+  ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 2
+  for (let d = -ALT.h; d < ALT.w + ALT.h; d += 9) {
+    ctx.beginPath(); ctx.moveTo(ALT.x + d, y); ctx.lineTo(ALT.x + d - ALT.h, y + ALT.h); ctx.stroke()
+  }
+  ctx.strokeStyle = C.line; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(ALT.x, y); ctx.lineTo(ALT.x + ALT.w, y); ctx.stroke()
+  ctx.restore()
+}
+
+// the radar altitude, low right in the attitude area beside the altitude tape, shown below SETTINGS.raMaxFt (as
+// real units: blank above), with a little hysteresis so it doesn't flicker at the limit. Finer steps near the ground.
+// The label is amber while this plane has no zero (SYS page): it then reads from a point inside the plane, a few
+// feet high on the ground.
+const RA_HYST_FT = 50
+let raShown = false
+function radarAlt(f, zeroed) {
+  if (!num(f.ra)) { raShown = false; return }
+  const ft = f.ra * FT
+  raShown = ft < SETTINGS.raMaxFt + (raShown ? RA_HYST_FT : 0)
+  if (!raShown) return
+  const step = ft > 200 ? 10 : ft > 50 ? 5 : 1
+  const w = 72, h = 22, x = ATT.x + ATT.w - w - 4, y = ATT.y + ATT.h - 16
+  ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(x, y - h / 2, w, h)
+  text("RA", x + 5, y, 11, zeroed ? C.dim : C.inactive, "left")
+  text(String(Math.round(ft / step) * step), x + w - 5, y, 16, C.text, "right")
 }
 
 // non-linear: 60 % of the half-height reaches 1000 ft/min, the rest up to 3000
@@ -329,7 +367,7 @@ function draw() {
   }
   const f = state.fields || {}, from = state.from || {}, ap = state.ap
   attitude(f); speed(f, ap); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
-  cdi(state.nav); dtoLine(state.nav, state.dto); corners(f); modes(ap); status(state)
+  radarAlt(f, num(state.raZero)); cdi(state.nav); dtoLine(state.nav, state.dto); corners(f); modes(ap); status(state)
   if (state.plane === false || state.plane === undefined || state.plane === null) {
     ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)
     text(state.plane === false ? "Not a plane (no airplaneSurfaces, no profile)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),

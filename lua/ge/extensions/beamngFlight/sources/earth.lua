@@ -28,8 +28,16 @@ function M.read()
   -- held 200-330 ft high and VS read -2000 fpm while climbing (2026-12-05). ve / vn are turned by the frame's small
   -- north correction relative to x / y: negligible here.
   local vsCurv = (p.x and p.y and p.ve and p.vn) and (p.x * p.ve + p.y * p.vn) / R or 0
+  -- Height above the terrain (API 1.13, has('groundHeight')): of pose()'s point, the vehicle's position somewhere
+  -- inside the plane; core.lua subtracts the plane's zero for the radar altitude. groundHeight is nil until the
+  -- ground there is known (ask again next frame). It's bare terrain: no buildings or trees, unlike a real radar.
+  local agl
+  if p.x and p.y and p.z and api.has('groundHeight') then
+    local gz = api.groundHeight(p.x, p.y)
+    if type(gz) == 'number' then agl = p.z - gz end
+  end
   return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = (p.vu or 0) + vsCurv, vsCurv = vsCurv,
-    track = track }
+    track = track, agl = agl }
 end
 
 return M
