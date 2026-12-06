@@ -262,8 +262,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     (render CPU ~1.5-2 ms, 6-7 ms idle left).
   - Deleting thousands of our shape objects at once crashed the game twice (2026-12-06, identical SIGSEGV stack in
     the main thread, seconds after): 10000 TSStatics via `deleteAllObjects`, and `delete()` of a Forest holding 55000
-    items (the camera moving at the time). The engine seems to use the freed objects a frame later. Remove them in
-    small batches over several frames, or keep and hide / reuse them; untested which is safe. `crash-reports/`.
+    items (the camera moving at the time). The engine seems to use the freed objects a frame later.
+    `crash-reports/`. Safe (tested once, 100000 Forest items): `forestData:removeItem(item)` 300 a frame (~6 s), then
+    `delete()` the empty Forest. Keep each item handle `createNewItem` returns, to remove it.
+  - Scale, a 47 x 47 x 47 cube of Forest halos 2 m apart (all near and in view, KDEN): 100000 reached, added 1000 a
+    second; average frame 16.7 -> ~17.6 ms, render CPU flat ~1.5 ms, ~5 ms idle left throughout.
   - CPU time per engine phase (Render, Lua, FPSLimiter = idle under the cap, ...): `Engine.Debug.getLastPerformanceMetrics(t)`
     fills the table it is given (returns nothing); `VariableRegistry.get('$fps::cpuTime' / '$fps::waitForGPU', -1)`;
     `Engine.getCurrentFpsLimitReason()` (vsync, foreground / background caps, focus). `$fps::gpuTime` read -1 (off).

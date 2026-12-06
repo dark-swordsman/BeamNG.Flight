@@ -501,6 +501,9 @@ end
 local RAMP_MAX_FRAME_S = 0.5
 local RAMP_MAX_AVG_MS = 40
 local RAMP_EVERY_S = 1
+local CUBE_N = 47              -- a 47 x 47 x 47 cube (dark: the cube root of 100000), `spacing` m apart
+local TEAR_PER_FRAME = 300     -- removed per frame when stopping: deleting thousands at once crashed the game twice
+local tear = nil               -- { items, forest | group, kind, i }: the teardown in progress
 local ramp = nil
 
 local function spiral(k)   -- the k-th point of a square spiral round 0, 0 (0-based), in grid steps
@@ -523,12 +526,15 @@ function M.rampStop(reason)
   out('I', 'ramp: stopped (' .. tostring(reason) .. ') at ' .. ramp.n)
   ramp.results[#ramp.results + 1] = 'stopped: ' .. tostring(reason) .. ' at ' .. ramp.n
   M.lastRamp = ramp.results
+  tear = { items = ramp.items, kind = ramp.kind, forest = bench and bench.forest, group = bench and bench.group,
+    i = #ramp.items, t0 = os.clock() }
   ramp = nil
-  M.benchStop()
+  bench = nil   -- (its objects are the teardown's now)
 end
 
 function M.ramp(kind, step, max, spacing)
-  M.rampStop('restart')
+  if tear then return 'still tearing down the last ramp (' .. tear.i .. ' left): wait' end
+  if ramp then return 'a ramp is running: rampStop() first' end
   M.benchStop()
   local veh = getPlayerVehicle(0)
   if not veh then return 'no vehicle' end
@@ -561,7 +567,7 @@ function M.ramp(kind, step, max, spacing)
   end
   ramp = { kind = kind, step = tonumber(step) or 2000, max = math.min(100000, tonumber(max) or 100000),
     spacing = tonumber(spacing) or 20, x0 = p.x, y0 = p.y, z0 = p.z + 2, n = 0, wait = 0, results = {},
-    frames = 0, t = 0, render = 0, idle = 0, worst = 0, m = {} }
+    frames = 0, t = 0, render = 0, idle = 0, worst = 0, m = {}, items = {} }
   return 'ramping'
 end
 
@@ -571,11 +577,11 @@ local function rampAdd()
   local t0 = os.clock()
   local upto = math.min(r.max, r.n + r.step)
   for k = r.n, upto - 1 do
-    local i, j = spiral(k)
-    pos:set(r.x0 + i * r.spacing, r.y0 + j * r.spacing, r.z0)
+    local i, j, l = k % CUBE_N, math.floor(k / CUBE_N) % CUBE_N, math.floor(k / (CUBE_N * CUBE_N))
+    pos:set(r.x0 + (i - CUBE_N / 2) * r.spacing, r.y0 + (j - CUBE_N / 2) * r.spacing, r.z0 + l * r.spacing)
     if r.kind == 'forest' then
       mat:setPosition(pos)
-      bench.forest:getData():createNewItem(bench.itemData, mat, 1.6)
+      r.items[#r.items + 1] = bench.forest:getData():createNewItem(bench.itemData, mat, 1.6)
     else
       local o = createObject('TSStatic')
       o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_White.dae')
@@ -586,6 +592,7 @@ local function rampAdd()
       o.scale = vec3(1.6, 1.6, 1.6)
       o:registerObject('')
       bench.group:addObject(o.obj)
+      r.items[#r.items + 1] = o
     end
   end
   r.n, bench.n = upto, upto
@@ -613,6 +620,50 @@ local function rampUpdate(dtReal)
   r.frames, r.t, r.render, r.idle, r.wait = 0, 0, 0, 0, RAMP_EVERY_S
 end
 
+-- each frame while tearing down: the last TEAR_PER_FRAME items removed; then the empty Forest / group deleted
+local function tearUpdate()
+  local t = tear
+  if not t then return end
+  local stop = math.max(0, t.i - TEAR_PER_FRAME)
+  for k = t.i, stop + 1, -1 do
+    local it = t.items[k]
+    t.items[k] = nil
+    if t.kind == 'forest' then t.forest:getData():removeItem(it) else it:delete() end
+  end
+  t.i = stop
+  if t.i == 0 then
+    if t.forest then t.forest:delete() end
+    if t.group then t.group:delete() end
+    out('I', string.format('ramp: torn down in %.1f s', os.clock() - t.t0))
+    tear = nil
+  end
+end
+
+-- the cube's 8 corners as red dots round the plane, for framing the camera before a ramp (dark); gone once it starts
+local marks = nil
+function M.cubeMarks(spacing)
+  local veh = getPlayerVehicle(0)
+  if not veh then return 'no vehicle' end
+  local p, sp = veh:getPosition(), tonumber(spacing) or 2
+  marks = {}
+  for _, i in ipairs({ 0, CUBE_N - 1 }) do
+    for _, j in ipairs({ 0, CUBE_N - 1 }) do
+      for _, l in ipairs({ 0, CUBE_N - 1 }) do
+        marks[#marks + 1] = vec3(p.x + (i - CUBE_N / 2) * sp, p.y + (j - CUBE_N / 2) * sp, p.z + 2 + l * sp)
+      end
+    end
+  end
+  return #marks
+end
+local MARK = ColorF(1, 0.1, 0.1, 1)
+local function marksUpdate()
+  if ramp then marks = nil end
+  if not marks then return end
+  for _, m in ipairs(marks) do debugDrawer:drawDot(m, 14, MARK) end
+end
+
+function M.tearing() return tear and tear.i or 0 end
+
 function M.rampResults() return ramp and ramp.results or M.lastRamp end
 
 local updateBase = M.onUpdate
@@ -622,6 +673,9 @@ M.onUpdate = function(dtReal)
   if not ok then out('E', 'bench: ' .. tostring(err)); M.benchStop() end
   ok, err = pcall(rampUpdate, dtReal)
   if not ok then out('E', 'ramp: ' .. tostring(err)); M.rampStop('error') end
+  pcall(marksUpdate)
+  ok, err = pcall(tearUpdate)
+  if not ok then out('E', 'teardown: ' .. tostring(err)); tear = nil end
 end
 
 M.onExtensionUnloaded = function() M.rampStop('unloaded'); M.meshStop(); M.bbStop(); M.benchStop() end
