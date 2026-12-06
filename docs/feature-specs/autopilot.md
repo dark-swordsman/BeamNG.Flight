@@ -46,6 +46,13 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
   refused.
 - Pressing the button of the active vertical mode goes back to PIT; of the active lateral mode, to ROL.
 - **Behaviour change** from milestone 2: ALT no longer climbs to the bug.
+- **SPD** (the auto-throttle, #46) is a separate function, as on real aircraft: it holds the SPD bug with the
+  throttle with the autopilot on or off, and an autopilot disconnect (button, stick, trip limits) leaves it running.
+  It turns off with SPD again (an amber **SPD OFF** shows 5 s), or by itself: the pilot moving the throttle, airspeed
+  below `stopIas`, a vehicle reset, no speed from GE. Then **SPD OFF** stays amber on the PFD until SPD is pressed to
+  acknowledge it (the next press turns SPD on again). Engaging needs the profile's throttle mapping and `minIas`. In
+  FLC with the AP it drives the throttle to full / idle (THR); with the AP off there's no FLC, so it holds the bug.
+  The lever stays where SPD left it when it turns off (no thrust jump).
 - Low speed protection: the vertical modes' pitch is capped at the current pitch plus `gains.speed.kp` degrees per
   m/s of speed above the profile's `protectIas`, the speed predicted `gains.speed.kd` seconds ahead on the current
   trend: short of it the nose goes down until speed recovers, and the trend term keeps it from rocking around
@@ -88,7 +95,7 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
 ## UI
 
 - PFD: a mode line at the top in fixed columns (AP, lateral, vertical mode, green when active; armed modes in a
-  smaller white row under their column; SPD / THR on the right), heading bug on the heading tape, altitude bug on
+  smaller white row under their column; SPD / THR / SPD OFF on the right, also with the AP off), heading bug on the heading tape, altitude bug on
   the altitude tape (with its value above), VS bug on the VSI in VS mode. Vertical column: ALT 6200 / ALTS 8000 /
   VS +500 / FLC 120 / PIT.
 - Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / NAV / HDG / ALT / VS buttons, FLC

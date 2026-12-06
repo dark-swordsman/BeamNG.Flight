@@ -66,8 +66,8 @@ function stepWheel(e, r) {
 
 function on(mode) {
   const a = s.value
+  if (mode === "SPD") return !!a.at   // (the auto-throttle works with the AP off too)
   if (!(a.engaged || a.pending)) return false
-  if (mode === "SPD") return !!a.at
   return mode === "HDG" || mode === "NAV" ? a.lat === mode : a.vert === mode
 }
 function armed(mode) {

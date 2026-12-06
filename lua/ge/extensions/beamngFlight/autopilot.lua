@@ -19,6 +19,11 @@
 --                  active as the plane closes on it, and within ALT_BAND turns into ALT holding the bug
 --                  (updateVertical).
 -- So to change altitude: set the bug, then VS or FLC. Pressing the button of the active mode goes back to ROL / PIT.
+--
+-- SPD, the auto-throttle, is a separate function (as real ones: docs/references/autopilot.md): it holds the SPD bug
+-- with the throttle with the autopilot on or off, and an autopilot disconnect leaves it running. It turns off with SPD
+-- again, or by itself (the pilot moving the throttle, landed, vehicle reset): then an amber SPD OFF caution stays on
+-- the PFD until the pilot presses SPD to acknowledge it (a manual SPD off shows it for ATOFF_MANUAL_S).
 
 local M = {}
 
@@ -37,6 +42,7 @@ local ALT_BAND = 50 * FT          -- ALTS becomes ALT this close to the bug; VS 
 local ALTS_DECEL = 0.1 * 9.81    -- m/s²: the most the level-off slows the climb / descent (0.1 g; ours, not documented)
 -- LATER: find out how real units shape the altitude capture (g limit, lead from vertical speed; certification or
 -- design documents, e.g. autopilot performance standards) and record it in docs/references/autopilot.md
+local ATOFF_MANUAL_S = 5          -- SPD switched off by the pilot: the SPD OFF caution shows this long
 local FLASH_S = 10                -- an armed mode that becomes active flashes this long on the PFD (as real units)
 -- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
 -- (or Ctrl+L), a snapshot younger than RESUME_MAX_AGE_S (wall clock) for the same vehicle restores the bugs and, if it
@@ -56,6 +62,7 @@ local ap = {
   altHold = nil,                       -- m: what ALT holds (the altitude when pressed, or the bug after ALTS)
   thr = nil,                           -- FLC with SPD: 'CLB' (full power) / 'IDLE', shown as THR
   spd = nil, at = false,               -- auto-throttle: the IAS bug (m/s) and whether SPD holds it
+  atAlert = nil,                       -- SPD OFF caution: { left = s, or math.huge until acknowledged }
   pitchHold = 0,
   lowSpeed = false,                    -- near or below the profile's protectIas: the protection may be acting
   rollT = 0,                           -- the bank target sent last (rate limited)
@@ -116,9 +123,43 @@ local function save(ctx)
   if not ok then log('E', 'autopilot: saving ' .. RESUME_FILE .. ' failed: ' .. tostring(err)) end
 end
 
+-- SPD off. automatic: it cut itself (the caution stays until acknowledged); otherwise the pilot switched it off
+local function atOff(ctx, reason, automatic)
+  if not ap.at then return end
+  ap.at, ap.thr = false, nil
+  ap.atAlert = { left = automatic and math.huge or ATOFF_MANUAL_S }
+  if not automatic and ctx.veh then send(ctx.veh, string.format('if %s then %s.atDisengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
+  say('SPD off (' .. reason .. ')' .. (automatic and ': press SPD to acknowledge' or ''))
+  save(ctx)
+end
+
+-- SPD on: needs a plane flying, and a profile that maps its throttle. Doesn't need the autopilot.
+local function engageAt(ctx, flight)
+  local f = flight and flight.fields or {}
+  if not ctx.veh then say('SPD: no vehicle'); return false end
+  if not ctx.plane then say('SPD: not a plane'); return false end
+  local p, name = prof, profModel
+  if not (p and (ap.engaged or ap.pending)) then p, name = loadProfile(ctx.model) end
+  if not p then say('SPD: no plane profile'); return false end
+  if not p.throttle then say('SPD: no throttle mapping for ' .. tostring(ctx.model) .. ' (planes/<model>.lua throttle)'); return false end
+  if (f.ias or 0) < p.limits.minIas then
+    say(string.format('SPD: too slow to engage (%.0f kt, needs %.0f)', (f.ias or 0) * 1.943844, p.limits.minIas * 1.943844))
+    return false
+  end
+  prof, profModel = p, name
+  ap.spd = ap.spd or (f.ias and math.floor(f.ias / KT + 0.5) * KT)
+  if not ap.spd then say('SPD: no airspeed'); return false end
+  send(ctx.veh, string.format('if not %s then extensions.load(%q) end; %s.atEngage(%s)', VEH_EXT, VEH_EXT, VEH_EXT, luaLiteral(p)))
+  ap.at, ap.atAlert = true, nil
+  log('I', 'autopilot: SPD on (' .. tostring(p.name) .. ')')
+  return true
+end
+
+-- the autopilot off (SPD stays on: it's a separate function), except when our code unloads
 local function disengage(ctx, reason)
+  if reason == 'mod unloaded' then ap.at = false end
   if not (ap.engaged or ap.pending) then return end
-  ap.engaged, ap.pending, ap.at = false, false, false
+  ap.engaged, ap.pending = false, false
   ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil
   if ctx.veh then send(ctx.veh, string.format('if %s then %s.disengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
   say('off (' .. reason .. ')')
@@ -138,7 +179,7 @@ local function engage(ctx, flight)
     return false
   end
   prof, profModel = p, name
-  ap.lat, ap.vert, ap.at = 'ROL', p.pitchSign and 'PIT' or 'NONE', false
+  ap.lat, ap.vert = 'ROL', p.pitchSign and 'PIT' or 'NONE'
   ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil
   ap.flash = { lat = 0, vert = 0 }
   ap.pitchHold, ap.rollT = f.pitch, f.roll
@@ -172,7 +213,8 @@ local function tryResume(dt, ctx, flight)
   local r = resume
   resume = nil
   ap.hdg, ap.alt, ap.vs, ap.spd = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs, tonumber(r.spd)
-  if not r.engaged then log('I', 'autopilot: bugs restored after a reload'); return end
+  if r.at == true and ap.spd then engageAt(ctx, flight) end
+  if not r.engaged then log('I', 'autopilot: bugs restored after a reload' .. (ap.at and ', SPD on' or '')); return end
   if not engage(ctx, flight) then return end   -- (engage says why)
   local leg = flight.nav and flight.nav.dtk
   ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or r.lat == 'NAV' and leg and 'NAV' or 'ROL'
@@ -183,7 +225,6 @@ local function tryResume(dt, ctx, flight)
       or (r.vert == 'FLC' and ap.alt and ap.spd) and 'FLC' or r.vert == 'VS' and 'VS' or 'PIT'
     ap.pitchHold = tonumber(r.pitchHold) or f.pitch
   end
-  ap.at = r.at == true and ap.spd ~= nil and prof.throttle ~= nil
   log('I', 'autopilot: resuming after a reload (' .. ap.lat .. ' / ' .. ap.vert .. (ap.at and ' / SPD' or '') .. ')')
 end
 
@@ -245,12 +286,11 @@ function M.command(name, arg, ctx, flight)
       if nearBug then say('FLC: the altitude bug is at the current altitude, so it is held (set the bug first)') end
     end
   elseif name == 'spd' then
-    -- SPD: the auto-throttle holds the speed bug (engages the autopilot: the speed loop runs in its vehicle side)
-    if ap.at then ap.at = false; say('SPD off'); return end
-    if not engage(ctx, flight) then return end
-    if not (prof and prof.throttle) then say('SPD: no throttle mapping for ' .. tostring(ctx.model) .. ' (planes/<model>.lua throttle)'); return end
-    ap.spd = ap.spd or (f.ias and math.floor(f.ias / KT + 0.5) * KT)
-    ap.at = ap.spd ~= nil
+    -- SPD: the auto-throttle holds the speed bug, autopilot or not. Pressed while the SPD OFF caution from an
+    -- automatic disconnect shows: acknowledges it (as a real disconnect switch cancels the caution); next press: on.
+    if ap.at then atOff(ctx, 'pilot', false)
+    elseif ap.atAlert and ap.atAlert.left == math.huge then ap.atAlert = nil; say('SPD OFF acknowledged')
+    else engageAt(ctx, flight) end
   elseif name == 'spdBug' then
     local base = ap.spd or (f.ias and math.floor(f.ias / KT + 0.5) * KT)
     if base then ap.spd = math.max(0, base + arg * KT) end
@@ -280,14 +320,12 @@ end
 function M.report(vehId, kind, msg, ctx)
   if vehId ~= ctx.vehId then return end
   if kind == 'warn' then say(tostring(msg)); return end
-  if kind == 'atOff' then
-    if ap.at then ap.at = false; say('SPD off (' .. tostring(msg) .. ')'); save(ctx) end
-    return
-  end
+  if kind == 'atOff' then atOff(ctx, tostring(msg), true); return end
   if kind == 'on' then
     if ap.pending then ap.pending, ap.engaged = false, true; say('on (' .. tostring(prof and prof.name) .. ')') end
   elseif kind == 'off' then
-    if ap.engaged or ap.pending then ap.engaged, ap.pending, ap.at = false, false, false; say('off (' .. tostring(msg) .. ')'); save(ctx) end
+    -- (SPD isn't touched: the vehicle reports it separately when it stops too)
+    if ap.engaged or ap.pending then ap.engaged, ap.pending = false, false; ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil; say('off (' .. tostring(msg) .. ')'); save(ctx) end
   end
 end
 
@@ -297,7 +335,7 @@ function M.vehicleChanged(ctx)
     ap.engaged, ap.pending = false, false
     say('off (vehicle changed)')
   end
-  ap.hdg, ap.alt, ap.spd, ap.at = nil, nil, nil, false
+  ap.hdg, ap.alt, ap.spd, ap.at, ap.atAlert = nil, nil, nil, false, nil
   ap.altHold, ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil, nil
 end
 
@@ -364,7 +402,20 @@ function M.update(dt, ctx, flight)
   ap.lowSpeed = false
   ap.thr = nil
   ap.flash.lat, ap.flash.vert = math.max(0, ap.flash.lat - dt), math.max(0, ap.flash.vert - dt)
-  if not ap.engaged then return end
+  if ap.atAlert then
+    ap.atAlert.left = ap.atAlert.left - dt
+    if ap.atAlert.left <= 0 then ap.atAlert = nil end
+  end
+  sendIn = sendIn - dt
+  local sendNow = sendIn <= 0 and ctx.veh ~= nil
+  if sendNow then sendIn = SEND_S end
+  local function sendSpeed()   -- (SPD's target: the bug, or THR full / idle in FLC)
+    if sendNow and ap.at and ap.spd then
+      send(ctx.veh, string.format('if %s then %s.setSpeed(%.3f, %s) end', VEH_EXT, VEH_EXT, ap.spd,
+        ap.thr and string.format('%q', ap.thr) or 'nil'))
+    end
+  end
+  if not ap.engaged then sendSpeed(); return end
   local f = flight and flight.fields or {}
   local L = prof.limits
   ap.lowSpeed = ap.vert ~= 'NONE' and f.ias ~= nil and f.ias < L.protectIas + LOW_SPD_MARGIN
@@ -421,12 +472,10 @@ function M.update(dt, ctx, flight)
   -- true VS target (fields.vsCurv: 0 off BeamNG.Earth)
   if mode == 'vs' then value = value - (f.vsCurv or 0) end
 
-  sendIn = sendIn - dt
-  if sendIn <= 0 and ctx.veh then
-    sendIn = SEND_S
-    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f, %s, %d, %s) end', VEH_EXT, VEH_EXT, ap.rollT, mode,
-      value, ap.at and ap.spd and string.format('%.3f', ap.spd) or 'nil', dir, ap.thr and string.format('%q', ap.thr) or 'nil'))
+  if sendNow then
+    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f, %d) end', VEH_EXT, VEH_EXT, ap.rollT, mode, value, dir))
   end
+  sendSpeed()
 end
 
 -- The core is unloading (mod off, or a reload of beamngFlight_core): also unload the vehicle side, so the next
@@ -441,7 +490,7 @@ end
 function M.ui()
   return {
     engaged = ap.engaged, pending = ap.pending, lat = ap.lat, vert = ap.vert,
-    latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr,
+    latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr, atAlert = ap.atAlert ~= nil or nil,
     flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     vertical = prof == nil or prof.pitchSign ~= nil,

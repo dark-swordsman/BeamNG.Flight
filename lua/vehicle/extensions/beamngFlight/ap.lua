@@ -6,6 +6,11 @@
 -- happens in the extensions' updateGFX hook, which lua/vehicle/main.lua runs after controller.updateGFX (a flight
 -- controller writes stick + trim there) and before hydros.updateGFX (which moves the surfaces): the pilot's input and
 -- trim stay in.
+--
+-- The auto-throttle (SPD) is a separate function, as on real aircraft (docs/references/autopilot.md): GE engages it
+-- with atEngage and sends it a speed ~30 Hz (setSpeed); it runs with the autopilot on or off, and an autopilot
+-- disconnect leaves it running. It stops on SPD (GE), the pilot moving the throttle, airspeed below stopIas (landed),
+-- a vehicle reset, or no speed from GE for TARGET_TIMEOUT_S; each automatic stop is reported ('atOff').
 
 local M = {}
 
@@ -52,7 +57,11 @@ local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008, kd = 0.08 }   -- throttle p
 local SPD_IAS_TAU_S = 1.5
 local SPD_TREND_TAU_S = 1.5
 local THROTTLE_RATE = 0.25                               -- the most the lever moves per second
-local at = { on = false, lever = 0, i = 0, thr = false }   -- thr: the lever is being driven to full / idle (FLC)
+local at = { on = false, lever = 0, i = 0, thr = false }   -- on: the loop has started (lever state valid); thr: the
+                                                         -- lever is being driven to full / idle (FLC)
+local atProf = nil             -- the profile SPD was engaged with (nil: SPD off)
+local atTgt, atAge = nil, 0    -- { spd = m/s, thr = 'CLB' / 'IDLE' / nil }, and its age
+local atTraceIn = 0
 -- FLC (flight level change): pitch holds an airspeed. The pitch target is the current pitch plus kp degrees per m/s of
 -- IAS above the target, plus kd seconds of the IAS trend (nose up slows the plane; the trend term damps it, as in the
 -- low speed protection). Starting values, to be tuned in game; a profile can set gains.flc.
@@ -79,7 +88,6 @@ local function stop(reason, tell)
   local c = ctl.controller and controller.getController(ctl.controller)
   for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = false end end
   engaged, tgt, ail, ele = false, nil, 0, 0
-  at.on, at.thr = false, false   -- (the lever stays where SPD left it, as a real auto-throttle leaves the levers)
   log('I', 'beamngFlight', 'ap: disengaged: ' .. tostring(reason))
   if tell then report('off', reason) end
 end
@@ -132,11 +140,13 @@ local function throttleRange(t) return t.min or 0, t.max or 1 end
 -- the lever's position now (the first electric named)
 local function leverNow(t) return tonumber(electrics.values[t.lever[1]]) or 0 end
 
-local function atStop(reason)
-  if not at.on then return end
-  at.on = false
+-- SPD off: the lever stays where SPD left it, as a real auto-throttle leaves the levers (no thrust jump). tell: report
+-- it to GE (an automatic disconnect; GE shows the SPD OFF caution)
+local function atStop(reason, tell)
+  if not atProf then return end
+  atProf, atTgt, at.on, at.thr = nil, nil, false, false
   log('I', 'beamngFlight', 'ap: SPD off: ' .. tostring(reason))
-  report('atOff', reason)
+  if tell ~= false then report('atOff', reason) end
 end
 
 -- the pilot moving the throttle: any of the profile's pilot electrics or controller fields away from zero
@@ -151,7 +161,7 @@ end
 -- airliner's auto-throttle does in a flight level change.
 -- LATER: a climb power below full (per profile) for planes that shouldn't climb at full power
 local function throttleTo(dt, m, thr)
-  local t = prof.throttle
+  local t = atProf.throttle
   if not (t and t.lever) then return end
   if not at.on then at.on, at.lever = true, leverNow(t) end
   at.thr = true
@@ -164,7 +174,7 @@ end
 
 -- one step of the speed loop: PI on IAS, starting from the lever where the pilot left it, rate limited
 local function speedHold(dt, m, spd)
-  local t = prof.throttle
+  local t = atProf.throttle
   if not (t and t.lever) then return end
   if at.thr then at.on, at.thr = false, false end   -- (back from THR: start again from where the lever is)
   if not at.on then
@@ -175,7 +185,7 @@ local function speedHold(dt, m, spd)
   end
   if throttlePilot(t) then return atStop('pilot throttle') end
   local lo, hi = throttleRange(t)
-  local G = prof.gains.speedHold or DEFAULT_SPEED_GAINS
+  local G = atProf.gains and atProf.gains.speedHold or DEFAULT_SPEED_GAINS
   local prev = at.ias
   at.ias = at.ias + ((m.ias or 0) - at.ias) * min(1, dt / SPD_IAS_TAU_S)
   at.trend = at.trend + ((at.ias - prev) / dt - at.trend) * min(1, dt / SPD_TREND_TAU_S)
@@ -207,14 +217,54 @@ end
 
 function M.disengage(reason) stop(reason or 'GE', false) end
 
+-- SPD on with this profile (its throttle mapping, gains.speedHold, limits.stopIas); the speed comes with setSpeed
+function M.atEngage(profile)
+  if not (profile and profile.throttle and profile.throttle.lever) then return report('atOff', 'no throttle mapping') end
+  atProf, atTgt, atAge, atTraceIn = profile, nil, 0, 0
+  at.on, at.thr = false, false   -- (the loop starts from wherever the lever is)
+  log('I', 'beamngFlight', 'ap: SPD engaged with profile ' .. tostring(profile.name))
+end
+
+function M.atDisengage(reason) atStop(reason or 'GE', false) end
+
+-- spd: the IAS to hold (m/s); thr: FLC with the AP, 'CLB' / 'IDLE' (the lever to full / idle) instead
+function M.setSpeed(spd, thr)
+  atTgt = { spd = spd, thr = thr }
+  atAge = 0
+end
+
 -- spd: the IAS to hold with the throttle (m/s), or nil for no auto-throttle
--- dir: FLC's direction (+1 climb, -1 descend); thr: FLC with SPD on, 'CLB' / 'IDLE' (the lever to full / idle)
-function M.setTargets(roll, mode, value, spd, dir, thr)
-  tgt = { roll = roll, mode = mode, value = value, spd = spd, dir = dir or 0, thr = thr }
+-- dir: FLC's direction (+1 climb, -1 descend)
+function M.setTargets(roll, mode, value, dir)
+  tgt = { roll = roll, mode = mode, value = value, dir = dir or 0 }
   tgtAge = 0
 end
 
 -- ---- every frame ----------------------------------------------------------------------------------
+
+-- the auto-throttle's part of a trace line
+local function atTrace()
+  if not (atProf and atTgt and at.on) then return '' end
+  if at.thr then return string.format(' | THR %s lever %.2f', tostring(atTgt.thr), at.lever) end
+  return string.format(' | spd %.0f ias~ %.1f (%+.2f/s) thr %.2f i %.2f', (atTgt.spd or 0) * 1.943844,
+    (at.ias or 0) * 1.943844, (at.trend or 0) * 1.943844, at.lever, at.i)
+end
+
+-- the auto-throttle, each probe reading while SPD is on (autopilot on or off)
+local function atFly(m, dt)
+  if not atTgt then return end
+  if (m.ias or 0) < (atProf.limits and atProf.limits.stopIas or 0) then
+    return atStop(string.format('airspeed too low (%.0f kt)', (m.ias or 0) * 1.943844))
+  end
+  if atTgt.thr then throttleTo(dt, m, atTgt.thr) elseif atTgt.spd then speedHold(dt, m, atTgt.spd) end
+  if not engaged then   -- (the AP's trace carries SPD's part while it's engaged)
+    atTraceIn = atTraceIn - dt
+    if atTraceIn <= 0 and atProf then
+      atTraceIn = TRACE_S
+      log('I', 'beamngFlight', string.format('ap: SPD alone | ias %.0f%s', (m.ias or 0) * 1.943844, atTrace()))
+    end
+  end
+end
 
 -- The control law, run by the probe with each new reading (M.onProbe): the attitude it flies on is always this
 -- frame's, whichever extension the game updates first, and engaging can't run ahead of the probe's first reading.
@@ -273,9 +323,6 @@ local function fly(m, dt)
     eleT = clamp(G.pitch.kp * eP - G.pitch.kd * (m.pitchRate or 0) + iPitch, -L.authority, L.authority)
   end
 
-  -- auto-throttle
-  if tgt.thr then throttleTo(dt, m, tgt.thr) elseif tgt.spd then speedHold(dt, m, tgt.spd) elseif at.on then at.on, at.thr = false, false end
-
   -- low-pass and rate limit, then onto the plane's controls
   local k = min(1, dt / CMD_TAU_S)
   ailF, eleF = ailF + (ailT - ailF) * k, eleF + (eleT - eleF) * k
@@ -306,34 +353,40 @@ local function fly(m, dt)
       m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value)
         or tgt.mode == 'ias' and string.format('ias %.0f%s', tgt.value * 1.943844, tgt.dir > 0 and '^' or 'v') or '-',
       (m.ias or 0) * 1.943844, iasRate * 1.943844,
-      at.on and (at.thr and string.format(' | THR %s lever %.2f', tostring(tgt.thr), at.lever)
-        or string.format(' | spd %.0f ias~ %.1f (%+.2f/s) thr %.2f i %.2f', (tgt.spd or 0) * 1.943844,
-        (at.ias or 0) * 1.943844, (at.trend or 0) * 1.943844, at.lever, at.i)) or ''))
+      atTrace()))
   end
 end
 
 -- from beamngFlight_probe, every frame it has a reading
 function M.onProbe(m, dt)
-  if not engaged or dt <= 0 then return end
-  probeAge = 0
-  if not confirmed then
-    confirmed = true
-    log('I', 'beamngFlight', 'ap: first probe reading: on')
-    report('on', '')
+  if dt <= 0 then return end
+  if engaged then
+    probeAge = 0
+    if not confirmed then
+      confirmed = true
+      log('I', 'beamngFlight', 'ap: first probe reading: on')
+      report('on', '')
+    end
+    fly(m, dt)
   end
-  return fly(m, dt)
+  if atProf then atFly(m, dt) end
 end
 
 -- the watchdog: GE's targets and the probe's readings must keep coming
 local function updateGFX(dt)
-  if not engaged or dt <= 0 then return end
+  if dt <= 0 then return end
+  if atProf then
+    atAge = atAge + dt
+    if atAge > TARGET_TIMEOUT_S then atStop('no speed from the game (GE Lua reloaded?)') end
+  end
+  if not engaged then return end
   tgtAge, probeAge = tgtAge + dt, probeAge + dt
   if tgtAge > TARGET_TIMEOUT_S then return stop('no targets from the game (GE Lua reloaded?)', true) end
   if probeAge > PROBE_TIMEOUT_S then return stop('no attitude from beamngFlight_probe', true) end
 end
 
 M.updateGFX = updateGFX
-M.onReset = function() stop('vehicle reset', true) end
-M.onExtensionUnloaded = function() stop('unloaded', false) end
+M.onReset = function() stop('vehicle reset', true); atStop('vehicle reset') end
+M.onExtensionUnloaded = function() stop('unloaded', false); atStop('unloaded', false) end
 
 return M

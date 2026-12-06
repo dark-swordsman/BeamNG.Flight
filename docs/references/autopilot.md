@@ -23,6 +23,11 @@ Secondary: we have no FCOM itself, only quotes on
 https://wiki.flightgear.org/757/767_Autopilot_and_autothrottle and
 https://www.pprune.org/tech-log/661135-777-thr-mode-logic-2.html. Find a primary source before relying on details.
 
+**[AC-25.1329]** FAA Advisory Circular AC 25.1329-1C, *Approval of Flight Guidance Systems* (2014), chapter 3
+section 29 "Autothrust Engagement, Disengagement, and Indications" and section 30 "Override". Primary; transport
+category aircraft (airliners), the generic rules autopilots and auto-throttles are certified against.
+https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_25_1329-1C.pdf
+
 ## What we took
 
 Mode display
@@ -65,3 +70,14 @@ Navigation
   [G1000-PG] p. 434. How an armed NAV decides to capture isn't documented.
 - Generic: intercept with the heading bug, arm NAV; on reaching the course the heading mode disengages and NAV goes
   from armed to engaged. [FAA-AAH] p. 4-11 to 4-12.
+
+Auto-throttle (SPD, #46)
+- A separate function from the autopilot: its own engage controls, and its own quick disconnect on the thrust
+  levers (the autopilot's is on the control wheel). [AC-25.1329] section 29.a-b, p. 19-21. So disconnecting the
+  autopilot leaves it running, and it can run with the autopilot off.
+- Disconnecting it gives a caution: after an automatic disconnect it stays until the crew cancels it; after a
+  manual one, for some minimum period (or until cancelled). The engaged annunciation goes away. [AC-25.1329] 29.b(1),
+  p. 20.
+- The disconnect must be smooth, without a thrust jump. [AC-25.1329] 29.b(3), p. 20.
+- The pilot moving the thrust levers: it may stay engaged, or disconnect if that's unlikely to happen by accident
+  and is alerted. [AC-25.1329] 30.c(3), p. 22.

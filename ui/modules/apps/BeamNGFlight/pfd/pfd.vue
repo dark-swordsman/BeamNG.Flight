@@ -318,11 +318,15 @@ function corners(f) {
 // The autopilot's mode line, top centre, in fixed columns (AP, lateral, vertical) so nothing moves as modes change.
 // Active modes in green; armed modes (waiting to take over by themselves: NAV, ALTS, ALT) in a smaller white row
 // under their column. A mode that just went from armed to active flashes for 10 s (flashLat / flashVert), as real
-// units do. Right of them the auto-throttle: SPD and its bug, or THR CLB / THR IDLE while FLC drives the throttle.
+// units do. Right of them the auto-throttle, which works with the AP off too: SPD and its bug, THR CLB / THR IDLE
+// while FLC drives the throttle, or the amber SPD OFF caution after it disconnects (autopilot.lua).
 const MODE_COLS = [CX - 92, CX - 22, CX + 66]   // column centres
 function modes(ap) {
   if (!ap) return
   const y = 14, yArmed = 31
+  if (ap.thr) text("THR " + ap.thr, CX + 150, y, 13, C.mode)
+  else if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
+  else if (ap.atAlert) text("SPD OFF", CX + 150, y, 13, C.inactive)
   if (!(ap.engaged || ap.pending)) { text("AP OFF", CX, y, 13, C.dim); return }
   const vert = ap.vert === "ALT" ? "ALT " + (num(ap.altHold) ? Math.round(ap.altHold * FT) : "")
     : ap.vert === "ALTS" ? "ALTS " + (num(ap.alt) ? Math.round(ap.alt * FT) : "")
@@ -334,8 +338,6 @@ function modes(ap) {
   if (!(ap.flashLat && blinkOff))
     text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
   if (vert && !(ap.flashVert && blinkOff)) text(vert, MODE_COLS[2], y, 13, C.mode)
-  if (ap.thr) text("THR " + ap.thr, CX + 150, y, 13, C.mode)
-  else if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
   for (const [str, x] of [[ap.latArmed, MODE_COLS[1]], [ap.vertArmed, MODE_COLS[2]]]) {
     if (!str) continue
     // (12 px on an opaque box: at 10 px on a faint box over the sky it went unnoticed, 2026-12-06)
