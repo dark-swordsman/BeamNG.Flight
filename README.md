@@ -8,6 +8,12 @@ BeamNG's own physics flies the plane; this mod adds what's around it.
 
 Status: early setup, nothing to use yet.
 
+> [!WARNING]
+> **Vibecoded:** this is AI slop. Use at your own risk.
+
+> [!NOTE]
+> This software is in very early development. It will likely break a lot of things and does not have nearly as many features as are planned. Use at your own risk.
+
 <img width="2495" height="1350" alt="image" src="https://github.com/user-attachments/assets/81478125-7d05-44c2-9f32-8052e80b31df" />
 
 ## Development
