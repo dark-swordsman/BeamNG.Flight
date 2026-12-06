@@ -111,10 +111,12 @@ function drawTile(g, img, sx, sy, size, z, x, y, project) {
       const bl = project(tileLat(v1, z), tileLon(u0, z))
       const w = Math.hypot(tr[0] - tl[0], tr[1] - tl[1])
       if (!(w > 0.01)) continue
-      const over = 1 + 0.75 / w   // (overlap a hair: no seams between pieces)
+      // (each piece reaches ~1 px past all four edges: its anti-aliased edge falls under the next piece, no seams
+      // even where low-zoom tiles land skewed)
+      const ex = 1 / w, ey = 1 / Math.max(0.01, Math.hypot(bl[0] - tl[0], bl[1] - tl[1]))
       g.save()
       g.transform(tr[0] - tl[0], tr[1] - tl[1], bl[0] - tl[0], bl[1] - tl[1], tl[0], tl[1])
-      g.drawImage(img, sx + i * step, sy + j * step, step, step, 0, 0, over, over)
+      g.drawImage(img, sx + i * step, sy + j * step, step, step, -ex, -ey, 1 + 2 * ex, 1 + 2 * ey)
       g.restore()
     }
   }
@@ -155,8 +157,10 @@ export function drawBaseTiles(g, layer, z, b, project, filter) {
 
 // ---- terrain ------------------------------------------------------------------------------------------------------
 // Terrain shading into the ground canvas g from Lua's 'BeamNGFlightTerrain' t, relative to altitude alt (m): each grid
-// point's cell (half a step each way) filled red or yellow. Returns { known, total, red, yellow } (points).
-export function drawTerrain(g, t, alt, project, style) {
+// point's cell (half a step each way) filled red or yellow. Returns { known, total, red, yellow }: points, red and
+// yellow only those within `seen` px of the canvas point (cx, cy), the part of the grid on screen (the grid reaches
+// past the view's corners, so shading off screen would hide "nothing near" from the status).
+export function drawTerrain(g, t, alt, project, style, cx, cy, seen) {
   const n = { known: 0, total: t.nx * t.ny, red: 0, yellow: 0 }
   const h = Array.isArray(t.h) ? t.h : Object.values(t.h || {})
   const hl = t.dLat / 2, hw = t.dLon / 2
@@ -169,9 +173,11 @@ export function drawTerrain(g, t, alt, project, style) {
         if (!(e > -99999)) continue
         const below = (alt - e) / FT
         const is = below < RED_FT ? "red" : below < YELLOW_FT ? "yellow" : null
-        if (cls === "red") { n.known++; if (is) n[is]++ }
+        if (cls === "red") n.known++
         if (is !== cls) continue
         const la = t.lat0 + r * t.dLat, lo = t.lon0 + c * t.dLon
+        const m = project(la, lo)
+        if (Math.hypot(m[0] - cx, m[1] - cy) <= seen) n[is]++
         const a = project(la - hl, lo - hw), b = project(la - hl, lo + hw), d = project(la + hl, lo + hw), q = project(la + hl, lo - hw)
         g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(d[0], d[1]); g.lineTo(q[0], q[1]); g.closePath()
       }

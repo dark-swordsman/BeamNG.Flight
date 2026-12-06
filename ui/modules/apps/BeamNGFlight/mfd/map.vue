@@ -179,7 +179,7 @@ function groundCanvas(F) {
     if (L.base === "sat" && (moved || key !== ground.key)) askCredits(boxAround(f.lat, f.lon, props.range * NM * 1.7))
     if (S.base.dim) { g.fillStyle = S.base.dim; g.fillRect(0, 0, half * 2, half * 2) }
   } else { missingTiles = []; tileStat = null }
-  terrainStat = L.terrain && terrainData && num(f.alt) ? drawTerrain(g, terrainData, f.alt, project, S.terrain) : null
+  terrainStat = L.terrain && terrainData && num(f.alt) ? drawTerrain(g, terrainData, f.alt, project, S.terrain, half, half, Math.hypot(F.w, F.h) / 2) : null
   Object.assign(ground, { lat: f.lat, lon: f.lon, key, alt: num(f.alt) ? f.alt : null, at: now, half, dirty: false })
   const ms = performance.now() - t0
   gperf.n++; gperf.sum += ms; gperf.max = Math.max(gperf.max, ms)
