@@ -57,12 +57,15 @@ Agreed with dark 2026-12-06. Rules and numbers: `docs/references/airport-lightin
 JO 7110.65 3-4). BeamNG.Earth draws the runways (surface, markings) but no lights; KBJC 30R's drawn threshold matched
 OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours for the foreseeable future (dark).
 
-- **Drawing:** points of light in the 3D world with `debugDrawer:drawDot` (a dot of fixed pixel size at a world
-  position, batched by the engine): visible far off as real runway lights are, and its colour can be worked out per
-  frame from where the camera is (PAPI red / white, threshold green outward / red inward, flashers). First a test on
-  KBJC 30R: does it hide behind terrain and buildings, does fog dim it, what do ~2000 dots a frame cost. Glow meshes
-  for bloom: later polish if needed. Placed with `beamngEarth_api.toGame`, heights from its `groundHeight`,
-  recomputed after a rebase.
+- **Drawing** (tested on KBJC, 2026-12-06; findings in docs/QUIRKS.md): each airport's steady lights as one runtime
+  mesh (`ProceduralMesh`), built once, nothing per frame; fog, cloud and occlusion come with it. Each light a small
+  glowing core (0.4 m, PBR emissive, ~150 nits at night) plus a soft halo in its colour (the game's corona texture,
+  corona-style material): the halo carries the glow, since brighter cores clip to white at night. Directional
+  colours from one-sided quads (green facing out of the threshold, red facing in), as a real fixture's lenses.
+  Brightness follows the game's day / dusk / night (materials set when it changes, as BeamNG.Earth's night lights).
+  Beyond a few km, where the meshes fade, thinned and capped `drawDot` dots keep airports visible; the dots also
+  draw what changes per frame (PAPI, flashers). The beacon: a real light with a flare, later (option 4).
+  Positions via `beamngEarth_api.toGame` / `groundHeight`; after a rebase the mesh object is moved, not rebuilt.
 - **What each runway end has:** rules, since OurAirports has only `lighted`, length, width and the airport's kind.
   Edge + threshold / end lights on lighted runways (HIRL-style on large airports' long runways, MIRL otherwise);
   PAPI on every lighted end (4 boxes at medium / large airports or >= 6000 ft, else 2); approach lights at large
