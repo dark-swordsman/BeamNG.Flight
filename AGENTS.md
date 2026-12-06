@@ -43,6 +43,11 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   scattered through the code.
 - Fail loudly, not silently. Each part runs in `pcall`, checks its hook targets exist, and reports an error or
   `inactive` with a reason, visibly in the UI and in the log. A broken part never breaks the others.
+- Bounded loops. Our code runs on the game's main thread, where `pcall` catches errors but not hangs: a loop that
+  never ends freezes the whole game. No recursion (tail calls included) or `while` / `repeat` over game or user data
+  without a cap on its iterations, unless every pass plainly moves toward the end (an index advancing through a
+  string or list); hitting a cap logs an error and stops. (The navigator's sequencing once looped
+  forever and hung the game, 2026-12-06; #47.)
 - Hook, don't edit. Never change BeamNG.Earth's, the game's or a plane mod's files; undo hooks cleanly when a part is
   turned off.
 - Behave like real avionics. Before designing how a feature works (modes, buttons, what couples to what), check how
