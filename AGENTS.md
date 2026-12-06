@@ -106,7 +106,7 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   asking. Point dark at Mod Dev Tools rather than Ctrl+L when they reload by hand.
 - Stream goals: while OBS is running, keep the goal list on dark's stream current with `dev/goals.py` (its docstring
   has the commands; it does nothing when OBS isn't running). One run per issue or task: the title names it, with the
-  issue's name ("BeamNG.Flight #46: SPD without the autopilot"), and the goals are its steps and tests, short.
+  issue's name, no project name (it gets cut off on stream: "#46: SPD without the autopilot"), and the goals are its steps and tests, short.
   Starting a new issue or task: set the title, `set` its goals (clears the timer) and `start` the timer. During it,
   `split` as each goal is done, and change the list with `add` / `insert` / `edit` / `remove` (`set` would clear the
   timer). The API's address is in the gitignored `dev/goals.url`.
