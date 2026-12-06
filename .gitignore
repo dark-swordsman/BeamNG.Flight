@@ -14,3 +14,6 @@ lua/ge/extensions/beamngFlight/data/airports.tsv
 
 # Stream goals API address (dev/goals.py); machine-specific
 dev/goals.url
+
+# Local reference stills (screenshots of others' videos / photos): kept on this machine, cited by link only
+docs/references/local/

@@ -120,3 +120,19 @@ either side)
 **Control** ([AIM] 2-1-7, 2-1-8): the tower sets the lights; at untowered airports the pilot keys the microphone 7 /
 5 / 3 times in 5 seconds for high / medium / low, on for 15 minutes. Needs radios (#48); until then our lights are
 on from dusk to dawn.
+
+## Visual references
+
+**[LAX25L]** Night landing on runway 25L at Los Angeles (LAX), cockpit video by High Pressure Aviation Films,
+YouTube. Secondary: what the lights look like, not where they go or why. https://www.youtube.com/watch?v=qX7MvzaGVAM
+(Stills are kept locally, gitignored, in `docs/references/local/lax-25l-night/`.)
+- From a few miles out, over a bright city, the runway shows as **thin lines of colour**: white edge lines, the
+  green threshold bar across the full width, blue taxiway edges and green taxiway centre lines alongside. The
+  approach lights are the brightest thing there, a white centre row with red side rows near the threshold.
+- On short final every light is **a small sharp point with only a little glow**, colours saturated (green, red, blue
+  stay coloured). Only the apron floodlights bloom into large blobs. Rows of points merge into lines with distance.
+- Over the threshold: white edge lights, the centre line, touchdown zone bars (3 lights each, both sides of the
+  centre line), all small and low.
+- What we take: keep halos small, with saturated colour (fits the ~150 nits finding in docs/QUIRKS.md). Far away a
+  runway should still read as lines, which is where thinned dots may come in. Taxiway lights (AIM 2-1-10) make up a
+  large share of the picture once BeamNG.Earth draws taxiways.
