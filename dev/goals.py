@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Stream goals (development only): the goal list shown on dark's stream, through a splits-timer HTTP API
-(GET /goals/help for its contract). Agents keep it current while working: what we're on, what's next.
+(GET /goals/help for its contract). Agents keep it current while working: one run per issue or task (the title
+names it, the goals are its steps and tests); a new issue or task: title, set, start (AGENTS.md).
 
 Does nothing (exit 0, one line on stderr) while OBS isn't running, so it's always safe to call; --force skips that.
 The API's address comes from $STREAM_GOALS_URL or the gitignored dev/goals.url (one line, e.g. http://host:port).
 
   python3 dev/goals.py show                     the list (> = current, x = done) and the timer
-  python3 dev/goals.py title 'BeamNG.Flight #41'   the issues being worked on, numbers only
+  python3 dev/goals.py title 'BeamNG.Flight #46: SPD without the autopilot'   the issue or task, with its name
   python3 dev/goals.py set 'goal one' 'goal two' ...   replace the list (clears the timer)
   python3 dev/goals.py add 'text'               append
   python3 dev/goals.py insert N 'text'          insert at position N (1 = top)
@@ -14,8 +15,8 @@ The API's address comes from $STREAM_GOALS_URL or the gitignored dev/goals.url (
   python3 dev/goals.py remove N                 remove goal N
   python3 dev/goals.py split                    complete the current goal (needs the timer running)
   python3 dev/goals.py start | stop | reset | clear
-                                                the timer is dark's: start / stop / clear the splits (keep the
-                                                goals) / wipe everything
+                                                start the timer (from 0:00, at each new issue or task) / stop / clear
+                                                the splits (keep the goals) / wipe everything
 """
 import json
 import os
