@@ -263,8 +263,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   - Deleting thousands of our shape objects at once crashed the game twice (2026-12-06, identical SIGSEGV stack in
     the main thread, seconds after): 10000 TSStatics via `deleteAllObjects`, and `delete()` of a Forest holding 55000
     items (the camera moving at the time). The engine seems to use the freed objects a frame later.
-    `crash-reports/`. Safe (tested once, 100000 Forest items): `forestData:removeItem(item)` 300 a frame (~6 s), then
-    `delete()` the empty Forest. Keep each item handle `createNewItem` returns, to remove it.
+    `crash-reports/`. Removing a Forest's items in batches (`forestData:removeItem(item)`, 300 a frame) went fine,
+    but `delete()` of the then empty Forest crashed the game a second or two later as the camera moved (a third
+    crash, through a Lua call). Never delete a Forest: empty it and reuse it, as BeamNG.Earth does (`trees.lua`: a
+    pool of emptied Forests; "deleting a Forest whose items are in the physics' static collision hung the game").
+    Keep each item handle `createNewItem` returns, to remove it.
   - Scale, a 47 x 47 x 47 cube of Forest halos 2 m apart (all near and in view, KDEN): 100000 reached, added 1000 a
     second; average frame 16.7 -> ~17.6 ms, render CPU flat ~1.5 ms, ~5 ms idle left throughout.
   - CPU time per engine phase (Render, Lua, FPSLimiter = idle under the cap, ...): `Engine.Debug.getLastPerformanceMetrics(t)`
