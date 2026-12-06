@@ -47,6 +47,7 @@ Research done (2026-12-04): findings in docs/QUIRKS.md.
 | INFO | one airport: elevation, runways (idents, length, width, surface, lighted), position | now |
 | FPL | the flight plan | milestone 4 |
 | PROC | approaches | milestone 5 |
+| SYS | system pages: SETUP (settings), STATUS (versions), DEBUG (ours) | built 2026-12-06 |
 
 Softkeys along the bottom edge, labelled per page. A page bar along the top, or a softkey group, to change page.
 
@@ -55,6 +56,16 @@ goes direct, the wheel moves the selection; softkeys DTO, INFO (the selection), 
 box; ENTER, HDG, INFO, CLEAR. INFO: the target's or the selection's details and runways (bearing and distance worked
 out in the UI, so they stay live); DTO, NRST. Lua answers `airport('info', code)` with its own event,
 `BeamNGFlightAirportInfo`. The airports panel is gone. Theme: `state.light` from `core_environment.getLightState()`.
+
+SYS (2026-12-06), after real units' auxiliary system pages: softkeys SETUP / STATUS / DEBUG pick the view. SETUP is a
+list of settings with a cursor (wheel or click); ◀ ▶ step the value as a setup page's knob would, a click on the value
+steps it too, DEFAULT puts it back. Only changed values are stored (Lua, `/settings/beamngFlight/settings.json`,
+`settings.lua`), and the UI applies them over its `SETTINGS` defaults (`USER_SETTINGS` in `common.js` lists what's
+offered). STATUS shows the versions, as a real unit's system status page shows software and database versions:
+BeamNG.Flight (stamped into the release zip by `tools/release.sh`; a development copy shows that), the panel build, BeamNG.drive,
+BeamNG.Earth's app version and API version (`api.earthVersion()`, `api.version()`) and the vehicle. DEBUG holds
+switches for testing that no real unit has, on its own view so they don't pass for real features; first: repeat the
+flight plan. Deliberately not on HELP: HELP stays the manual.
 
 ## The map
 

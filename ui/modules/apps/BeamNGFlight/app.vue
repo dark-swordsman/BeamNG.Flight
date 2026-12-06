@@ -2,7 +2,7 @@
      clicks). Each instrument is its own component, placed by LAYOUT:
        PFD        pfd.vue        the flight state on a canvas
        autopilot  autopilot.vue  the AP panel
-       MFD        mfd.vue        pages (MAP, NRST, DTO, INFO) and softkeys
+       MFD        mfd.vue        pages (MAP, FPL, PLANS, NRST, DTO, INFO, SYS, HELP) and softkeys
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
@@ -18,21 +18,23 @@
 <script setup>
 import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { BUILD, SETTINGS, hello } from "./common.js"
+import { BUILD, SETTINGS, hello, setting, applySettings, SYS } from "./common.js"
 import Pfd from "./pfd.vue"
 import Autopilot from "./autopilot.vue"
 import Mfd from "./mfd.vue"
 
 defineOptions({ inheritAttrs: false })
 
-// where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape
-const PFD_H = SETTINGS.pfdHeightVh + "vh", PFD_W = "calc(" + PFD_H + " * 500 / 360)"
-const MFD_H = SETTINGS.mfdHeightVh + "vh"
-const LAYOUT = {
-  pfd: { left: "50%", bottom: "1vh", height: PFD_H, width: PFD_W, transform: "translateX(-50%)" },
-  ap: { bottom: "1vh", right: "calc(50% + " + PFD_W + " / 2 + 12px)", width: "330px" },
-  mfd: { top: "1vh", right: "1vh", height: MFD_H, width: "calc(" + MFD_H + " * 4 / 3)" },
-}
+// where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape. Follows the SYS page's sizes.
+const LAYOUT = computed(() => {
+  const PFD_H = SETTINGS.pfdHeightVh + "vh", PFD_W = "calc(" + PFD_H + " * 500 / 360)"
+  const MFD_H = SETTINGS.mfdHeightVh + "vh"
+  return {
+    pfd: { left: "50%", bottom: "1vh", height: PFD_H, width: PFD_W, transform: "translateX(-50%)" },
+    ap: { bottom: "1vh", right: "calc(50% + " + PFD_W + " / 2 + 12px)", width: "330px" },
+    mfd: { top: "1vh", right: "1vh", height: MFD_H, width: "calc(" + MFD_H + " * 4 / 3)" },
+  }
+})
 
 // shallow: a new object arrives with every message, nothing inside it changes on its own
 const state = shallowRef(null)
@@ -45,6 +47,7 @@ events.on("BeamNGFlightState", data => {
   if (!logged) { logged = true; console.log("beamngFlight " + BUILD + ": first state (vue)") }
 })
 events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
+events.on("BeamNGFlightSettings", applySettings)
 
 // "day" or "night": SETTINGS.theme, or with "auto" the game's lighting (state.light, from core_environment); night
 // while it's unknown
@@ -67,7 +70,11 @@ let again = null
 onMounted(() => {
   cover()
   hello(true)
-  again = setInterval(() => { hello(true); cover() }, 2000)   // (a GE Lua reload forgets the app is open)
+  setting("get")
+  again = setInterval(() => {
+    hello(true); cover()   // (a GE Lua reload forgets the app is open)
+    if (!SYS.versions.game) setting("get")   // (asked before Lua was loaded)
+  }, 2000)
 })
 onBeforeUnmount(() => { clearInterval(again); hello(false) })
 </script>

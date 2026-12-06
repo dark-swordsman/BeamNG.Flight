@@ -70,8 +70,10 @@ files = [f for f in sys.stdin.buffer.read().decode().split("\0") if f]
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(files):
         z.write(f, f)
-print(f"built {sys.argv[1]}: {len(files)} files")
-' "$zip_path"
+    # the version the SYS page shows (core.lua VERSION_FILE); a development copy has none and shows "dev"
+    z.writestr("lua/ge/extensions/beamngFlight/data/version.txt", sys.argv[2] + "\n")
+print(f"built {sys.argv[1]}: {len(files)} files, version {sys.argv[2]}")
+' "$zip_path" "$version"
 python3 - "$zip_path" "${GAME_DIRS[@]}" <<'EOF'
 import sys, zipfile
 names = zipfile.ZipFile(sys.argv[1]).namelist()

@@ -24,6 +24,7 @@ local planVersion = 0         -- bumped on every change (the UI asks for the pla
 local leg = nil               -- the active leg: { from = { lat, lon, ident }, to = waypoint, toIndex = i or nil,
                               --   direct = true for a direct-to }
 local ended = false           -- passed the last waypoint (NAV keeps the last leg's track)
+local repeatPlan = false      -- debug (SYS page): past the last waypoint, start the plan over (real units don't)
 local out = nil               -- this frame's numbers, for the flight state
 
 local function wp(a)
@@ -231,6 +232,16 @@ local function nextLegFrom(i)
   return { from = { lat = f.lat, lon = f.lon, ident = f.ident }, to = plan[i + 1], toIndex = i + 1 }
 end
 
+-- Repeat plan (debug): after the last waypoint, the leg to the first one; a closed plan (A B C D A) goes on with the
+-- leg to its second waypoint, since its last one is already the first.
+function M.setRepeat(on) repeatPlan = on == true end
+local function wrapLeg()
+  if not (repeatPlan and #plan >= 2 and leg.toIndex == #plan) then return nil end
+  local first, last = plan[1], plan[#plan]
+  if #plan >= 3 and geo.distance(first.lat, first.lon, last.lat, last.lon) < 100 then return nextLegFrom(1) end
+  return { from = { lat = last.lat, lon = last.lon, ident = last.ident }, to = first, toIndex = 1 }
+end
+
 function M.update(dt, flight)
   out = nil
   local f = flight and flight.fields or {}
@@ -241,7 +252,7 @@ function M.update(dt, flight)
   local xt, at = geo.crossAlong(a.lat, a.lon, b.lat, b.lon, f.lat, f.lon)
 
   -- sequencing: the next leg once the remaining distance along this one is within the turn's lead distance
-  local nxt = leg.toIndex and nextLegFrom(leg.toIndex)
+  local nxt = leg.toIndex and (nextLegFrom(leg.toIndex) or wrapLeg())
   if nxt then
     local gs = f.gs or 0
     local r = gs * gs / (G * math.tan(math.rad(TURN_BANK)))

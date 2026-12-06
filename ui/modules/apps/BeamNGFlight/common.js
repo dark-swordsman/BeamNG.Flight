@@ -1,10 +1,12 @@
 // Shared by the BeamNG.Flight app's components: user settings, units, number formatting, calls into GE Lua.
+import { reactive } from "vue"
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 19"
+export const BUILD = "flight 20"
 
-// Values a user should be able to change (a settings panel will override these; docs/SETTINGS.md lists them all)
-export const SETTINGS = {
+// Values a user should be able to change (docs/SETTINGS.md lists them all). Reactive: the SYS page's choices
+// (USER_SETTINGS, stored by Lua) are applied over these defaults.
+export const SETTINGS = reactive({
   pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
   mfdHeightVh: 40,                 // MFD height, % of the screen's height (top right); 4:3
   theme: "auto",                   // "auto" (day / night by the game's time of day), "day" or "night"
@@ -19,7 +21,42 @@ export const SETTINGS = {
   wheelResetMs: 1000,              // this long: back to the smallest step
   wheelFastRun: 7,                 // this many quick notches in a row: one step up
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
+  repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)
+})
+const DEFAULTS = { ...SETTINGS }
+
+// What the SYS page offers, in its order: SETUP (as a real unit's setup page) and DEBUG (ours only). Each takes one
+// of `values` (shown through `text`); the knob / arrows step through them.
+const range = (a, b, step) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step)
+export const USER_SETTINGS = {
+  SETUP: [
+    { key: "theme", label: "Display theme", values: ["auto", "day", "night"],
+      text: v => ({ auto: "AUTO (time of day)", day: "DAY", night: "NIGHT" })[v] },
+    { key: "pfdHeightVh", label: "PFD size", values: range(16, 50, 2), text: v => v + "% of screen height" },
+    { key: "mfdHeightVh", label: "MFD size", values: range(24, 70, 2), text: v => v + "% of screen height" },
+  ],
+  DEBUG: [
+    { key: "repeatPlan", label: "Repeat flight plan", values: [false, true], text: v => v ? "ON" : "OFF",
+      note: "Past the last waypoint the plan starts over (A B C D A flies the square again). Real units stop at the end." },
+  ],
 }
+
+// the versions Lua reports (core.lua versions()), for the SYS page's STATUS
+export const SYS = reactive({ versions: {} })
+
+// Lua's 'BeamNGFlightSettings' message: apply what the user changed over the defaults (unknown keys and values that
+// aren't on offer are ignored: an old file never breaks the panel)
+export function applySettings(msg) {
+  const vals = (msg && msg.values) || {}
+  for (const list of Object.values(USER_SETTINGS)) {
+    for (const s of list) {
+      const v = vals[s.key]
+      SETTINGS[s.key] = s.values.includes(v) ? v : DEFAULTS[s.key]
+    }
+  }
+  if (msg && msg.versions) SYS.versions = msg.versions
+}
+export function isDefault(key) { return SETTINGS[key] === DEFAULTS[key] }
 
 // SI (what Lua sends) to the units shown
 export const KT = 1.943844, FT = 3.280840, FPM = 196.850394
@@ -93,5 +130,11 @@ export function fpl(cmd, a, b) {
 }
 // the map: the airports and runways within radius m of lat / lon, answered with the 'BeamNGFlightMap' event
 export function mapView(lat, lon, radius) { core("map", [lat, lon, radius].map(x => String(Number(x)))) }
+// settings: 'get', or 'set' key value (the default: value null); answered with 'BeamNGFlightSettings'. A set shows at
+// once, before Lua's answer.
+export function setting(cmd, key, value) {
+  if (cmd === "set") SETTINGS[key] = value === null ? DEFAULTS[key] : value
+  core("settings", [JSON.stringify(cmd)].concat(key !== undefined ? [JSON.stringify(key), value === null || value === DEFAULTS[key] ? "nil" : JSON.stringify(value)] : []))
+}
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }

@@ -29,7 +29,9 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
   closer) and then tracks it. Real units often "arm" NAV and fly HDG until the intercept; we capture directly
   (simpler, and what many GPS-coupled autopilots do).
 - **End of the plan**: past the last waypoint, NAV keeps flying the last leg's track, and the navigator says so
-  ("end of plan").
+  ("end of plan"). Real units don't loop a plan: to fly a square again the pilot activates the first leg or goes
+  direct. For testing, SYS > DEBUG > Repeat flight plan wraps it: after the last waypoint the leg to the first, or for
+  a closed plan (A B C D A, last within 100 m of first) the leg to the second.
 
 ## Pieces, in build order
 

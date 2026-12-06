@@ -1,8 +1,18 @@
-# Settings (for the future settings panel)
+# Settings
 
-Everything a user should be able to change. The panel doesn't exist yet; until it does, each value lives as a
-default in one place in the code (named below), so the panel can later override it there. Add to this list whenever
-a new value looks like a preference rather than a fact.
+Everything a user should be able to change. Each value lives as a default in one place in the code (named below).
+The MFD's SYS page (SETUP, DEBUG) offers some of them, listed in `USER_SETTINGS` (`ui/modules/apps/BeamNGFlight/common.js`):
+the user's changes are stored in `/settings/beamngFlight/settings.json` and applied over the defaults. Add to this list
+whenever a new value looks like a preference rather than a fact.
+
+## On the SYS page
+
+| setting | default | where |
+|---|---|---|
+| Display theme (SETUP) | Auto | `SETTINGS.theme` |
+| PFD size (SETUP) | 28 | `SETTINGS.pfdHeightVh` |
+| MFD size (SETUP) | 40 | `SETTINGS.mfdHeightVh` |
+| Repeat flight plan (DEBUG) | off | `SETTINGS.repeatPlan`, read by Lua (`nav.setRepeat`) |
 
 ## In place (a default in one spot, ready to be overridden)
 

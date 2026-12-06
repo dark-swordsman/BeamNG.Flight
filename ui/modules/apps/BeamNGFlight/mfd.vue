@@ -17,6 +17,7 @@
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
+      <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
       <MfdHelp v-else-if="page === 'HELP'" />
     </div>
     <div class="softkeys">
@@ -29,13 +30,14 @@
 <script setup>
 import { ref, shallowRef, computed, watch } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, arr, distance, airport, fpl, wheelStepper } from "./common.js"
+import { SETTINGS, USER_SETTINGS, arr, distance, airport, fpl, setting, wheelStepper } from "./common.js"
 import MfdNrst from "./mfdNrst.vue"
 import MfdDto from "./mfdDto.vue"
 import MfdInfo from "./mfdInfo.vue"
 import MfdMap from "./mfdMap.vue"
 import MfdFpl from "./mfdFpl.vue"
 import MfdPlans from "./mfdPlans.vue"
+import MfdSys from "./mfdSys.vue"
 import MfdHelp from "./mfdHelp.vue"
 
 const props = defineProps({
@@ -44,7 +46,7 @@ const props = defineProps({
   theme: { type: String, default: "night" },
 })
 
-const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "HELP"]
+const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "SYS", "HELP"]
 const events = useEvents()
 const page = ref("MAP")
 
@@ -143,6 +145,14 @@ function savePlan() {
   if (plans.value.some(p => p.name.toLowerCase() === n)) saveKey()
   else doSave()
 }
+
+// SYS: which view (SETUP, STATUS, DEBUG) and the cursor on its settings; the versions are asked again on opening
+// (BeamNG.Earth's app may have connected since, the vehicle changed)
+const sysView = ref("SETUP")
+const sysCur = ref(0)
+const sysPage = ref(null)
+watch(sysView, () => { sysCur.value = 0 })
+watch([page, sysView], ([p]) => { if (p === "SYS") setting("get") })
 
 // INFO: one airport in full, asked from Lua when the page opens or its airport changes
 const infoCode = ref(null)
@@ -250,6 +260,17 @@ const softkeys = computed(() => {
       { label: "INFO", title: "the target's details", act: d && (() => showInfo(d.ident)) },
       { label: "CLEAR", title: "clear direct-to", act: d && (() => airport("clear")) },
     ]
+  } else if (page.value === "SYS") {
+    const v = sysView.value
+    const cur = (USER_SETTINGS[v] || [])[sysCur.value]
+    keys = [
+      { label: "SETUP", title: "settings", on: v === "SETUP", act: () => { sysView.value = "SETUP" } },
+      { label: "STATUS", title: "versions", on: v === "STATUS", act: () => { sysView.value = "STATUS" } },
+      { label: "DEBUG", title: "switches for testing (not on real units)", on: v === "DEBUG", act: () => { sysView.value = "DEBUG" } },
+      { label: "◀", title: "previous value", act: cur && (() => sysPage.value && sysPage.value.step(-1)) },
+      { label: "▶", title: "next value", act: cur && (() => sysPage.value && sysPage.value.step(1)) },
+      { label: "DEFAULT", title: "put this setting back to its default", act: cur && (() => setting("set", cur.key, null)) },
+    ]
   } else if (page.value === "INFO") {
     const i = info.value
     keys = [
@@ -274,6 +295,11 @@ function wheel(e) {
   if (!onBar && page.value === "PLANS") {
     const n = notches(e)
     if (n) planCur.value = Math.max(0, Math.min(plans.value.length - 1, planCur.value + n))
+    return
+  }
+  if (!onBar && page.value === "SYS") {
+    const n = notches(e), l = (USER_SETTINGS[sysView.value] || []).length
+    if (n && l) sysCur.value = Math.max(0, Math.min(l - 1, sysCur.value + n))
     return
   }
   if (!onBar && page.value === "FPL") {   // move the cursor (the last row is the empty "end of plan" one)

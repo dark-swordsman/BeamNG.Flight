@@ -20,6 +20,8 @@ package.loaded['beamngFlight/direct'] = nil
 local direct = require('beamngFlight/direct')
 package.loaded['beamngFlight/nav'] = nil
 local nav = require('beamngFlight/nav')
+package.loaded['beamngFlight/settings'] = nil
+local settings = require('beamngFlight/settings')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -49,6 +51,8 @@ local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when t
 local UI_MAP_EVENT = 'BeamNGFlightMap'   -- the airports and runways around a point, when the MFD's map asks
 local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when it changes
 local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog), when the MFD asks or they change
+local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and the versions (SYS page), when asked
+local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
@@ -310,6 +314,41 @@ function M.fpl(cmd, a, b)
   airportsIn = 0
 end
 
+-- what the SYS page's STATUS shows: each part's version (BeamNG.Earth's while its app is connected)
+local function versions()
+  local v = { game = rawget(_G, 'beamng_versiond'), luaLoadedAt = LOADED_AT, vehicle = shared.model }
+  local ok, f = pcall(readFile, VERSION_FILE)
+  v.flight = ok and type(f) == 'string' and f:match('[%w%.%-]+') or 'dev'
+  local api = rawget(_G, 'beamngEarth_api')
+  if api then
+    local mok, major, minor = pcall(api.version)
+    if mok and major then v.earthApi = tostring(major) .. '.' .. tostring(minor) end
+    if type(api.earthVersion) == 'function' then
+      local eok, e = pcall(api.earthVersion)
+      v.earth = eok and e or nil
+    end
+  end
+  return v
+end
+
+-- the settings Lua itself uses
+local function applySettings()
+  nav.setRepeat(settings.get().repeatPlan == true)
+end
+
+-- settings from the SYS page (beamngFlight/settings.lua): 'get' (send them), 'set' key value (nil: the default). Both
+-- answered with UI_SETTINGS_EVENT: { values = what the user changed, versions }.
+function M.settings(cmd, key, value)
+  local ok, err = pcall(function()
+    local r
+    if cmd == 'set' then r = settings.set(key, value); applySettings() end
+    guihooks.trigger(UI_SETTINGS_EVENT, { values = settings.get(), versions = versions() })
+    return r
+  end)
+  if not ok then log('E', 'settings ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
+end
+
 -- the MFD's map: airports and runways within radius m of lat / lon (beamngFlight/map.lua), answered with UI_MAP_EVENT
 function M.map(lat, lon, radius)
   lat, lon, radius = tonumber(lat), tonumber(lon), tonumber(radius)
@@ -359,6 +398,9 @@ function M.onExtensionLoaded()
   local ok, err = pcall(airports.init, function(level, msg) log(level, msg) end)
   if not ok then log('E', 'airports.init: ' .. tostring(err)) end
   nav.init(function(level, msg) log(level, msg) end)
+  settings.init(function(level, msg) log(level, msg) end)
+  local sok, serr = pcall(applySettings)
+  if not sok then log('E', 'settings: ' .. tostring(serr)) end
   direct.init(function(level, msg) log(level, msg) end, airports, nav)
 end
 
