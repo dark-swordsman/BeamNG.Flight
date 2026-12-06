@@ -15,8 +15,8 @@ The mode is kept in $XDG_STATE_HOME/beamng-flight-dev/cpucap ("": no cap, N, or 
 
 AUTO: total CPU usage (/proc/stat) is sampled every POLL_S. When more than AUTO_HIGH_SHARE of the last AUTO_WINDOW_S's
 samples are above AUTO_HIGH_PCT, the cap drops to one CPU below what BeamNG.Earth used in that window (its cgroup's
-cpu.stat), then one more per window while that holds, down to AUTO_MIN_CPUS. When no more than AUTO_LOW_SHARE of the
-last AUTO_UP_S's samples are at or above AUTO_LOW_PCT and BeamNG.Earth is held at its cap (using AUTO_PINNED of it),
+cpu.stat), then one more per window while that holds, down to AUTO_MIN_CPUS. When at least AUTO_CALM_SHARE of the
+last AUTO_UP_S's samples are at or below AUTO_CALM_PCT and BeamNG.Earth is held at its cap (using AUTO_PINNED of it),
 the cap goes up one CPU, at most once per AUTO_UP_S, until there's none.
 
 Requests (JSON): {"cmd": "get"} or {"cmd": "set", "cpus": N, null or "auto"}. Answer: {"ok", "mode" ("off" |
@@ -38,8 +38,8 @@ ENFORCE_S = 2             # the cgroup found and the cap written again this ofte
 AUTO_HIGH_PCT = 90        # AUTO: total CPU usage above this...
 AUTO_HIGH_SHARE = 0.25    # ...in more than this share of the samples...
 AUTO_WINDOW_S = 5         # ...of the last this long: one CPU less, at most once per window
-AUTO_LOW_PCT = 75         # at or above this in no more than...
-AUTO_LOW_SHARE = 0.25     # ...this share of the samples...
+AUTO_CALM_PCT = 80        # at or below this in at least...
+AUTO_CALM_SHARE = 0.5     # ...this share of the samples...
 AUTO_UP_S = 30            # ...of the last this long, BeamNG.Earth held at its cap: one CPU more, at most once per this
 AUTO_PINNED = 0.9         # "held at its cap": using at least this share of it
 AUTO_MIN_CPUS = 2
@@ -199,11 +199,11 @@ class Auto:
                 log(f"auto: CPU above {AUTO_HIGH_PCT}% in {high} of the last {len(self.samples)} samples ({AUTO_WINDOW_S} s; BeamNG.Earth {used:.1f} CPUs): cap {self.cpus} -> {new}")
                 self.cpus, self.changed = new, now
                 return True
-        busy = sum(1 for t in self.long if t >= AUTO_LOW_PCT)
-        if (self.cpus is not None and len(self.long) == self.long.maxlen and busy <= AUTO_LOW_SHARE * len(self.long)
+        calm = sum(1 for t in self.long if t <= AUTO_CALM_PCT)
+        if (self.cpus is not None and len(self.long) == self.long.maxlen and calm >= AUTO_CALM_SHARE * len(self.long)
                 and now - self.changed >= AUTO_UP_S and (earth or 0) >= AUTO_PINNED * self.cpus):
             new = self.cpus + 1 if self.cpus + 1 < ncpu else None
-            log(f"auto: CPU at or above {AUTO_LOW_PCT}% in only {busy} of the last {len(self.long)} samples ({AUTO_UP_S} s) with BeamNG.Earth at its cap: cap {self.cpus} -> {new}")
+            log(f"auto: CPU at or below {AUTO_CALM_PCT}% in {calm} of the last {len(self.long)} samples ({AUTO_UP_S} s) with BeamNG.Earth at its cap: cap {self.cpus} -> {new}")
             self.cpus, self.changed = new, now
             return True
         return False
