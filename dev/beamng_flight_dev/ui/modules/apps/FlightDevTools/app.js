@@ -37,7 +37,9 @@ angular.module('beamng.apps')
             '<span style="flex:1;" title="{{ capTitle() }}">BeamNG.Earth CPUs <b>{{ capText() }}</b></span>' +
             '<span ng-if="cap.helper" ng-click="capStep(-1)" style="' + BTN + '">−</span>' +
             '<span ng-if="cap.helper" ng-click="capStep(1)" style="' + BTN + '">+</span>' +
-            '<span ng-if="cap.helper" ng-click="capOff()" style="' + BTN + '{{ cap.cpus == null ? \'opacity:.4;\' : \'\' }}">Off</span></div>' +
+            '<span ng-if="cap.helper" ng-click="capAuto()" style="' + BTN + '{{ cap.mode === \'auto\' ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}" title="lower the cap while the machine\'s CPU stays above 90 % (dev/cpucap.py)">AUTO</span>' +
+            '<span ng-if="cap.helper" ng-click="capOff()" style="' + BTN + '{{ cap.mode === \'off\' ? \'opacity:.4;\' : \'\' }}">Off</span></div>' +
+          '<div ng-if="cap.helper && cap.total != null" style="opacity:.6;font-size:11px;padding-left:2px;">CPU {{ cap.total | number:0 }} % · BeamNG.Earth {{ cap.earthCpus | number:1 }} CPUs</div>' +
           '<div ng-if="msg" style="margin-top:6px;font-size:12px;color:{{ msgColor }};">{{ msg }}</div>' +
         '</div>' +
       '</div>',
@@ -125,8 +127,9 @@ angular.module('beamng.apps')
       scope.capText = function () {
         var c = scope.cap
         if (!c.helper) return 'helper not running'
-        if (c.error) return (c.cpus == null ? 'off' : c.cpus) + ' (' + c.error + ')'
-        return c.cpus == null ? 'off (no cap)' : c.cpus
+        var n = c.cpus == null ? 'no cap' : c.cpus
+        var t = c.mode === 'auto' ? 'AUTO (' + n + ')' : c.mode === 'off' ? 'off (no cap)' : n
+        return c.error ? t + ' (' + c.error + ')' : t
       }
       scope.capTitle = function () {
         var c = scope.cap
@@ -137,11 +140,18 @@ angular.module('beamng.apps')
         var n = Math.max(1, (scope.cap.cpus == null ? 8 : scope.cap.cpus) + by)
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap(' + n + ') end')
         scope.cap.cpus = n
+        scope.cap.mode = 'manual'
+        setTimeout(refresh, 300)
+      }
+      scope.capAuto = function () {
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap("auto") end')
+        scope.cap.mode = 'auto'
         setTimeout(refresh, 300)
       }
       scope.capOff = function () {
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap(nil) end')
         scope.cap.cpus = null
+        scope.cap.mode = 'off'
         setTimeout(refresh, 300)
       }
       scope.cabinDefault = function () {
@@ -151,7 +161,7 @@ angular.module('beamng.apps')
       }
 
       refresh()
-      var again = setInterval(function () { if (scope.open) refresh() }, 3000)
+      var again = setInterval(function () { if (scope.open) refresh() }, 1000)
       scope.$watch('open', function (o) { if (o) refresh() })
       scope.$on('$destroy', function () { clearInterval(again) })
     }

@@ -29,7 +29,7 @@ local cabinFilter = nil   -- the override (0..1), nil: the vehicle's own
 local wait = 0
 
 local CAP_PORT = 51919
-local CAP_POLL_S = 2
+local CAP_POLL_S = 0.5   -- (AUTO changes it by itself: show it live)
 local capSock = nil
 local capWait = 0
 local capStatus = nil   -- the helper's last answer; nil: no answer (not running)
@@ -72,9 +72,9 @@ local function capSend(req)
   capSock:send(jsonEncode(req))
   capAsked = capAsked or os.clock()
 end
--- cpus: a number, or nil for no cap
+-- cpus: a number, 'auto' (dev/cpucap.py sets it from the machine's CPU usage), or nil for no cap
 function M.setCpuCap(cpus)
-  capSend({ cmd = 'set', cpus = tonumber(cpus) })
+  capSend({ cmd = 'set', cpus = cpus == 'auto' and 'auto' or tonumber(cpus) })
 end
 -- { helper = false } while dev/cpucap.py doesn't answer; else its answer: { ok, cpus, applied, earth, error, ... }
 function M.cpuCap()
