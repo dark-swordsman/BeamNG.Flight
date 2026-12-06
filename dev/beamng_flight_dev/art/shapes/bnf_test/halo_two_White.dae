@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/halo_dae.py (--levels 2 --px 8): a halo billboard for airport lights in 2 detail levels (#15).
+     Material bnfTest_haloLWhite is made at runtime. -->
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+  <library_materials>
+    <material id="bnfTest_haloLWhite" name="bnfTest_haloLWhite"><instance_effect url="#fx"/></material>
+  </library_materials>
+  <library_effects>
+    <effect id="fx"><profile_COMMON><technique sid="common"><lambert><diffuse><color>1 1 1 1</color></diffuse></lambert></technique></profile_COMMON></effect>
+  </library_effects>
+  <library_geometries>
+    <geometry id="quad0" name="quad0"><mesh>
+      <source id="pos0"><float_array id="posA0" count="12">-0.5 0 -0.5  0.5 0 -0.5  0.5 0 0.5  -0.5 0 0.5</float_array>
+        <technique_common><accessor source="#posA0" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm0"><float_array id="nrmA0" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA0" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv0"><float_array id="uvA0" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA0" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx0"><input semantic="POSITION" source="#pos0"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx0" offset="0"/><input semantic="NORMAL" source="#nrm0" offset="1"/><input semantic="TEXCOORD" source="#uv0" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad1" name="quad1"><mesh>
+      <source id="pos1"><float_array id="posA1" count="12">-8 0 -8  8 0 -8  8 0 8  -8 0 8</float_array>
+        <technique_common><accessor source="#posA1" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm1"><float_array id="nrmA1" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA1" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv1"><float_array id="uvA1" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA1" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx1"><input semantic="POSITION" source="#pos1"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx1" offset="0"/><input semantic="NORMAL" source="#nrm1" offset="1"/><input semantic="TEXCOORD" source="#uv1" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="scene">
+      <node id="base00" name="base00" type="NODE">
+        <node id="start01" name="start01" type="NODE">
+          <node id="BB::halo_a1000" name="BB::halo_a1000" type="NODE">
+            <instance_geometry url="#quad0"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfTest_haloLWhite"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a1" name="BB::halo_a1" type="NODE">
+            <instance_geometry url="#quad1"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfTest_haloLWhite"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#scene"/></scene>
+</COLLADA>

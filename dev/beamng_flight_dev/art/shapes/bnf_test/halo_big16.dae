@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev test (#15): one quad as a camera-facing billboard (Torque's BB:: node prefix), the halo of an airport light.
+     Material bnfTest_haloLWhite is made at runtime by beamngFlightDev_lighttest. -->
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+  <library_materials>
+    <material id="bnfTest_haloLWhite" name="bnfTest_haloLWhite"><instance_effect url="#fx"/></material>
+  </library_materials>
+  <library_effects>
+    <effect id="fx"><profile_COMMON><technique sid="common"><lambert><diffuse><color>1 1 1 1</color></diffuse></lambert></technique></profile_COMMON></effect>
+  </library_effects>
+  <library_geometries>
+    <geometry id="quad" name="quad"><mesh>
+      <source id="pos"><float_array id="posA" count="12">-8 0 -8  8 0 -8  8 0 8  -8 0 8</float_array>
+        <technique_common><accessor source="#posA" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm"><float_array id="nrmA" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv"><float_array id="uvA" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx"><input semantic="POSITION" source="#pos"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx" offset="0"/><input semantic="NORMAL" source="#nrm" offset="1"/><input semantic="TEXCOORD" source="#uv" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="scene">
+      <node id="BB::halo" name="BB::halo">
+        <instance_geometry url="#quad"><bind_material><technique_common>
+          <instance_material symbol="mat" target="#bnfTest_haloLWhite"/>
+        </technique_common></bind_material></instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#scene"/></scene>
+</COLLADA>

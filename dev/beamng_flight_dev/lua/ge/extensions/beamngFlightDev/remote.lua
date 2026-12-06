@@ -46,6 +46,48 @@ local function run(req)
   return false, 'unknown kind ' .. tostring(kind)
 end
 
+-- ---- camera and screenshots, so an agent can look at a visual test itself --------------------------------------
+-- cam(x, y, z, yawDeg, pitchDownDeg): the free camera there (switched to it); nil keeps a value. Yaw 0 = +y (north
+-- in BeamNG.Earth's game frame), clockwise. camAt(dist, yawDeg, pitchDownDeg, x, y, z): dist m back from a point
+-- (default: the player's vehicle), looking at it. shot(name): a JPG under <user folder>/screenshots/bnfdev/,
+-- written a few frames later; returns its full path.
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.camAt(60, 45, 15)'
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.shot("test")'
+function M.cam(x, y, z, yawDeg, pitchDownDeg)
+  if not commands.isFreeCamera(0) then commands.setFreeCamera() end
+  local p = core_camera.getPosition()
+  core_camera.setPosition(0, vec3(x or p.x, y or p.y, z or p.z))
+  if yawDeg or pitchDownDeg then
+    local f = core_camera.getForward()
+    local yaw = yawDeg or math.deg(math.atan2(f.x, f.y))
+    local pitch = pitchDownDeg or -math.deg(math.asin(math.max(-1, math.min(1, f.z))))
+    core_camera.setFreeCameraYawPitchRollDeg(yaw, pitch, 0)
+  end
+  return tostring(core_camera.getPosition())
+end
+
+function M.camAt(dist, yawDeg, pitchDownDeg, x, y, z)
+  if not x then
+    local v = getPlayerVehicle(0)
+    if not v then return 'no vehicle and no point given' end
+    local p = v:getPosition()
+    x, y, z = p.x, p.y, p.z
+  end
+  dist, yawDeg, pitchDownDeg = dist or 30, yawDeg or 0, pitchDownDeg or 10
+  local yaw, pitch = math.rad(yawDeg), math.rad(pitchDownDeg)
+  local back = dist * math.cos(pitch)
+  return M.cam(x - math.sin(yaw) * back, y - math.cos(yaw) * back, z + dist * math.sin(pitch), yawDeg, pitchDownDeg)
+end
+
+local shotN = 0
+function M.shot(name)
+  shotN = shotN + 1
+  local rel = 'screenshots/bnfdev/' .. (name or 'shot') .. '_' .. os.date('%H%M%S') .. '_' .. shotN
+  local id = require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true, superSampling = 1 })
+  if not id or id == 0 then return 'screenshot failed' end
+  return (FS:getUserPath() .. rel .. '.jpg'):gsub('\\', '/')
+end
+
 function M.onExtensionLoaded()
   local ok, socket = pcall(require, 'socket')
   if not ok then out('E', 'remote: no LuaSocket: ' .. tostring(socket)); return end

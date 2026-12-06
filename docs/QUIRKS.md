@@ -270,6 +270,19 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     Keep each item handle `createNewItem` returns, to remove it.
   - Scale, a 47 x 47 x 47 cube of Forest halos 2 m apart (all near and in view, KDEN): 100000 reached, added 1000 a
     second; average frame 16.7 -> ~17.6 ms, render CPU flat ~1.5 ms, ~5 ms idle left throughout.
+  - A Forest ignores `hidden` for drawing: `forest.hidden = true` sets the flag (`isHidden()` true, ~13 µs) but its
+    items stay drawn (probe 2026-12-06, `lighttest.hideProbe`). Reading `forest.hidden` back gives nil when false.
+    Items that must switch on and off: TSStatics (their `hidden` works), or remove / add the items.
+  - Detail levels keep far lights visible with no Lua (tested 2026-12-06, `tools/halo_dae.py`): a `.dae` with
+    `base00 > start01 > BB::halo_a<N>` nodes, one quad per level, each twice the last, the engine drawing level `_a<N>`
+    while the shape's radius covers at least N pixels. Billboarding works on every level. 7 levels (1x to 64x) kept
+    halos at a few pixels from 1 km to 25 km, where the one-level halo was gone past ~500 m. `TSStatic.forceDetail`
+    exists (-1 = automatic). `ShapePreview():setObjectModel(path)` then `:getTSShapeInfo().details` lists a shape's
+    levels (name, size) without placing it.
+  - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
+    under the user folder a few frames later; the folder names come out lower-cased. The free camera:
+    `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,
+    pitchDown, 0)` (dev helpers: `beamngFlightDev_remote.cam` / `camAt` / `shot`).
   - CPU time per engine phase (Render, Lua, FPSLimiter = idle under the cap, ...): `Engine.Debug.getLastPerformanceMetrics(t)`
     fills the table it is given (returns nothing); `VariableRegistry.get('$fps::cpuTime' / '$fps::waitForGPU', -1)`;
     `Engine.getCurrentFpsLimitReason()` (vsync, foreground / background caps, focus). `$fps::gpuTime` read -1 (off).

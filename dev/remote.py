@@ -6,6 +6,10 @@
                                                      vehicle side, so ap.lua / probe.lua load fresh)
   python3 dev/remote.py vreload beamngFlight_ap      reload an extension in the player's vehicle
   python3 dev/remote.py lua 'be:getPlayerVehicleID(0)'   run GE Lua (an expression or statements), print the result
+
+The free camera and screenshots (to look at a visual test without dark): beamngFlightDev_remote.cam(x, y, z, yaw,
+pitchDown), .camAt(dist, yaw, pitchDown[, x, y, z]) and .shot(name), which returns the JPG's path, e.g.
+  python3 dev/remote.py lua 'return beamngFlightDev_remote.shot("test")'
 """
 import json
 import socket

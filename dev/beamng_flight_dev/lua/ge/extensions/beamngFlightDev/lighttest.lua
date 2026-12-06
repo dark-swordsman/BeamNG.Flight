@@ -664,6 +664,110 @@ end
 
 function M.tearing() return tear and tear.i or 0 end
 
+-- ---- probe: does a Forest honour `hidden`? (#15: directional light sets as small Forests, switched whole) --------
+-- 10 halos (scale 6) in a row 40 m in front of the camera in one Forest, its `hidden` flipped every second for `secs` s; the
+-- Forest is kept (never deleted: QUIRKS) and reused by the next probe.
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.hideProbe(10)'
+local probe = nil
+function M.hideProbe(secs)
+  material('bnfTest_haloLWhite')
+  local m = scenetree.findObject('bnfTest_haloLWhite')
+  m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  local d = scenetree.findObject('bnfTest_haloItem')
+  if not d then
+    d = (worldEditorCppApi and worldEditorCppApi.createObject) and worldEditorCppApi.createObject('TSForestItemData')
+      or createObject('TSForestItemData')
+    d:setField('shapeFile', 0, '/art/shapes/bnf_test/halo_White.dae')
+    d:setField('collidable', 0, '0')
+    d:setField('windScale', 0, '0'); d:setField('branchAmp', 0, '0'); d:setField('detailAmp', 0, '0')
+    d:registerObject('bnfTest_haloItem')
+    if Sim and Sim.getDataBlockSet then Sim.getDataBlockSet():addObject(d) end
+  end
+  local f = scenetree.findObject('bnfTest_probeForest')
+  if not f then
+    f = createObject('Forest')
+    f:registerObject('bnfTest_probeForest')
+    scenetree.MissionGroup:addObject(f)
+  end
+  local fd = f:getData()
+  if probe and probe.items then for _, it in ipairs(probe.items) do fd:removeItem(it) end end
+  local cam, dir = core_camera.getPosition(), core_camera.getForward()
+  local side = vec3(-dir.y, dir.x, 0):normalized()
+  local mat, p, items, marks = MatrixF(true), vec3(), {}, {}
+  for k = -5, 4 do
+    p:set(cam.x + dir.x * 40 + side.x * k * 3, cam.y + dir.y * 40 + side.y * k * 3, cam.z + dir.z * 40)
+    mat:setPosition(p)
+    items[#items + 1] = fd:createNewItem(d, mat, 6)
+    marks[#marks + 1] = vec3(p.x, p.y, p.z - 3)   -- (steady red dots under the halos, to find them)
+  end
+  f.hidden = false
+  probe = { forest = f, items = items, marks = marks, left = tonumber(secs) or 10, tick = 1, flips = 0, flipUs = 0 }
+  out('I', 'hideProbe: 10 halos 40 m ahead, red dots under them, blinking every 1 s')
+  return 'probe running'
+end
+local function probeUpdate(dtReal)
+  local pr = probe
+  if not pr or pr.left <= 0 then return end
+  for _, m in ipairs(pr.marks) do debugDrawer:drawDot(m, 8, MARK) end
+  pr.left, pr.tick = pr.left - dtReal, pr.tick - dtReal
+  if pr.tick > 0 and pr.left > 0 then return end
+  pr.tick = 1
+  local t0 = os.clock()
+  pr.forest.hidden = pr.left > 0 and not pr.forest.hidden or false   -- (shown again at the end)
+  pr.flipUs, pr.flips = pr.flipUs + (os.clock() - t0) * 1e6, pr.flips + 1
+  out('I', string.format('hideProbe: hidden = %s (isHidden %s)', tostring(pr.forest.hidden),
+    tostring(pr.forest:isHidden())))
+  if pr.left <= 0 then out('I', string.format('hideProbe: done, %d flips, %.1f us each', pr.flips, pr.flipUs / pr.flips)) end
+end
+-- ---- detail-level test: halos that grow with distance (tools/halo_dae.py) next to plain ones -----------------------
+-- Two lines of TSStatics along the camera's heading on the ground, at 50 m x 2^k (to ~25 km): left the one-level
+-- halo_White, right halo_lod_White. The objects are kept and moved by the next call (never deleted: QUIRKS).
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.lodTest(1.6)'
+local lodObjs = {}
+function M.lodTest(size)
+  size = tonumber(size) or 1.6
+  material('bnfTest_haloLWhite')
+  local m = scenetree.findObject('bnfTest_haloLWhite')
+  m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  local api = rawget(_G, 'beamngEarth_api')
+  local cam, f = core_camera.getPosition(), core_camera.getForward()
+  local h = math.sqrt(f.x * f.x + f.y * f.y)
+  local fx, fy = f.x / h, f.y / h
+  local n, k = 0, 0
+  for step = 0, 9 do
+    local d = 50 * 2 ^ step
+    local side = 8 + d * 0.01
+    for _, s in ipairs({ { 1, "halo_White" }, { -1, "halo_lod_White" } }) do   -- (s = -1: right of the heading)
+      k = k + 1
+      local x, y = cam.x + fx * d - fy * side * s[1], cam.y + fy * d + fx * side * s[1]
+      local z = api and api.groundHeight and api.groundHeight(x, y)
+      z = (z or (cam.z - 30)) + 1.5
+      local o = lodObjs[k]
+      if not o then
+        o = createObject('TSStatic')
+        o:setField('shapeName', 0, '/art/shapes/bnf_test/' .. s[2] .. '.dae')
+        o:setField('collisionType', 0, 'None')
+        o:setField('decalType', 0, 'None')
+        o.canSave = false
+        o:setPosition(vec3(x, y, z))
+        o.scale = vec3(size, size, size)
+        o:registerObject('')
+        scenetree.MissionGroup:addObject(o.obj)
+        lodObjs[k] = o
+      else
+        o:setPosition(vec3(x, y, z))
+        o.scale = vec3(size, size, size)
+        o.hidden = false
+      end
+      n = n + 1
+    end
+  end
+  return n .. ' halos, 50 m to ' .. 50 * 2 ^ 9 .. ' m'
+end
+function M.lodHide() for _, o in ipairs(lodObjs) do o.hidden = true end end
+
+function M.probeResult() return probe and { left = probe.left, flips = probe.flips, us = probe.flipUs / math.max(1, probe.flips) } end
+
 function M.rampResults() return ramp and ramp.results or M.lastRamp end
 
 local updateBase = M.onUpdate
@@ -674,6 +778,8 @@ M.onUpdate = function(dtReal)
   ok, err = pcall(rampUpdate, dtReal)
   if not ok then out('E', 'ramp: ' .. tostring(err)); M.rampStop('error') end
   pcall(marksUpdate)
+  ok, err = pcall(probeUpdate, dtReal)
+  if not ok then out('E', 'hideProbe: ' .. tostring(err)); probe = nil end
   ok, err = pcall(tearUpdate)
   if not ok then out('E', 'teardown: ' .. tostring(err)); tear = nil end
 end
