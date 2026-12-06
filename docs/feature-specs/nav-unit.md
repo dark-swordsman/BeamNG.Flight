@@ -60,7 +60,7 @@ out in the UI, so they stay live); DTO, NRST. Lua answers `airport('info', code)
 SYS (2026-12-06), after real units' auxiliary system pages: softkeys SETUP / STATUS / DEBUG pick the view. SETUP is a
 list of settings with a cursor (wheel or click); ◀ ▶ step the value as a setup page's knob would, a click on the value
 steps it too, DEFAULT puts it back. Only changed values are stored (Lua, `/settings/beamngFlight/settings.json`,
-`settings.lua`), and the UI applies them over its `SETTINGS` defaults (`USER_SETTINGS` in `common.js` lists what's
+`settings.lua`), and the UI applies them over its `SETTINGS` defaults (`USER_SETTINGS` in `shared/common.js` lists what's
 offered). STATUS shows the versions, as a real unit's system status page shows software and database versions:
 BeamNG.Flight (stamped into the release zip by `tools/release.sh`; a development copy shows that), the panel build, BeamNG.drive,
 BeamNG.Earth's app version and API version (`api.earthVersion()`, `api.version()`) and the vehicle. DEBUG holds

@@ -1,4 +1,4 @@
-// The moving map's styles (docs/feature-specs/nav-unit.md "Styling"): the renderer (mfdMap.vue) takes every colour,
+// The moving map's styles (docs/feature-specs/nav-unit.md "Styling"): the renderer (map.vue) takes every colour,
 // width and font from one of these, never its own. Day: a light, paper-chart look; Night: dark and dim. Custom styles
 // later (#8) are more objects of this shape.
 export const MAP_STYLES = {

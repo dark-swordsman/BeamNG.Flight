@@ -1,8 +1,10 @@
 <!-- BeamNG.Flight: all flight instruments in one app that covers the screen (transparent; only the instruments take
      clicks). Each instrument is its own component, placed by LAYOUT:
-       PFD        pfd.vue        the flight state on a canvas
-       autopilot  autopilot.vue  the AP panel
-       MFD        mfd.vue        pages (MAP, FPL, PLANS, NRST, DTO, INFO, SYS, HELP) and softkeys
+       PFD        pfd/pfd.vue              the flight state on a canvas
+       autopilot  autopilot/autopilot.vue  the AP panel
+       MFD        mfd/mfd.vue              pages (mfd/map.vue, fpl.vue, ...: MAP, FPL, PLANS, NRST, DTO, INFO, SYS, HELP)
+                                           and softkeys
+     shared/: settings, units, formatting and calls into Lua (common.js), the map's styles (mapStyle.js).
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
@@ -18,10 +20,10 @@
 <script setup>
 import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { BUILD, SETTINGS, hello, setting, applySettings, SYS } from "./common.js"
-import Pfd from "./pfd.vue"
-import Autopilot from "./autopilot.vue"
-import Mfd from "./mfd.vue"
+import { BUILD, SETTINGS, hello, setting, applySettings, SYS } from "./shared/common.js"
+import Pfd from "./pfd/pfd.vue"
+import Autopilot from "./autopilot/autopilot.vue"
+import Mfd from "./mfd/mfd.vue"
 
 defineOptions({ inheritAttrs: false })
 

@@ -28,7 +28,7 @@
 
 <script setup>
 import { computed } from "vue"
-import { num, arr, nm, brgText, distance, bearing } from "./common.js"
+import { num, arr, nm, brgText, distance, bearing } from "../shared/common.js"
 
 const props = defineProps({
   info: { type: Object, default: null },

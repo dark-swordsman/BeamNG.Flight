@@ -30,15 +30,15 @@
 <script setup>
 import { ref, shallowRef, computed, watch } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, USER_SETTINGS, arr, distance, airport, fpl, setting, wheelStepper } from "./common.js"
-import MfdNrst from "./mfdNrst.vue"
-import MfdDto from "./mfdDto.vue"
-import MfdInfo from "./mfdInfo.vue"
-import MfdMap from "./mfdMap.vue"
-import MfdFpl from "./mfdFpl.vue"
-import MfdPlans from "./mfdPlans.vue"
-import MfdSys from "./mfdSys.vue"
-import MfdHelp from "./mfdHelp.vue"
+import { SETTINGS, USER_SETTINGS, arr, distance, airport, fpl, setting, wheelStepper } from "../shared/common.js"
+import MfdNrst from "./nrst.vue"
+import MfdDto from "./dto.vue"
+import MfdInfo from "./info.vue"
+import MfdMap from "./map.vue"
+import MfdFpl from "./fpl.vue"
+import MfdPlans from "./plans.vue"
+import MfdSys from "./sys.vue"
+import MfdHelp from "./help.vue"
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -72,7 +72,7 @@ events.on("BeamNGFlightPlan", p => { plan.value = p || null })
 const cursor = ref(0)
 const planLen = computed(() => arr(plan.value && plan.value.waypoints).length)
 watch(planLen, n => { if (cursor.value > n) cursor.value = n })
-// what the map's pointer picked (mfdMap.vue): the MAP softkeys act on it. A plan waypoint also moves the FPL cursor to
+// what the map's pointer picked (map.vue): the MAP softkeys act on it. A plan waypoint also moves the FPL cursor to
 // it, so INS and the FPL page agree. Dropped once acted on, and when a picked plan waypoint leaves the plan.
 const pick = shallowRef(null)
 function planIndex(p) {   // 1-based, as Lua counts; null when it's not in the plan

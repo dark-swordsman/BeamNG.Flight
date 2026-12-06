@@ -19,7 +19,7 @@
 </template>
 
 <script setup>
-import { nm, brgText } from "./common.js"
+import { nm, brgText } from "../shared/common.js"
 
 defineProps({
   list: { type: Array, default: () => [] },

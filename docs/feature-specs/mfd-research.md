@@ -76,7 +76,7 @@ reports its own way (the AP's `msg`, the airports' `reason`).
 
 1. **The map as an ordered list of named layers** (base, rings, runways, airports, route, traffic, plane, overlays),
    each on / off and drawn from the style object. New overlays then slot in without touching the others. A small
-   refactor of `mfdMap.vue`; the style object already has a section per layer.
+   refactor of `mfd/map.vue`; the style object already has a section per layer.
 2. **Sim time in the flight state** (1 Hz): `utc` (seconds since midnight UTC, or full date), `localOffset` (hours),
    `paused`. Everything time-based (clock, ETA, timers, logs) then reads one value.
 3. **One "targets" shape for other aircraft**: `{ id, lat, lon, alt, track, gs, vs, kind, label }`, the same from AI

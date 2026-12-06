@@ -6,7 +6,7 @@
 
 <script setup>
 import { ref, watch, onMounted } from "vue"
-import { BUILD, SETTINGS, KT, FT, FPM, num, arr, wrap360, pad3, nm, eta } from "./common.js"
+import { BUILD, SETTINGS, KT, FT, FPM, num, arr, wrap360, pad3, nm, eta } from "../shared/common.js"
 
 const props = defineProps({ state: { type: Object, default: null } })
 

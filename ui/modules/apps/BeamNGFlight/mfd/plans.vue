@@ -24,7 +24,7 @@
 <script setup>
 import { ref, watch, nextTick } from "vue"
 import { vBngTextInput } from "@/common/directives"
-import { nm } from "./common.js"
+import { nm } from "../shared/common.js"
 
 const props = defineProps({
   plans: { type: Array, default: () => [] },

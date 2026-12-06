@@ -51,7 +51,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   `CEFTypingLostFocus`. Auto-reload on file change works for every file in the app's folder (uiMods `fileMatchesApp`):
   the app is remounted, state starts over. The host div is still `.ui-app-host` (absolute, clips; interactive apps
   take pointer events), so the same cover-the-screen override works. Vue apps log as
-  `CEF.MainGEUI#/ui/modules/apps/<App>/app.vue:<line>` in `beamng.log`.- (2026-12-04, #29) In the game's UI a real double-click doesn't fire `dblclick` (a single click does fire `click`); the
+  `CEF.MainGEUI#/ui/modules/apps/<App>/app.vue:<line>` in `beamng.log`.
+- (2026-12-06, #45) A Vue app's files can live in subfolders of the app folder (`app.json` and `app.vue` stay at
+  its top): relative imports work both ways (`./mfd/mfd.vue`, `../shared/common.js`), a module imported under two
+  different relative paths is still one instance (common.js ran once), and editing a file in a subfolder reloads the
+  app live like one at the top.- (2026-12-04, #29) In the game's UI a real double-click doesn't fire `dblclick` (a single click does fire `click`); the
   game times its own (`ui-vue/src/common/directives/BngDoubleClick.js`: two clicks within 300 ms). Time two clicks
   yourself. Mouse wheels differ: one notch is one event of 100 or 120 px (or 3 lines) by system; don't count a notch
   as 100 px. GE Lua can run JS in the UI page with `be:executeJS(str)` (handy for tests: click an element, log

@@ -23,7 +23,7 @@
 <script setup>
 import { ref } from "vue"
 import { vBngTextInput } from "@/common/directives"
-import { nm, eta, brgText } from "./common.js"
+import { nm, eta, brgText } from "../shared/common.js"
 
 defineProps({ dto: { type: Object, default: null } })
 const emit = defineEmits(["dto"])

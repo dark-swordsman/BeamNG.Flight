@@ -35,7 +35,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from "vue"
 import { vBngTextInput } from "@/common/directives"
-import { arr, nm, brgText, fpl } from "./common.js"
+import { arr, nm, brgText, fpl } from "../shared/common.js"
 
 const props = defineProps({
   plan: { type: Object, default: null },

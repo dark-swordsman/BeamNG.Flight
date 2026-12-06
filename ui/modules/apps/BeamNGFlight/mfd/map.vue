@@ -18,8 +18,8 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView } from "./common.js"
-import { MAP_STYLES } from "./mapStyle.js"
+import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView } from "../shared/common.js"
+import { MAP_STYLES } from "../shared/mapStyle.js"
 
 const props = defineProps({
   state: { type: Object, default: null },

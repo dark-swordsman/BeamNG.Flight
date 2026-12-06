@@ -77,8 +77,9 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
 
 ## Consumers
 
-- UI: one app, "BeamNG.Flight" (`ui/modules/apps/BeamNGFlight/`, Vue 3: `app.vue` with one component per
-  instrument, shared settings and helpers in `common.js`), covers the screen and holds every instrument (PFD,
+- UI: one app, "BeamNG.Flight" (`ui/modules/apps/BeamNGFlight/`, Vue 3: `app.vue` with one folder per
+  instrument: `pfd/`, `autopilot/`, `mfd/` (`mfd.vue` and a file per page); shared settings and helpers in
+  `shared/common.js`), covers the screen and holds every instrument (PFD,
   autopilot panel, MFD), each placed by its `LAYOUT` entry; transparent and click-through except on the instruments. Split
   instruments into their own apps only when there's a reason. GE sends the flight state, source statuses and the
   autopilot's state as the `BeamNGFlightState` event, only while the app has said hello in the last few seconds.

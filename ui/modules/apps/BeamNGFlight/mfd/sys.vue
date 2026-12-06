@@ -33,7 +33,7 @@
 
 <script setup>
 import { computed } from "vue"
-import { SETTINGS, USER_SETTINGS, SYS, BUILD, FT, num, isDefault, setting, raZero } from "./common.js"
+import { SETTINGS, USER_SETTINGS, SYS, BUILD, FT, num, isDefault, setting, raZero } from "../shared/common.js"
 
 const props = defineProps({
   state: { type: Object, default: null },

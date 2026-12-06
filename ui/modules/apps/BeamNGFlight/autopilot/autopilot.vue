@@ -24,7 +24,7 @@
 
 <script setup>
 import { reactive, computed } from "vue"
-import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper } from "./common.js"
+import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper } from "../shared/common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})

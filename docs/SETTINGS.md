@@ -1,7 +1,7 @@
 # Settings
 
 Everything a user should be able to change. Each value lives as a default in one place in the code (named below).
-The MFD's SYS page (SETUP, DEBUG) offers some of them, listed in `USER_SETTINGS` (`ui/modules/apps/BeamNGFlight/common.js`):
+The MFD's SYS page (SETUP, DEBUG) offers some of them, listed in `USER_SETTINGS` (`ui/modules/apps/BeamNGFlight/shared/common.js`):
 the user's changes are stored in `/settings/beamngFlight/settings.json` and applied over the defaults. Add to this list
 whenever a new value looks like a preference rather than a fact.
 
@@ -19,7 +19,7 @@ whenever a new value looks like a preference rather than a fact.
 
 | setting | default | where |
 |---|---|---|
-| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/common.js` |
+| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/shared/common.js` |
 | MFD size (% of screen height, 4:3) | 40 | `SETTINGS.mfdHeightVh`, same file |
 | Theme | Auto (Day / Night by the game's lighting) | `SETTINGS.theme` (`"auto"`, `"day"`, `"night"`), same file |
 | Map range steps (nm) | 1, 2, 5, 10, 20, 50, 100, 200 | `SETTINGS.mapRangesNm`, same file |
