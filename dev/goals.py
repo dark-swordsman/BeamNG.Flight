@@ -6,15 +6,16 @@ Does nothing (exit 0, one line on stderr) while OBS isn't running, so it's alway
 The API's address comes from $STREAM_GOALS_URL or the gitignored dev/goals.url (one line, e.g. http://host:port).
 
   python3 dev/goals.py show                     the list (> = current, x = done) and the timer
-  python3 dev/goals.py title 'BeamNG.Flight: #41 radar altitude'
+  python3 dev/goals.py title 'BeamNG.Flight'   (dark's; agents leave it as is)
   python3 dev/goals.py set 'goal one' 'goal two' ...   replace the list (clears the timer)
   python3 dev/goals.py add 'text'               append
   python3 dev/goals.py insert N 'text'          insert at position N (1 = top)
   python3 dev/goals.py edit N 'text'            reword goal N (keeps its split)
   python3 dev/goals.py remove N                 remove goal N
-  python3 dev/goals.py start | split | stop | reset | clear
-                                                start the timer / complete the current goal / stop / clear the
-                                                splits (keep the goals) / wipe everything
+  python3 dev/goals.py split                    complete the current goal (needs the timer running)
+  python3 dev/goals.py start | stop | reset | clear
+                                                the timer is dark's: start / stop / clear the splits (keep the
+                                                goals) / wipe everything
 """
 import json
 import os
