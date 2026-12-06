@@ -90,3 +90,21 @@ nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceD
   (see "Where code runs").
 - Later: autopilot, navigation. Each reads the flight state and writes through its own output module (e.g. plane
   controls via a plane profile), never straight into another part.
+
+## Flight management, autopilot, auto-throttle (2026-12-06)
+
+Split as on real aircraft (docs/references/fms.md): the planning side computes paths and targets; the autopilot and
+auto-throttle only fly them.
+
+- **Navigator** (`beamngFlight/nav.lua`): our flight management system, lateral half. It holds the flight plan, the
+  active leg, sequencing, DTK / XTK and the CDI scale, and publishes them as `state.nav`. A vertical half (altitude
+  constraints at waypoints, a descent path, top of descent) and speed targets come here too when they're built, never
+  into the autopilot.
+- **Autopilot** (`beamngFlight/autopilot.lua` + the vehicle's `ap.lua`): modes and loops. NAV is our LNAV: it reads
+  only the active leg. A VNAV mode would read only the navigator's vertical path and arm / capture it like NAV and
+  ALTS (the `latArmed` / `vertArmed` slots).
+- **Auto-throttle** (SPD): holds a speed. Today the pilot sets it (the SPD bug); speeds from the navigator would be a
+  second source, the "selected / managed" split airliners have.
+- The data the navigator plans with (airports, later navaids and procedures, #20 #39) stays in its own modules.
+  The UI for entering it is per aircraft class (#51): a GA navigator's flight plan page (our MFD FPL) or an airliner's
+  CDU.
