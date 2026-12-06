@@ -33,6 +33,8 @@ Other planes with the game's `airplaneSurfaces` controller get the instruments a
 vertical modes need a profile for the plane. Open work is tracked in
 [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+**Have an idea? [Submit it!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)**
+
 ## Development
 
 The repository root is the mod root. Link it into the game as `<user folder>/mods/unpacked/beamng_flight` (the game
