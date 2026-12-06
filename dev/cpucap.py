@@ -15,8 +15,9 @@ The mode is kept in $XDG_STATE_HOME/beamng-flight-dev/cpucap ("": no cap, N, or 
 
 AUTO: total CPU usage (/proc/stat) is sampled every POLL_S. When more than AUTO_HIGH_SHARE of the last AUTO_WINDOW_S's
 samples are above AUTO_HIGH_PCT, the cap drops to one CPU below what BeamNG.Earth used in that window (its cgroup's
-cpu.stat), then one more per window while that holds, down to AUTO_MIN_CPUS. Below AUTO_LOW_PCT for AUTO_UP_S while BeamNG.Earth is held at its cap
-(using AUTO_PINNED of it), the cap goes up one CPU, until there's none.
+cpu.stat), then one more per window while that holds, down to AUTO_MIN_CPUS. When no more than AUTO_LOW_SHARE of the
+last AUTO_UP_S's samples are at or above AUTO_LOW_PCT and BeamNG.Earth is held at its cap (using AUTO_PINNED of it),
+the cap goes up one CPU, at most once per AUTO_UP_S, until there's none.
 
 Requests (JSON): {"cmd": "get"} or {"cmd": "set", "cpus": N, null or "auto"}. Answer: {"ok", "mode" ("off" |
 "manual" | "auto"), "cpus" (the cap now, null: none), "applied", "cgroup", "earth", "total" (% of the machine),
@@ -37,8 +38,9 @@ ENFORCE_S = 2             # the cgroup found and the cap written again this ofte
 AUTO_HIGH_PCT = 90        # AUTO: total CPU usage above this...
 AUTO_HIGH_SHARE = 0.25    # ...in more than this share of the samples...
 AUTO_WINDOW_S = 5         # ...of the last this long: one CPU less, at most once per window
-AUTO_LOW_PCT = 75         # below this for AUTO_UP_S while BeamNG.Earth is held at its cap: one CPU more
-AUTO_UP_S = 30
+AUTO_LOW_PCT = 75         # at or above this in no more than...
+AUTO_LOW_SHARE = 0.25     # ...this share of the samples...
+AUTO_UP_S = 30            # ...of the last this long, BeamNG.Earth held at its cap: one CPU more, at most once per this
 AUTO_PINNED = 0.9         # "held at its cap": using at least this share of it
 AUTO_MIN_CPUS = 2
 GONE_EXIT_S = 60          # BeamNG.Earth seen, then gone this long: exit
@@ -170,13 +172,14 @@ class Auto:
     def __init__(self):
         self.n = AUTO_WINDOW_S / POLL_S
         self.samples = deque(maxlen=int(round(self.n)))   # (total %, BeamNG.Earth's CPUs)
+        self.long = deque(maxlen=int(round(AUTO_UP_S / POLL_S)))   # total % over the scale-up window
         self.cpus = None            # the cap now; None: none
         self.changed = time.monotonic()
-        self.low_since = None
 
     def reset(self):
         self.samples.clear()
-        self.cpus, self.low_since = None, None
+        self.long.clear()
+        self.cpus = None
         self.changed = time.monotonic()
 
     def step(self, total, earth, now):
@@ -184,7 +187,7 @@ class Auto:
         if total is None:
             return False
         self.samples.append((total, earth or 0.0))
-        self.low_since = (self.low_since or now) if total < AUTO_LOW_PCT else None
+        self.long.append(total)
         ncpu = os.cpu_count() or 64
         high = sum(1 for t, _ in self.samples if t > AUTO_HIGH_PCT)
         if (len(self.samples) == self.samples.maxlen and high > AUTO_HIGH_SHARE * len(self.samples)
@@ -196,10 +199,11 @@ class Auto:
                 log(f"auto: CPU above {AUTO_HIGH_PCT}% in {high} of the last {len(self.samples)} samples ({AUTO_WINDOW_S} s; BeamNG.Earth {used:.1f} CPUs): cap {self.cpus} -> {new}")
                 self.cpus, self.changed = new, now
                 return True
-        if (self.cpus is not None and self.low_since and now - self.low_since >= AUTO_UP_S
+        busy = sum(1 for t in self.long if t >= AUTO_LOW_PCT)
+        if (self.cpus is not None and len(self.long) == self.long.maxlen and busy <= AUTO_LOW_SHARE * len(self.long)
                 and now - self.changed >= AUTO_UP_S and (earth or 0) >= AUTO_PINNED * self.cpus):
             new = self.cpus + 1 if self.cpus + 1 < ncpu else None
-            log(f"auto: CPU below {AUTO_LOW_PCT}% for {AUTO_UP_S} s with BeamNG.Earth at its cap: cap {self.cpus} -> {new}")
+            log(f"auto: CPU at or above {AUTO_LOW_PCT}% in only {busy} of the last {len(self.long)} samples ({AUTO_UP_S} s) with BeamNG.Earth at its cap: cap {self.cpus} -> {new}")
             self.cpus, self.changed = new, now
             return True
         return False
