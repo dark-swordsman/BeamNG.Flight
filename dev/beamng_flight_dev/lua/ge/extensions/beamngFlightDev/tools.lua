@@ -7,6 +7,8 @@
 -- goes to core_sounds.cabinFilterStrength (lua/vehicle/sounds.lua updateCabinFilter, on spawn and vehicle switch),
 -- which core_sounds applies every frame as the FMOD parameter c_CabinFilterReverbStrength. An override is put back
 -- there every frame; off, the vehicle's own value is asked for again (sounds.updateCabinFilter()).
+-- BeamNG.Earth CPUs: a CPU cap on BeamNG.Earth's server, set by dev/cpucap.py (the game's Lua can't write cgroups),
+-- asked over UDP on 127.0.0.1; its answers are polled every frame, without blocking. Started with dev/earth.sh.
 
 local M = {}
 
@@ -25,6 +27,13 @@ local RELEASE = 'beamngFlightDevFuel = nil'
 local infiniteFuel = false
 local cabinFilter = nil   -- the override (0..1), nil: the vehicle's own
 local wait = 0
+
+local CAP_PORT = 51919
+local CAP_POLL_S = 2
+local capSock = nil
+local capWait = 0
+local capStatus = nil   -- the helper's last answer; nil: no answer (not running)
+local capAsked = nil    -- when the last request went out without an answer yet
 
 local function out(level, msg) log(level, 'beamngFlightDev', msg) end
 
@@ -52,7 +61,45 @@ function M.cabinFilter()
   return { value = cs and cs.cabinFilterStrength, override = cabinFilter ~= nil }
 end
 
+local function capSend(req)
+  if not capSock then
+    local ok, socket = pcall(require, 'socket')
+    if not ok then return end
+    capSock = socket.udp()
+    capSock:settimeout(0)
+    capSock:setpeername('127.0.0.1', CAP_PORT)
+  end
+  capSock:send(jsonEncode(req))
+  capAsked = capAsked or os.clock()
+end
+-- cpus: a number, or nil for no cap
+function M.setCpuCap(cpus)
+  capSend({ cmd = 'set', cpus = tonumber(cpus) })
+end
+-- { helper = false } while dev/cpucap.py doesn't answer; else its answer: { ok, cpus, applied, earth, error, ... }
+function M.cpuCap()
+  if not capStatus then return { helper = false } end
+  local r = { helper = true }
+  for k, v in pairs(capStatus) do r[k] = v end
+  return r
+end
+
+function M.onExtensionUnloaded()
+  if capSock then capSock:close(); capSock = nil end
+end
+
 function M.onUpdate(dtReal)
+  capWait = capWait - dtReal
+  if capWait <= 0 then capWait = CAP_POLL_S; capSend({ cmd = 'get' }) end
+  if capSock then
+    for _ = 1, 4 do
+      local msg = capSock:receive()
+      if not msg then break end
+      local ok, t = pcall(jsonDecode, msg)
+      if ok and type(t) == 'table' then capStatus, capAsked = t, nil end
+    end
+    if capAsked and os.clock() - capAsked > 3 * CAP_POLL_S then capStatus, capAsked = nil, nil end
+  end
   if cabinFilter then
     local cs = rawget(_G, 'core_sounds')
     if cs then cs.cabinFilterStrength = cabinFilter end

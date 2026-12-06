@@ -78,7 +78,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - Dev tools: `dev/beamng_flight_dev/` is a separate, development-only mod (linked as
   `<user folder>/mods/unpacked/beamng_flight_dev`; never released: `dev/` isn't a game folder). Its UI app "Mod Dev
   Tools" reloads single GE or vehicle extensions of our mods with a click and has testing switches (infinite fuel,
-  `beamngFlightDev_tools`). `beamngFlightDev_web` serves a debug page for a browser on the same machine,
+  cabin filter, BeamNG.Earth CPUs: `beamngFlightDev_tools`; the CPU cap goes through `dev/cpucap.py`, which
+  `dev/earth.sh` starts along with BeamNG.Earth). `beamngFlightDev_web` serves a debug page for a browser on the same machine,
   `http://127.0.0.1:51918/` (the live flight state as a tree; `/state.json` for scripts). Its GE extension `beamngFlightDev_remote`
   takes commands from `dev/remote.py` (UDP, 127.0.0.1 only): reload our code yourself after an edit
   (`python3 dev/remote.py reload beamngFlight_core`, which also reloads the vehicle side) and query the game

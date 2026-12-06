@@ -1,7 +1,7 @@
 // Mod Dev Tools (development only, never released): reload single Lua extensions of our mods without Ctrl+L, which
 // also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
 // current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua. Testing switches
-// (infinite fuel, cabin filter) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
+// (infinite fuel, cabin filter, BeamNG.Earth CPUs) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
 angular.module('beamng.apps')
 .directive('flightDevTools', [function () {
   var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
@@ -33,6 +33,11 @@ angular.module('beamng.apps')
             '<span ng-click="cabinStep(-0.1)" style="' + BTN + '">−</span>' +
             '<span ng-click="cabinStep(0.1)" style="' + BTN + '">+</span>' +
             '<span ng-click="cabinDefault()" style="' + BTN + '{{ cabin.override ? \'\' : \'opacity:.4;\' }}">Default</span></div>' +
+          '<div ng-if="cap" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;" title="{{ capTitle() }}">BeamNG.Earth CPUs <b>{{ capText() }}</b></span>' +
+            '<span ng-if="cap.helper" ng-click="capStep(-1)" style="' + BTN + '">−</span>' +
+            '<span ng-if="cap.helper" ng-click="capStep(1)" style="' + BTN + '">+</span>' +
+            '<span ng-if="cap.helper" ng-click="capOff()" style="' + BTN + '{{ cap.cpus == null ? \'opacity:.4;\' : \'\' }}">Off</span></div>' +
           '<div ng-if="msg" style="margin-top:6px;font-size:12px;color:{{ msgColor }};">{{ msg }}</div>' +
         '</div>' +
       '</div>',
@@ -45,6 +50,7 @@ angular.module('beamng.apps')
       scope.vehId = null
       scope.fuel = null   // (null: the tools extension isn't loaded)
       scope.cabin = null  // { value, override }
+      scope.cap = null    // dev/cpucap.py's answer, { helper = false } while it doesn't answer
 
       // the game's app frame clips its content: let the open list hang below it
       var host = element[0].closest ? element[0].closest('.ui-app-host') : null
@@ -72,6 +78,9 @@ angular.module('beamng.apps')
           'obj:queueGameEngineLua("guihooks.trigger(\'FlightDevVehExts\', {id = " .. obj:getID() .. ", names = {" .. table.concat(n, ",") .. "}})")'
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.infiniteFuel()', function (on) {
           scope.$evalAsync(function () { scope.fuel = on === true || on === false ? on : null })
+        })
+        bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.cpuCap()', function (c) {
+          scope.$evalAsync(function () { scope.cap = c && typeof c === 'object' ? c : null })
         })
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.cabinFilter()', function (c) {
           scope.$evalAsync(function () { scope.cabin = c && typeof c.value === 'number' ? c : null })
@@ -112,6 +121,28 @@ angular.module('beamng.apps')
         var v = Math.round(Math.max(0, Math.min(1, scope.cabin.value + by)) * 10) / 10
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCabinFilter(' + v + ') end')
         scope.cabin = { value: v, override: true }
+      }
+      scope.capText = function () {
+        var c = scope.cap
+        if (!c.helper) return 'helper not running'
+        if (c.error) return (c.cpus == null ? 'off' : c.cpus) + ' (' + c.error + ')'
+        return c.cpus == null ? 'off (no cap)' : c.cpus
+      }
+      scope.capTitle = function () {
+        var c = scope.cap
+        if (!c.helper) return 'start BeamNG.Earth with dev/earth.sh (or run dev/cpucap.py)'
+        return 'cgroup ' + (c.cgroup || '?') + ', cpu.max ' + (c.applied || '?')
+      }
+      scope.capStep = function (by) {
+        var n = Math.max(1, (scope.cap.cpus == null ? 8 : scope.cap.cpus) + by)
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap(' + n + ') end')
+        scope.cap.cpus = n
+        setTimeout(refresh, 300)
+      }
+      scope.capOff = function () {
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap(nil) end')
+        scope.cap.cpus = null
+        setTimeout(refresh, 300)
       }
       scope.cabinDefault = function () {
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCabinFilter(nil) end')
