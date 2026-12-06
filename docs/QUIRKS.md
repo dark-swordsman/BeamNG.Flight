@@ -258,8 +258,12 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     Halos as billboards stay round from every side, where the mesh's flat quads went edge-on to slivers.
   - Scale (billboard halos, translucent additive, as TSStatics or Forest items): 500-10000 held the 60 fps cap while
     mostly off screen; our per-frame side check cost ~0.05 ms at 10000. Making them: TSStatics ~175 ms for 10000 (one
-    hitch), Forest ~27 ms for 5000. But ~10000 all on screen at once, overlapping, crashed the game (SIGSEGV in the
-    main thread, 2026-12-06). Keep halo counts bounded; far lights are dots, not halos.
+    hitch), Forest ~27 ms for 5000. A ramp of Forest halos (1000 a second, 20 m apart) reached 54000 at the 60 fps cap
+    (render CPU ~1.5-2 ms, 6-7 ms idle left).
+  - Deleting thousands of our shape objects at once crashed the game twice (2026-12-06, identical SIGSEGV stack in
+    the main thread, seconds after): 10000 TSStatics via `deleteAllObjects`, and `delete()` of a Forest holding 55000
+    items (the camera moving at the time). The engine seems to use the freed objects a frame later. Remove them in
+    small batches over several frames, or keep and hide / reuse them; untested which is safe. `crash-reports/`.
   - CPU time per engine phase (Render, Lua, FPSLimiter = idle under the cap, ...): `Engine.Debug.getLastPerformanceMetrics(t)`
     fills the table it is given (returns nothing); `VariableRegistry.get('$fps::cpuTime' / '$fps::waitForGPU', -1)`;
     `Engine.getCurrentFpsLimitReason()` (vsync, foreground / background caps, focus). `$fps::gpuTime` read -1 (off).

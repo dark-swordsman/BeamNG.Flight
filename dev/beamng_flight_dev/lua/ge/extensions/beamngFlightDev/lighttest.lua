@@ -388,7 +388,7 @@ end
 
 function M.bench(code, kind, n)
   M.benchStop()
-  -- (at most 5000: 10000 translucent halos all on screen at once crashed the game, 2026-12-06, crash-reports/)
+  -- (at most 5000: deleting 10000 at once crashed the game, 2026-12-06, crash-reports/; see QUIRKS)
   n = math.max(1, math.min(5000, tonumber(n) or 1000))
   local A, api = rawget(_G, 'beamngFlight_airports'), rawget(_G, 'beamngEarth_api')
   local apt = A.get(A.find(code or 'KBJC'))
@@ -493,14 +493,138 @@ local function benchUpdate(dtReal)
   end
 end
 
+-- ---- ramp: halos added in steps, spreading outward from the plane on a grid (like many airports' lights round
+-- it), each step measured; stops adding and removes everything when a frame passes RAMP_MAX_FRAME_S or a window's
+-- average passes RAMP_MAX_AVG_MS. LATER: its stop deletes everything at once, which crashed the game (QUIRKS) ---
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.ramp("forest", 2000, 100000, 20)'
+--   ... .rampResults() (one line per step)
+local RAMP_MAX_FRAME_S = 0.5
+local RAMP_MAX_AVG_MS = 40
+local RAMP_EVERY_S = 1
+local ramp = nil
+
+local function spiral(k)   -- the k-th point of a square spiral round 0, 0 (0-based), in grid steps
+  if k == 0 then return 0, 0 end
+  local r = math.floor((math.sqrt(k) + 1) / 2)
+  local side = 2 * r
+  local start = (2 * r - 1) ^ 2
+  local o = k - start
+  if o < side then return r, -r + 1 + o end
+  o = o - side
+  if o < side then return r - 1 - o, r end
+  o = o - side
+  if o < side then return -r, r - 1 - o end
+  o = o - side
+  return -r + 1 + o, -r
+end
+
+function M.rampStop(reason)
+  if not ramp then return end
+  out('I', 'ramp: stopped (' .. tostring(reason) .. ') at ' .. ramp.n)
+  ramp.results[#ramp.results + 1] = 'stopped: ' .. tostring(reason) .. ' at ' .. ramp.n
+  M.lastRamp = ramp.results
+  ramp = nil
+  M.benchStop()
+end
+
+function M.ramp(kind, step, max, spacing)
+  M.rampStop('restart')
+  M.benchStop()
+  local veh = getPlayerVehicle(0)
+  if not veh then return 'no vehicle' end
+  local p = veh:getPosition()
+  material('bnfTest_haloLWhite')
+  local m = scenetree.findObject('bnfTest_haloLWhite')
+  m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  bench = { kind = kind, n = 0, t = 0, f = 0, lua = 0, logIn = 1e9, render = 0, luaAll = 0, idle = 0, wait = 0 }
+  if kind == 'forest' then
+    local d = scenetree.findObject('bnfTest_haloItem')
+    if not d then
+      d = (worldEditorCppApi and worldEditorCppApi.createObject) and worldEditorCppApi.createObject('TSForestItemData')
+        or createObject('TSForestItemData')
+      d:setField('shapeFile', 0, '/art/shapes/bnf_test/halo_White.dae')
+      d:setField('collidable', 0, '0')
+      d:setField('windScale', 0, '0'); d:setField('branchAmp', 0, '0'); d:setField('detailAmp', 0, '0')
+      d:registerObject('bnfTest_haloItem')
+      if Sim and Sim.getDataBlockSet then Sim.getDataBlockSet():addObject(d) end
+    end
+    local f = createObject('Forest')
+    f:registerObject('bnfTest_forest')
+    scenetree.MissionGroup:addObject(f)
+    bench.forest, bench.itemData = f, d
+  else
+    local g = createObject('SimGroup')
+    g:registerObject('bnfTest_bench')
+    g.canSave = false
+    scenetree.MissionGroup:addObject(g.obj)
+    bench.group = g
+  end
+  ramp = { kind = kind, step = tonumber(step) or 2000, max = math.min(100000, tonumber(max) or 100000),
+    spacing = tonumber(spacing) or 20, x0 = p.x, y0 = p.y, z0 = p.z + 2, n = 0, wait = 0, results = {},
+    frames = 0, t = 0, render = 0, idle = 0, worst = 0, m = {} }
+  return 'ramping'
+end
+
+local function rampAdd()
+  local r = ramp
+  local mat, pos = MatrixF(true), vec3()
+  local t0 = os.clock()
+  local upto = math.min(r.max, r.n + r.step)
+  for k = r.n, upto - 1 do
+    local i, j = spiral(k)
+    pos:set(r.x0 + i * r.spacing, r.y0 + j * r.spacing, r.z0)
+    if r.kind == 'forest' then
+      mat:setPosition(pos)
+      bench.forest:getData():createNewItem(bench.itemData, mat, 1.6)
+    else
+      local o = createObject('TSStatic')
+      o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_White.dae')
+      o:setField('collisionType', 0, 'None')
+      o:setField('decalType', 0, 'None')
+      o.canSave = false
+      o:setPosition(pos)
+      o.scale = vec3(1.6, 1.6, 1.6)
+      o:registerObject('')
+      bench.group:addObject(o.obj)
+    end
+  end
+  r.n, bench.n = upto, upto
+  return (os.clock() - t0) * 1000
+end
+
+local function rampUpdate(dtReal)
+  local r = ramp
+  if not r then return end
+  if dtReal > RAMP_MAX_FRAME_S and r.n > 0 then return M.rampStop(string.format('a %.0f ms frame', dtReal * 1000)) end
+  Engine.Debug.getLastPerformanceMetrics(r.m)
+  r.frames, r.t = r.frames + 1, r.t + dtReal
+  r.render, r.idle = r.render + (tonumber(r.m.Render) or 0), r.idle + (tonumber(r.m.FPSLimiter) or 0)
+  r.wait = r.wait - dtReal
+  if r.wait > 0 then return end
+  if r.frames > 0 and r.n > 0 then
+    local avg = r.t / r.frames * 1000
+    r.results[#r.results + 1] = string.format('%6d: frame %.2f ms, render %.2f, idle %.2f (add %.0f ms)', r.n, avg,
+      r.render / r.frames, r.idle / r.frames, r.addMs or 0)
+    out('I', 'ramp ' .. r.kind .. ' ' .. r.results[#r.results])
+    if avg > RAMP_MAX_AVG_MS then return M.rampStop(string.format('average frame %.1f ms', avg)) end
+  end
+  if r.n >= r.max then return M.rampStop('reached ' .. r.max) end
+  r.addMs = rampAdd()
+  r.frames, r.t, r.render, r.idle, r.wait = 0, 0, 0, 0, RAMP_EVERY_S
+end
+
+function M.rampResults() return ramp and ramp.results or M.lastRamp end
+
 local updateBase = M.onUpdate
 M.onUpdate = function(dtReal)
   updateBase(dtReal)
   local ok, err = pcall(benchUpdate, dtReal)
   if not ok then out('E', 'bench: ' .. tostring(err)); M.benchStop() end
+  ok, err = pcall(rampUpdate, dtReal)
+  if not ok then out('E', 'ramp: ' .. tostring(err)); M.rampStop('error') end
 end
 
-M.onExtensionUnloaded = function() M.meshStop(); M.bbStop(); M.benchStop() end
+M.onExtensionUnloaded = function() M.rampStop('unloaded'); M.meshStop(); M.bbStop(); M.benchStop() end
 
 -- a rebase moves the game's coordinates: placed again from the data
 function M.onBeamNGEarthRebased()
