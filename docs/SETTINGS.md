@@ -27,6 +27,9 @@ whenever a new value looks like a preference rather than a fact.
 | Map orientation at start | track up (the TRK UP / NORTH UP softkey switches) | `SETTINGS.mapTrackUp`, same file |
 | Map: click distance that picks a waypoint / airport (px) | 12 | `SETTINGS.mapPickPx`, same file |
 | Map: picked label flash (ms each way) | 750 | `SETTINGS.mapPickFlashMs`, same file |
+| Map: base map at start (MAP → TOPO / SAT) | off | `SETTINGS.mapBase` (`"off"`, `"map"`, `"sat"`), same file |
+| Map: terrain shading at start (MAP → TERRAIN) | off | `SETTINGS.mapTerrain`, same file |
+| Map: track vector look-ahead at start / its steps (s) | 60 / off, 30, 60, 120, 300, 600, 1200 | `SETTINGS.mapTrackVectorS`, `SETTINGS.mapTrackVectorSteps`, same file |
 | Autopilot step sizes per bug (step button and pill wheel; scroll on the button to pick) | SPD 1 / 10, HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
 | Panel message time (ms) | 4000 | `SETTINGS.messageMs`, same file |
 | Radar altitude shown below (ft above ground) | 2500 | `SETTINGS.raMaxFt`, same file |
@@ -35,6 +38,8 @@ whenever a new value looks like a preference rather than a fact.
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
 
+- Terrain shading thresholds (100 / 1000 ft; real units fix them or make the 1000 ft one a setting):
+  `RED_FT`, `YELLOW_FT` in `ui/modules/apps/BeamNGFlight/mfd/mapBase.js`.
 - Custom map styles (`docs/feature-specs/nav-unit.md`).
 
 - Units: knots / km/h / mph, feet / metres, ft/min / m/s (roadmap: later).

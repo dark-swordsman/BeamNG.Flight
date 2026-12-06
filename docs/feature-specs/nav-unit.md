@@ -94,8 +94,11 @@ enough for a vector map (2,000 lines in 17 ms; a map at 20 nm shows tens to a fe
   seaplane bases' symbols to 100 nm, heliports' to 20; idents L 200, M 100, S / W 20, H 5. `track` comes from
   BeamNG.Earth's pose (ve, vn) or the world velocity, absent below ~5 kt. Wheel over the map: range; softkeys RNG −,
   RNG +, TRK UP / NORTH UP, HELI.
-- No base map at first: no terrain, water or roads. That needs a data source we don't have; BeamNG.Earth has its own
-  map (satellite tiles), reachable only if its API offers it one day. Open question, not this milestone.
+- Base map and terrain (#32): the MAP softkey opens the layer keys TOPO / SAT (BeamNG.Earth's map tiles, through
+  its internal `beamngEarth_settings.mapTiles` until its API has a call: `beamngFlight/tiles.lua`), TERRAIN (relative
+  terrain shading from `api.groundHeight` samples: `beamngFlight/terrain.lua`) and TRK (track vector look-ahead).
+  The map is an ordered list of named layers (`mfd/map.vue` LAYERS); the base map and terrain are one north-up
+  picture redrawn only when stale (`mfd/mapBase.js`) and turned each frame. References: `docs/references/map.md`.
 
 ## Styling: themes and style sheets
 

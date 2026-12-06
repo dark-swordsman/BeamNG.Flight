@@ -2,7 +2,7 @@
 import { reactive } from "vue"
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 20"
+export const BUILD = "flight 21"
 
 // Values a user should be able to change (docs/SETTINGS.md lists them all). Reactive: the SYS page's choices
 // (USER_SETTINGS, stored by Lua) are applied over these defaults.
@@ -15,6 +15,10 @@ export const SETTINGS = reactive({
   mapTrackUp: true,                // the map at start: track up (true) or north up
   mapPickPx: 12,                   // a map click this close to a waypoint or airport picks it (else a lat / lon)
   mapPickFlashMs: 750,             // the picked item's label flashes, this long each way
+  mapBase: "off",                  // the map's base map at start: "off", "map" (topographic) or "sat" (satellite)
+  mapTerrain: false,               // the map's terrain shading at start (red / yellow relative to the plane)
+  mapTrackVectorS: 60,             // the track vector's look-ahead at start, s (0: off)
+  mapTrackVectorSteps: [0, 30, 60, 120, 300, 600, 1200],   // its choices, s (as real units: 30 s to 20 min)
   buttonSteps: { spd: [1, 10], hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step sizes (button and pill wheel; scroll on the button to pick), first = default
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
   raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
@@ -127,6 +131,8 @@ export function fpl(cmd, a, b) {
 }
 // the map: the airports and runways within radius m of lat / lon, answered with the 'BeamNGFlightMap' event
 export function mapView(lat, lon, radius) { core("map", [lat, lon, radius].map(x => String(Number(x)))) }
+// the map's terrain layer: ground elevations round lat / lon within radius m, answered with 'BeamNGFlightTerrain'
+export function terrain(lat, lon, radius) { core("terrain", [lat, lon, radius].map(x => String(Number(x)))) }
 // settings: 'get', or 'set' key value (the default: value null); answered with 'BeamNGFlightSettings'. A set shows at
 // once, before Lua's answer.
 export function setting(cmd, key, value) {

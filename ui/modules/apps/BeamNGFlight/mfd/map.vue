@@ -4,6 +4,9 @@
      `range` nm from it to the nearer edge. Track up turns the map so the ground track points up (heading below
      ~5 kt, when there's no track). Airports and runways come from GE ('BeamNGFlightMap', beamngFlight/map.lua), asked
      only when the plane has moved past a margin or the range changed. Every colour comes from MAP_STYLES.
+     The map is an ordered list of named layers (LAYERS, bottom to top: ground, rings, runways, airports, route, track
+     vector, pick, plane, text), each drawn from one frame object; the ground (base map and terrain shading, #32) is one
+     north-up picture drawn in mapBase.js only when it's stale, turned and shifted each frame.
      Clicking picks what's under the pointer (#16), as a real unit's map pointer does: a flight plan waypoint, else an
      airport, within SETTINGS.mapPickPx; on open map, the lat / lon there. The pick ('pick' event, `pick` prop, kept
      by mfd.vue) flashes its label and shows in the readout at the bottom; the MFD's softkeys act on it. A right click
@@ -18,8 +21,9 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView } from "../shared/common.js"
+import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView, terrain } from "../shared/common.js"
 import { MAP_STYLES } from "../shared/mapStyle.js"
+import { zoomFor, drawBaseTiles, drawTerrain, boxAround, tilesAnswer, askTiles, onTileLoaded, tilesError } from "./mapBase.js"
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -29,6 +33,9 @@ const props = defineProps({
   showAll: { type: Boolean, default: false },  // heliports shown (the nearest list's HELI): ask again when it changes
   plan: { type: Object, default: null },        // the flight plan ('BeamNGFlightPlan'): its legs and the active one
   pick: { type: Object, default: null },        // what the pointer picked: { kind: 'plan' | 'airport' | 'user', ident, lat, lon }
+  // the layers that can be turned on / off: base map 'off' / 'map' (topographic) / 'sat', terrain shading, track
+  // vector look-ahead in s (0: off)
+  layers: { type: Object, default: () => ({ base: "off", terrain: false, trackS: 60 }) },
 })
 const emit = defineEmits(["pick"])
 
@@ -122,6 +129,274 @@ function pickedText(str, x, y, st, bg) {
   }
 }
 
+// ---- the ground canvas (mapBase.js): base map and terrain, north up, redrawn only when needed ----------------------
+const ground = { canvas: null, lat: null, lon: null, range: null, key: "", alt: null, at: 0, half: 0, dirty: true }
+let missingTiles = [], askedTilesAt = 0
+let terrainData = null, terrainAskedAt = 0
+onTileLoaded(() => { ground.dirty = true })
+events.on("BeamNGFlightTiles", d => { tilesAnswer(d); ground.dirty = true })
+let terrainError = null
+events.on("BeamNGFlightTerrain", d => { terrainData = d && !d.error ? d : null; terrainError = (d && d.error) || null; ground.dirty = true })
+const GROUND_MOVED = 0.05     // redraw once the plane is this many ranges from where it was drawn
+const GROUND_MARGIN = 1.25    // the ground canvas reaches this far past the view's corners (room to move)
+const GROUND_MIN_MS = 500     // redraw at most this often for new tiles, terrain or altitude (moves and range: at once)
+const GROUND_ALT_FT = 20      // the terrain colours are redrawn when the altitude changed this much
+const ASK_TILES_MS = 500, ASK_TERRAIN_MS = 1000
+
+function groundKey(S) { return [props.layers.base, props.layers.terrain, props.theme, props.range].join() }
+
+// (re)draws the ground canvas when it's stale; returns it, or null when there's nothing to draw
+function groundCanvas(F) {
+  const L = props.layers
+  if (L.base === "off" && !L.terrain) return null
+  const f = F.f, S = F.S, now = performance.now()
+  const key = groundKey(S)
+  const moved = ground.lat === null || distance(ground.lat, ground.lon, f.lat, f.lon) > GROUND_MOVED * props.range * NM
+  const altMoved = L.terrain && num(f.alt) && (ground.alt === null || Math.abs(f.alt - ground.alt) / 0.3048 > GROUND_ALT_FT)
+  const soft = (ground.dirty || altMoved) && now - ground.at > GROUND_MIN_MS
+  if (!(moved || key !== ground.key || soft || !ground.canvas)) return ground.canvas
+  const t0 = performance.now()
+  const dpr = window.devicePixelRatio || 1
+  const half = Math.hypot(F.w, F.h) / 2 * GROUND_MARGIN   // CSS px, centre to edge
+  const size = Math.ceil(half * 2 * dpr)
+  if (!ground.canvas) ground.canvas = document.createElement("canvas")
+  const c = ground.canvas
+  if (c.width !== size || c.height !== size) { c.width = size; c.height = size }
+  const g = c.getContext("2d")
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size); g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const pxPerM = F.pxPerM
+  function project(lat, lon) {   // north up, the plane (now) in the middle
+    const d = distance(f.lat, f.lon, lat, lon) * pxPerM, a = bearing(f.lat, f.lon, lat, lon) * Math.PI / 180
+    return [half + d * Math.sin(a), half - d * Math.cos(a)]
+  }
+  if (L.base !== "off") {
+    const z = zoomFor(f.lat, pxPerM)
+    missingTiles = drawBaseTiles(g, L.base, z, boxAround(f.lat, f.lon, half / pxPerM), project, (S.base[L.base] || {}).filter || "")
+    if (S.base.dim) { g.fillStyle = S.base.dim; g.fillRect(0, 0, half * 2, half * 2) }
+  } else missingTiles = []
+  if (L.terrain && terrainData && num(f.alt)) drawTerrain(g, terrainData, f.alt, project, S.terrain)
+  Object.assign(ground, { lat: f.lat, lon: f.lon, key, alt: num(f.alt) ? f.alt : null, at: now, half, dirty: false })
+  const ms = performance.now() - t0
+  gperf.n++; gperf.sum += ms; gperf.max = Math.max(gperf.max, ms)
+  return c
+}
+let gperf = { n: 0, sum: 0, max: 0 }
+
+// ask Lua for missing tiles and the terrain grid, now and then while those layers are on
+function askGround() {
+  const f = fields(), now = performance.now()
+  if (!(num(f.lat) && num(f.lon))) return
+  if (props.layers.base !== "off" && missingTiles.length && now - askedTilesAt > ASK_TILES_MS) {
+    askedTilesAt = now
+    askTiles(missingTiles)
+  }
+  if (props.layers.terrain && now - terrainAskedAt > ASK_TERRAIN_MS) {
+    terrainAskedAt = now
+    terrain(f.lat, f.lon, props.range * NM * ASK_RADIUS)
+  }
+}
+
+// ---- the layers, bottom to top: each draws from the frame F (map.vue draw) -------------------------------------
+// ground: the base map and terrain (one picture, turned and shifted to where the plane is now)
+function layerGround(F) {
+  const c = groundCanvas(F)
+  if (!c) return
+  const { ctx, cx, cy } = F
+  const p = F.project(ground.lat, ground.lon)
+  ctx.save()
+  ctx.translate(p[0], p[1]); ctx.rotate(-F.rot)
+  ctx.drawImage(c, -ground.half, -ground.half, ground.half * 2, ground.half * 2)
+  ctx.restore()
+}
+
+// range rings: half and full range
+function layerRings(F) {
+  const { ctx, S, cx, cy } = F
+  ctx.strokeStyle = S.rings.color; ctx.lineWidth = S.rings.width; ctx.setLineDash(S.rings.dash)
+  const R = props.range * NM * F.pxPerM
+  for (const k of [0.5, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, 2 * Math.PI); ctx.stroke() }
+  ctx.setLineDash([])
+  haloText(fmtRange(props.range / 2), cx + R * 0.5 * Math.SQRT1_2 + 3, cy - R * 0.5 * Math.SQRT1_2, { ...S.text, color: S.rings.label }, "left")
+}
+
+// runways: lines between their ends
+function layerRunways(F) {
+  const d = data.value
+  if (!d) return
+  const { ctx, S } = F
+  const rw = arr(d.rw)
+  ctx.strokeStyle = S.runway.color; ctx.lineWidth = S.runway.width; ctx.lineCap = "round"
+  ctx.beginPath()
+  for (let i = 0; i + 3 < rw.length; i += 4) {
+    const a = F.project(rw[i], rw[i + 1]), b = F.project(rw[i + 2], rw[i + 3])
+    if (!F.onScreen(a) && !F.onScreen(b)) continue
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1])
+  }
+  ctx.stroke()
+}
+
+// airports: symbols, then idents (so no symbol covers a label); a plan waypoint's ident is the route layer's
+function layerAirports(F) {
+  const d = data.value
+  if (!d) return
+  const { ctx, S } = F
+  const pick = props.pick
+  const idents = arr(d.ident), la = arr(d.la), lo = arr(d.lo), k = arr(d.k)
+  const labels = []
+  const inPlan = new Set(arr(props.plan && props.plan.waypoints).map(w => w.ident))
+  ctx.lineWidth = 1.5
+  for (let i = 0; i < idents.length; i++) {
+    const kind = k[i] || "S"
+    if (props.range > (SYMBOL_UP_TO[kind] || 0)) continue
+    const p = F.project(la[i], lo[i])
+    if (!F.onScreen(p)) continue
+    const sym = S.airport[kind] || S.airport.S
+    ctx.fillStyle = sym.fill; ctx.strokeStyle = sym.stroke
+    ctx.beginPath()
+    if (kind === "W") ctx.rect(p[0] - sym.r, p[1] - sym.r, sym.r * 2, sym.r * 2)
+    else ctx.arc(p[0], p[1], sym.r, 0, 2 * Math.PI)
+    ctx.fill(); ctx.stroke()
+    if (!inPlan.has(idents[i])) {
+      hits.push({ kind: "airport", ident: idents[i], lat: la[i], lon: lo[i], x: p[0], y: p[1] })
+      if (pick && pick.kind === "airport" && pick.ident === idents[i]) F.picked = [idents[i], p[0] + sym.r + 3, p[1], S.label]
+      else if (props.range <= (LABEL_UP_TO[kind] || 0)) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
+    }
+  }
+  for (const l of labels) haloText(l[0], l[1], l[2], S.label)
+}
+
+// the route: the plan's legs (route colour), the active leg in magenta from where it starts (a direct-to: from where
+// it was pressed), waypoints with their idents. Legs are drawn straight between their ends: a great circle curves a
+// little in this projection away from the plane, too little to see at these ranges.
+function layerRoute(F) {
+  const { ctx, S, cx, cy } = F
+  const pick = props.pick
+  const plan = props.plan, wps = arr(plan && plan.waypoints), act = plan && plan.activeIndex
+  const pts = wps.map(w => F.project(w.lat, w.lon))
+  for (let i = 1; i < wps.length; i++) {
+    const on = act === i + 1
+    ctx.strokeStyle = on ? S.dto.color : S.route.color; ctx.lineWidth = on ? S.dto.width + 1 : S.route.width
+    ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke()
+  }
+  const direct = plan && plan.direct
+  const dto = props.state && props.state.dto
+  if (direct && num(direct.fromLat)) {
+    const a = F.project(direct.fromLat, direct.fromLon), b = F.project(direct.lat, direct.lon)
+    ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width + 1
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke()
+  } else if (!plan && dto && num(dto.dist) && num(dto.brg)) {   // (no plan message yet: from the plane)
+    const p = F.at(dto.dist, dto.brg)
+    ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke()
+  }
+  const toIdent = dto && dto.ident
+  for (let i = 0; i < wps.length; i++) {
+    const p = pts[i]
+    if (!F.onScreen(p)) continue
+    const on = wps[i].ident === toIdent
+    ctx.fillStyle = on ? S.dto.color : S.route.wpt
+    ctx.beginPath(); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0] + 6, p[1]); ctx.lineTo(p[0], p[1] + 6); ctx.lineTo(p[0] - 6, p[1]); ctx.closePath(); ctx.fill()
+    const st = { ...S.label, color: on ? S.dto.color : S.label.color }
+    hits.unshift({ kind: "plan", ident: wps[i].ident, lat: wps[i].lat, lon: wps[i].lon, airport: wps[i].kind === "airport", x: p[0], y: p[1] })
+    if (pick && pick.kind === "plan" && pick.ident === wps[i].ident) F.picked = [wps[i].ident, p[0] + 8, p[1] - 8, st]
+    else haloText(wps[i].ident, p[0] + 8, p[1] - 8, st)
+  }
+  if (direct && !wps.some(w => w.ident === direct.ident)) {   // a direct-to off the plan: its target too
+    const p = F.project(direct.lat, direct.lon)
+    ctx.fillStyle = S.dto.color
+    ctx.beginPath(); ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] + 7, p[1]); ctx.lineTo(p[0], p[1] + 7); ctx.lineTo(p[0] - 7, p[1]); ctx.closePath(); ctx.fill()
+  }
+}
+
+// the track vector: a dashed line from the plane along its ground track, as far as it gets in the look-ahead time at
+// today's ground speed (real units: 30 s to 20 min, docs/references/map.md); none below ~5 kt (no track)
+function layerTrackVector(F) {
+  const f = F.f, s = props.layers.trackS
+  if (!(s > 0 && num(f.track) && num(f.gs))) return
+  const { ctx, S, cx, cy } = F
+  const p = F.at(f.gs * s, f.track)
+  ctx.strokeStyle = S.track.color; ctx.lineWidth = S.track.width; ctx.setLineDash(S.track.dash)
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke()
+  ctx.setLineDash([])
+}
+
+// the pick: a picked lat / lon gets a cross, its coordinates as the label; the picked item's label flashes (over all)
+function layerPick(F) {
+  const { ctx, S } = F
+  const pick = props.pick
+  if (pick && pick.kind === "user") {
+    const p = F.project(pick.lat, pick.lon)
+    if (F.onScreen(p)) {
+      ctx.strokeStyle = S.label.color; ctx.lineWidth = 2
+      ctx.beginPath(); ctx.moveTo(p[0] - 6, p[1]); ctx.lineTo(p[0] + 6, p[1]); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0], p[1] + 6); ctx.stroke()
+      F.picked = [latLonText(pick.lat, pick.lon), p[0] + 9, p[1] - 9, S.label]
+    }
+  }
+  if (F.picked) pickedText(F.picked[0], F.picked[1], F.picked[2], F.picked[3], S.background)
+}
+
+// the plane: nose along its heading
+function layerPlane(F) {
+  const { ctx, S, cx, cy, f } = F
+  const hdg = num(f.heading) ? f.heading : F.rot * 180 / Math.PI
+  ctx.save()
+  ctx.translate(cx, cy); ctx.rotate(hdg * Math.PI / 180 - F.rot)
+  ctx.fillStyle = S.plane.fill; ctx.strokeStyle = S.plane.stroke; ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(0, -11); ctx.lineTo(2, -4); ctx.lineTo(10, 1); ctx.lineTo(10, 3); ctx.lineTo(2, 1); ctx.lineTo(1.5, 7)
+  ctx.lineTo(4.5, 9.5); ctx.lineTo(4.5, 11); ctx.lineTo(0, 10); ctx.lineTo(-4.5, 11); ctx.lineTo(-4.5, 9.5); ctx.lineTo(-1.5, 7)
+  ctx.lineTo(-2, 1); ctx.lineTo(-10, 3); ctx.lineTo(-10, 1); ctx.lineTo(-2, -4); ctx.closePath()
+  ctx.stroke(); ctx.fill()
+  ctx.restore()
+}
+
+// text over the map: orientation and the direction up (top left), range (bottom left), north pointer (top right,
+// track up), what's off or missing and the base map's credit (bottom right)
+function layerText(F) {
+  const { ctx, S, w, h, f } = F
+  const upText = props.trackUp ? (num(f.track) ? "TRK UP " + pad3(f.track) + "°" : "HDG UP " + (num(f.heading) ? pad3(f.heading) + "°" : "")) : "NORTH UP"
+  haloText(upText, 8, 12, S.text)
+  haloText(fmtRange(props.range) + " NM", 8, h - 12, S.text)
+  const dim = { ...S.text, color: S.rings.label }
+  const small = { ...dim, font: S.credit.font }
+  let y = h - 12
+  const L = props.layers
+  if (L.base !== "off") { haloText(CREDITS[L.base] || "", w - 8, y, small, "right"); y -= 14 }
+  const notes = []
+  if (L.base !== "off" && tilesError()) notes.push("no base map: " + tilesError())
+  if (L.terrain && terrainError) notes.push("no terrain: " + terrainError)
+  if (data.value && data.value.more) notes.push("decluttered")
+  for (const n of notes) { haloText(n, w - 8, y, dim, "right"); y -= 15 }
+  if (props.trackUp) {
+    ctx.save()
+    ctx.translate(w - 18, 20); ctx.rotate(-F.rot)
+    ctx.fillStyle = S.north
+    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(5, 3); ctx.lineTo(0, 0); ctx.lineTo(-5, 3); ctx.closePath(); ctx.fill()
+    ctx.restore()
+    haloText("N", w - 18, 36, { ...S.text, color: S.north }, "center")
+  }
+}
+
+// the base maps' credits (EOX asks for a link back; BeamNG.Earth's imagery has several sources by area)
+// LATER: the imagery's own credits for the area shown, once BeamNG.Earth's API gives them
+const CREDITS = {
+  map: "Terrain Light © EOX IT Services GmbH (maps.eox.at), data © OpenStreetMap contributors",
+  sat: "Imagery via BeamNG.Earth",
+}
+
+// bottom to top. A layer that's off draws nothing; new overlays slot in here.
+const LAYERS = [
+  { id: "ground", draw: layerGround },        // base map + terrain (layers.base, layers.terrain)
+  { id: "rings", draw: layerRings },
+  { id: "runways", draw: layerRunways },
+  { id: "airports", draw: layerAirports },
+  { id: "route", draw: layerRoute },
+  { id: "trackVector", draw: layerTrackVector },   // (layers.trackS)
+  { id: "pick", draw: layerPick },
+  { id: "plane", draw: layerPlane },
+  { id: "text", draw: layerText },
+]
+
 let perf = { n: 0, sum: 0, max: 0, logged: false }
 function draw() {
   if (!ctx) return
@@ -141,8 +416,6 @@ function draw() {
   const rot = (num(dirUp) ? dirUp : 0) * Math.PI / 180
   const pxPerM = Math.min(w, h) / 2 / (props.range * NM)
   view = { lat: f.lat, lon: f.lon, rot, pxPerM, cx, cy }
-  const pick = props.pick
-  let picked = null   // where the pick's label goes, drawn last (over everything): [text, x, y, style]
   // a point by its distance and bearing from the plane
   function at(d, brg) {
     const a = brg * Math.PI / 180 - rot
@@ -151,125 +424,11 @@ function draw() {
   function project(lat, lon) { return at(distance(f.lat, f.lon, lat, lon), bearing(f.lat, f.lon, lat, lon)) }
   const pad = 30
   function onScreen(p) { return p[0] > -pad && p[0] < w + pad && p[1] > -pad && p[1] < h + pad }
-
-  // range rings: half and full range
-  ctx.strokeStyle = S.rings.color; ctx.lineWidth = S.rings.width; ctx.setLineDash(S.rings.dash)
-  const R = props.range * NM * pxPerM
-  for (const k of [0.5, 1]) { ctx.beginPath(); ctx.arc(cx, cy, R * k, 0, 2 * Math.PI); ctx.stroke() }
-  ctx.setLineDash([])
-  haloText(fmtRange(props.range / 2), cx + R * 0.5 * Math.SQRT1_2 + 3, cy - R * 0.5 * Math.SQRT1_2, { ...S.text, color: S.rings.label }, "left")
-
-  const d = data.value
-  if (d) {
-    // runways: lines between their ends
-    const rw = arr(d.rw)
-    ctx.strokeStyle = S.runway.color; ctx.lineWidth = S.runway.width; ctx.lineCap = "round"
-    ctx.beginPath()
-    for (let i = 0; i + 3 < rw.length; i += 4) {
-      const a = project(rw[i], rw[i + 1]), b = project(rw[i + 2], rw[i + 3])
-      if (!onScreen(a) && !onScreen(b)) continue
-      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1])
+  const F = { ctx, S, f, w, h, cx, cy, rot, pxPerM, at, project, onScreen, picked: null }
+  for (const L of LAYERS) {
+    try { L.draw(F) } catch (e) {   // (a broken layer never takes the others down; logged once)
+      if (!layerErrors.has(L.id)) { layerErrors.add(L.id); console.error("beamngFlight map layer " + L.id + ": " + e) }
     }
-    ctx.stroke()
-    // airports: symbols, then idents (so no symbol covers a label)
-    const idents = arr(d.ident), la = arr(d.la), lo = arr(d.lo), k = arr(d.k)
-    const labels = []
-    const inPlan = new Set(arr(props.plan && props.plan.waypoints).map(w => w.ident))   // (named by the route layer)
-    ctx.lineWidth = 1.5
-    for (let i = 0; i < idents.length; i++) {
-      const kind = k[i] || "S"
-      if (props.range > (SYMBOL_UP_TO[kind] || 0)) continue
-      const p = project(la[i], lo[i])
-      if (!onScreen(p)) continue
-      const sym = S.airport[kind] || S.airport.S
-      ctx.fillStyle = sym.fill; ctx.strokeStyle = sym.stroke
-      ctx.beginPath()
-      if (kind === "W") ctx.rect(p[0] - sym.r, p[1] - sym.r, sym.r * 2, sym.r * 2)
-      else ctx.arc(p[0], p[1], sym.r, 0, 2 * Math.PI)
-      ctx.fill(); ctx.stroke()
-      if (!inPlan.has(idents[i])) {
-        hits.push({ kind: "airport", ident: idents[i], lat: la[i], lon: lo[i], x: p[0], y: p[1] })
-        if (pick && pick.kind === "airport" && pick.ident === idents[i]) picked = [idents[i], p[0] + sym.r + 3, p[1], S.label]
-        else if (props.range <= (LABEL_UP_TO[kind] || 0)) labels.push([idents[i], p[0] + sym.r + 3, p[1]])
-      }
-    }
-    for (const l of labels) haloText(l[0], l[1], l[2], S.label)
-  }
-
-  // the route: the plan's legs (route colour), the active leg in magenta from where it starts (a direct-to: from where
-  // it was pressed), waypoints with their idents. Legs are drawn straight between their ends: a great circle curves a
-  // little in this projection away from the plane, too little to see at these ranges.
-  const plan = props.plan, wps = arr(plan && plan.waypoints), act = plan && plan.activeIndex
-  const pts = wps.map(w => project(w.lat, w.lon))
-  for (let i = 1; i < wps.length; i++) {
-    const on = act === i + 1
-    ctx.strokeStyle = on ? S.dto.color : S.route.color; ctx.lineWidth = on ? S.dto.width + 1 : S.route.width
-    ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke()
-  }
-  const direct = plan && plan.direct
-  const dto = props.state && props.state.dto
-  if (direct && num(direct.fromLat)) {
-    const a = project(direct.fromLat, direct.fromLon), b = project(direct.lat, direct.lon)
-    ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width + 1
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke()
-  } else if (!plan && dto && num(dto.dist) && num(dto.brg)) {   // (no plan message yet: from the plane)
-    const p = at(dto.dist, dto.brg)
-    ctx.strokeStyle = S.dto.color; ctx.lineWidth = S.dto.width
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke()
-  }
-  const toIdent = dto && dto.ident
-  for (let i = 0; i < wps.length; i++) {
-    const p = pts[i]
-    if (!onScreen(p)) continue
-    const on = wps[i].ident === toIdent
-    ctx.fillStyle = on ? S.dto.color : S.route.wpt
-    ctx.beginPath(); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0] + 6, p[1]); ctx.lineTo(p[0], p[1] + 6); ctx.lineTo(p[0] - 6, p[1]); ctx.closePath(); ctx.fill()
-    const st = { ...S.label, color: on ? S.dto.color : S.label.color }
-    hits.unshift({ kind: "plan", ident: wps[i].ident, lat: wps[i].lat, lon: wps[i].lon, airport: wps[i].kind === "airport", x: p[0], y: p[1] })
-    if (pick && pick.kind === "plan" && pick.ident === wps[i].ident) picked = [wps[i].ident, p[0] + 8, p[1] - 8, st]
-    else haloText(wps[i].ident, p[0] + 8, p[1] - 8, st)
-  }
-  if (direct && !wps.some(w => w.ident === direct.ident)) {   // a direct-to off the plan: its target too
-    const p = project(direct.lat, direct.lon)
-    ctx.fillStyle = S.dto.color
-    ctx.beginPath(); ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] + 7, p[1]); ctx.lineTo(p[0], p[1] + 7); ctx.lineTo(p[0] - 7, p[1]); ctx.closePath(); ctx.fill()
-  }
-
-  // a picked lat / lon: a cross there, its coordinates as the label
-  if (pick && pick.kind === "user") {
-    const p = project(pick.lat, pick.lon)
-    if (onScreen(p)) {
-      ctx.strokeStyle = S.label.color; ctx.lineWidth = 2
-      ctx.beginPath(); ctx.moveTo(p[0] - 6, p[1]); ctx.lineTo(p[0] + 6, p[1]); ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0], p[1] + 6); ctx.stroke()
-      picked = [latLonText(pick.lat, pick.lon), p[0] + 9, p[1] - 9, S.label]
-    }
-  }
-  if (picked) pickedText(picked[0], picked[1], picked[2], picked[3], S.background)
-
-  // the plane: nose along its heading
-  const hdg = num(f.heading) ? f.heading : (num(dirUp) ? dirUp : 0)
-  ctx.save()
-  ctx.translate(cx, cy); ctx.rotate(hdg * Math.PI / 180 - rot)
-  ctx.fillStyle = S.plane.fill; ctx.strokeStyle = S.plane.stroke; ctx.lineWidth = 1.5
-  ctx.beginPath()
-  ctx.moveTo(0, -11); ctx.lineTo(2, -4); ctx.lineTo(10, 1); ctx.lineTo(10, 3); ctx.lineTo(2, 1); ctx.lineTo(1.5, 7)
-  ctx.lineTo(4.5, 9.5); ctx.lineTo(4.5, 11); ctx.lineTo(0, 10); ctx.lineTo(-4.5, 11); ctx.lineTo(-4.5, 9.5); ctx.lineTo(-1.5, 7)
-  ctx.lineTo(-2, 1); ctx.lineTo(-10, 3); ctx.lineTo(-10, 1); ctx.lineTo(-2, -4); ctx.closePath()
-  ctx.stroke(); ctx.fill()
-  ctx.restore()
-
-  // overlays: orientation and the direction up (top left), range (bottom left), north pointer (top right, track up)
-  const upText = props.trackUp ? (num(f.track) ? "TRK UP " + pad3(f.track) + "°" : "HDG UP " + (num(f.heading) ? pad3(f.heading) + "°" : "")) : "NORTH UP"
-  haloText(upText, 8, 12, S.text)
-  haloText(fmtRange(props.range) + " NM", 8, h - 12, S.text)
-  if (d && d.more) haloText("decluttered", w - 8, h - 12, { ...S.text, color: S.rings.label }, "right")
-  if (props.trackUp) {
-    ctx.save()
-    ctx.translate(w - 18, 20); ctx.rotate(-rot)
-    ctx.fillStyle = S.north
-    ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(5, 3); ctx.lineTo(0, 0); ctx.lineTo(-5, 3); ctx.closePath(); ctx.fill()
-    ctx.restore()
-    haloText("N", w - 18, 36, { ...S.text, color: S.north }, "center")
   }
 
   // how long a draw takes in software: logged once per page visit (docs/QUIRKS.md: no GPU)
@@ -277,21 +436,26 @@ function draw() {
   perf.n++; perf.sum += ms; perf.max = Math.max(perf.max, ms)
   if (perf.n === 60 && !perf.logged) {
     perf.logged = true
+    const d = data.value
     console.log("beamngFlight map: " + (d ? arr(d.ident).length : 0) + " airports, draw avg " + (perf.sum / perf.n).toFixed(1) +
-      " ms, max " + perf.max.toFixed(1) + " ms at " + w + "x" + h + ", range " + props.range + " nm")
+      " ms, max " + perf.max.toFixed(1) + " ms at " + w + "x" + h + ", range " + props.range + " nm, base " + props.layers.base +
+      ", terrain " + props.layers.terrain + "; ground redraws " + gperf.n + (gperf.n ? " avg " + (gperf.sum / gperf.n).toFixed(1) +
+      " ms max " + gperf.max.toFixed(1) + " ms" : ""))
+    gperf = { n: 0, sum: 0, max: 0 }
   }
 }
+const layerErrors = new Set()
 
 function fmtRange(r) { return r < 1 ? r.toFixed(1) : String(+r.toFixed(1)) }
 
 let timer = null
 onMounted(() => {
   ctx = canvas.value.getContext("2d")
-  timer = setInterval(() => { maybeAsk(); draw() }, 1000 / DRAW_HZ)
+  timer = setInterval(() => { maybeAsk(); askGround(); draw() }, 1000 / DRAW_HZ)
   maybeAsk(); draw()
 })
 onBeforeUnmount(() => clearInterval(timer))
-watch(() => [props.range, props.trackUp, props.theme], () => { perf = { n: 0, sum: 0, max: 0, logged: false }; maybeAsk(); draw() })
+watch(() => [props.range, props.trackUp, props.theme, props.layers.base, props.layers.terrain], () => { perf = { n: 0, sum: 0, max: 0, logged: false }; maybeAsk(); draw() })
 </script>
 
 <style scoped>

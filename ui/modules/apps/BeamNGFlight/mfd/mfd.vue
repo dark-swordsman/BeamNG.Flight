@@ -10,7 +10,7 @@
     </div>
     <div ref="body" class="body" :class="{ full: page === 'MAP' }">
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
-        :show-all="!!apt.showAll" :plan="plan" :pick="pick" @pick="setPick" />
+        :show-all="!!apt.showAll" :plan="plan" :pick="pick" :layers="layers" @pick="setPick" />
       <MfdFpl v-else-if="page === 'FPL'" :plan="plan" :cursor="cursor" @cursor="cursor = $event" />
       <MfdPlans v-else-if="page === 'PLANS'" ref="plansPage" :plans="plans" :cursor="planCur" :default-name="defaultName"
         @cursor="planCur = $event" @save="savePlan" />
@@ -28,7 +28,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, watch } from "vue"
+import { ref, shallowRef, computed, watch, reactive } from "vue"
 import { useEvents } from "@/services/events"
 import { SETTINGS, USER_SETTINGS, arr, distance, airport, fpl, setting, wheelStepper } from "../shared/common.js"
 import MfdNrst from "./nrst.vue"
@@ -53,6 +53,16 @@ const page = ref("MAP")
 // the map's range (an index into SETTINGS.mapRangesNm) and orientation, kept while on other pages
 const rangeAt = ref(Math.max(0, SETTINGS.mapRangesNm.indexOf(SETTINGS.mapRangeNm)))
 const trackUp = ref(SETTINGS.mapTrackUp)
+// the map's layers (map.vue): base map, terrain shading, track vector look-ahead; set from the MAP softkey's menu
+// (mapMenu), as a real unit's map softkey opens a row of layer keys with BACK at the end
+const layers = reactive({ base: SETTINGS.mapBase, terrain: SETTINGS.mapTerrain, trackS: SETTINGS.mapTrackVectorS })
+const mapMenu = ref(false)
+watch(page, () => { mapMenu.value = false })
+function trackText(s) { return !s ? "OFF" : s < 60 ? s + "S" : s / 60 + "M" }
+function nextTrack() {
+  const st = SETTINGS.mapTrackVectorSteps, i = st.indexOf(layers.trackS)
+  layers.trackS = st[(i + 1) % st.length]
+}
 function zoom(steps) { rangeAt.value = Math.max(0, Math.min(SETTINGS.mapRangesNm.length - 1, rangeAt.value + steps)) }
 
 const fields = computed(() => (props.state && props.state.fields) || {})
@@ -214,12 +224,24 @@ const softkeys = computed(() => {
       { label: "INFO", title: name + "'s details", act: p.kind === "airport" && picked(() => showInfo(p.ident)) },
       { label: "CLR", title: "drop the pick (or right click the map)", act: () => { pick.value = null } },
     ]
+  } else if (page.value === "MAP" && mapMenu.value) {
+    const base = b => () => { layers.base = layers.base === b ? "off" : b }
+    keys = [
+      { label: "TOPO", title: "topographic base map (hillshade, water, roads) from BeamNG.Earth", on: layers.base === "map", act: base("map") },
+      { label: "SAT", title: "satellite base map from BeamNG.Earth", on: layers.base === "sat", act: base("sat") },
+      { label: "TERRAIN", title: "terrain shading: red above you or less than 100 ft below, yellow 100 to 1000 ft below", on: layers.terrain,
+        act: () => { layers.terrain = !layers.terrain } },
+      { label: "TRK " + trackText(layers.trackS), title: "track vector: where you'll be in this long at this track and ground speed (press for the next)",
+        on: layers.trackS > 0, act: nextTrack },
+      { label: "BACK", title: "back to the map keys", act: () => { mapMenu.value = false } },
+    ]
   } else if (page.value === "MAP") {
     keys = [
       { label: "RNG −", title: "range in (wheel up over the map)", act: rangeAt.value > 0 && (() => zoom(-1)) },
       { label: "RNG +", title: "range out (wheel down over the map)", act: rangeAt.value < SETTINGS.mapRangesNm.length - 1 && (() => zoom(1)) },
       { label: trackUp.value ? "TRK UP" : "NORTH UP", title: "map orientation: track up / north up", act: () => { trackUp.value = !trackUp.value } },
       { label: "HELI", title: "show heliports too", on: !!props.apt.showAll, act: () => airport("showAll", !props.apt.showAll) },
+      { label: "MAP", title: "map layers: base map, terrain, track vector", act: () => { mapMenu.value = true } },
     ]
   } else if (page.value === "FPL") {
     const c = cursor.value, n = planLen.value, onWp = c < n, lua = c + 1   // (Lua: 1-based)

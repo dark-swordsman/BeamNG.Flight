@@ -20,6 +20,11 @@ export const MAP_STYLES = {
     plane: { fill: "#1c2330", stroke: "#f2eddc" },
     text: { color: "#1c2330", halo: "rgba(242, 237, 220, 0.9)", font: "bold 12px sans-serif" },
     north: "#a8166e",
+    // the ground (mapBase.js): a canvas filter per base map, applied once per tile; dim: a wash over the base map
+    base: { map: { filter: "" }, sat: { filter: "" }, dim: "rgba(242, 237, 220, 0.15)" },
+    terrain: { red: "rgba(214, 40, 40, 0.6)", yellow: "rgba(226, 180, 0, 0.5)" },
+    track: { color: "#007a8a", width: 2, dash: [8, 5] },
+    credit: { font: "10px sans-serif" },
   },
   night: {
     background: "#0a0e13",
@@ -38,5 +43,10 @@ export const MAP_STYLES = {
     plane: { fill: "#ffffff", stroke: "#0a0e13" },
     text: { color: "#dfe5ec", halo: "rgba(10, 14, 19, 0.9)", font: "bold 12px sans-serif" },
     north: "#d65aa8",
+    base: { map: { filter: "invert(1) hue-rotate(180deg) brightness(0.75) contrast(0.9)" }, sat: { filter: "brightness(0.6)" },
+      dim: "rgba(10, 14, 19, 0.2)" },
+    terrain: { red: "rgba(230, 30, 30, 0.55)", yellow: "rgba(230, 200, 0, 0.45)" },
+    track: { color: "#22d3ee", width: 2, dash: [8, 5] },
+    credit: { font: "10px sans-serif" },
   },
 }

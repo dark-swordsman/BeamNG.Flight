@@ -14,6 +14,10 @@ local autopilot = require('beamngFlight/autopilot')
 package.loaded['beamngFlight/geo'] = nil
 package.loaded['beamngFlight/map'] = nil
 local map = require('beamngFlight/map')
+package.loaded['beamngFlight/tiles'] = nil
+local tiles = require('beamngFlight/tiles')
+package.loaded['beamngFlight/terrain'] = nil
+local terrain = require('beamngFlight/terrain')
 package.loaded['beamngFlight/airports'] = nil
 local airports = require('beamngFlight/airports')
 package.loaded['beamngFlight/direct'] = nil
@@ -50,6 +54,8 @@ local UI_AIRPORTS_EVENT = 'BeamNGFlightAirports'   -- the nearest list, about on
 local UI_AIRPORTS_S = 1
 local UI_INFO_EVENT = 'BeamNGFlightAirportInfo'   -- one airport in full, when the MFD asks (airport('info', code))
 local UI_MAP_EVENT = 'BeamNGFlightMap'   -- the airports and runways around a point, when the MFD's map asks
+local UI_TILES_EVENT = 'BeamNGFlightTiles'   -- the base map's tiles that are there (tiles.lua), when the map asks
+local UI_TERRAIN_EVENT = 'BeamNGFlightTerrain'   -- ground elevations round the plane (terrain.lua), when the map asks
 local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when it changes
 local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog), when the MFD asks or they change
 local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and the versions (SYS page), when asked
@@ -72,6 +78,7 @@ local airportsIn = 0
 local airportsMsg = nil   -- the last airport command's error, shown once in the panel
 local state = nil
 local lastErr = nil
+local lastTerrainErr = nil
 local lastDirectErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
@@ -405,6 +412,24 @@ function M.map(lat, lon, radius)
   guihooks.trigger(UI_MAP_EVENT, view)
 end
 
+-- the map's base map: the tiles it wants (a JSON list { {z, x, y, layer}, ... }, beamngFlight/tiles.lua), answered
+-- with UI_TILES_EVENT (those that are there)
+function M.tiles(listJson)
+  local ok, out = pcall(function() return tiles.ask(jsonDecode(listJson)) end)
+  if not ok then log('E', 'tiles: ' .. tostring(out)); out = { error = tostring(out) } end
+  guihooks.trigger(UI_TILES_EVENT, out)
+end
+
+-- the map's terrain layer: elevations round lat / lon within radius m (beamngFlight/terrain.lua), answered with
+-- UI_TERRAIN_EVENT; sampling goes on in onUpdate while the map keeps asking
+function M.terrain(lat, lon, radius)
+  lat, lon, radius = tonumber(lat), tonumber(lon), tonumber(radius)
+  if not (lat and lon and radius) then return end
+  local ok, out = pcall(terrain.want, lat, lon, math.min(radius, 1000000))
+  if not ok then log('E', 'terrain: ' .. tostring(out)); out = { error = tostring(out) } end
+  guihooks.trigger(UI_TERRAIN_EVENT, out)
+end
+
 -- from the vehicle-side autopilot (beamngFlight_ap)
 function M.apReport(vehId, kind, msg)
   local ok, err = pcall(autopilot.report, vehId, kind, msg, shared)
@@ -468,6 +493,9 @@ function M.onUpdate(dtReal)
   -- (a part of its own: a broken airport loader never stops the flight state)
   local aok, aerr = pcall(airports.update)
   if not aok then log('E', 'airports.update: ' .. tostring(aerr)) end
+  local tok, terr = pcall(terrain.update, dtReal)
+  if not tok and tostring(terr) ~= lastTerrainErr then log('E', 'terrain.update: ' .. tostring(terr)) end   -- (once)
+  lastTerrainErr = not tok and tostring(terr) or nil
   lightIn = lightIn - dtReal
   if lightIn <= 0 then
     lightIn = LIGHT_EVERY_S

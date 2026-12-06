@@ -161,6 +161,18 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   BeamNG.Earth's server (`ground.lua` `M.CELL`): each new cell returns nil for a few frames until answered. In flight
   that's several gaps a second (a radar altitude flickered at ~50 m/s; ~1/3 of calls waited). Asking for a point ahead
   of the plane each frame gets the cells fetched in time; we also hold the last height up to 1 s (`sources/earth.lua`).
+- (2026-12-06, #32) `api.groundHeight` costs 4 lattice corners per new point past the block (bilinear), asked at
+  most ~2000 corners a second for every caller together (`ground.lua` ASK_PER_S; past it: nil, counted as `capped`
+  in `api._groundStats()`), and keeps 60000 corners, then drops all. A grid that moves with the plane never fills;
+  one locked to lat / lon does (576 points 1 km apart in ~3 s; a pass over known points ~0.7 ms). `api.toGame(lat,
+  lon, 0)` gives z = -d^2 / 2R (the curvature drop), so ground elevation = groundHeight - that z, comparable with
+  pose().alt.
+- (2026-12-06, #32) BeamNG.Earth's world map tiles: `beamngEarth_settings.mapTiles({{z, x, y, layer}, ...})`
+  (internal, no API yet) returns the keys of tiles whose file is there and asks its server for the rest; paths from
+  `mapTilePath(layer, z, x, y)` under `/temp/beamngEarth/maptiles2/`, layers `sat` (imagery; `satp` = a stand-in),
+  `map` (EOX terrain light), `labels`; slippy-map z / x / y up to z 18. It keeps one list for the server, so two maps
+  asking (ours, its pause-menu map, its in-vehicle map) cancel each other's. A UI canvas draws the files with `new
+  Image()` at that path; `toDataURL` still works after (not tainted).
 - (2026-12-05) BeamNG.Earth 1.11's per-model wind scaling (`trafficwind.lua`) only touches the game's
   `simple_traffic` cars (`factorFor` returns 1 for every other jbeam): planes get the full wind. Its weather "Off"
   mode is `weatherMode = 'manual'`: BeamNG.Earth stops writing the wind and the game's own Time & Weather settings
