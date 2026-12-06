@@ -256,3 +256,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     camera, placed as a TSStatic (`shapeName` the .dae path, mod root relative). Its quad can show the camera its back:
     the material must be double-sided or it's culled (green / red halos vanished while the two-sided white showed).
     Halos as billboards stay round from every side, where the mesh's flat quads went edge-on to slivers.
+  - Scale (billboard halos, translucent additive, as TSStatics or Forest items): 500-10000 held the 60 fps cap while
+    mostly off screen; our per-frame side check cost ~0.05 ms at 10000. Making them: TSStatics ~175 ms for 10000 (one
+    hitch), Forest ~27 ms for 5000. But ~10000 all on screen at once, overlapping, crashed the game (SIGSEGV in the
+    main thread, 2026-12-06). Keep halo counts bounded; far lights are dots, not halos.
+  - CPU time per engine phase (Render, Lua, FPSLimiter = idle under the cap, ...): `Engine.Debug.getLastPerformanceMetrics(t)`
+    fills the table it is given (returns nothing); `VariableRegistry.get('$fps::cpuTime' / '$fps::waitForGPU', -1)`;
+    `Engine.getCurrentFpsLimitReason()` (vsync, foreground / background caps, focus). `$fps::gpuTime` read -1 (off).
+    BeamNG.Earth's `frameprofile.lua` reads the same.

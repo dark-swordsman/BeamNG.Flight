@@ -57,7 +57,7 @@ local function layout(code)
         for _, s in ipairs({ -1, 1 }) do
           for j = 0, 3 do
             local off = s * (half + EDGE_OUT_M - j * THR_STEP_M)
-            list[#list + 1] = { x = tx + px * off, y = ty + py * off, kind = 'thr', ox = e[3], oy = e[4] }
+            list[#list + 1] = { x = tx + px * off, y = ty + py * off, kind = 'thr', ox = e[3], oy = e[4], endKey = string.format('%.1f,%.1f', tx, ty), tx = tx, ty = ty }
           end
         end
       end
@@ -143,6 +143,22 @@ end
 local meshObj = nil
 local bbWant, noHalo = nil, false   -- (billboard mode, below)
 local buildBillboards
+local bbEnds = nil   -- runway end -> { x, y, ox, oy (outward), green = { halos }, red = { halos }, outside }
+
+-- each frame: per runway end, which side of the threshold the camera is on (the sign of (camera - threshold) .
+-- outward); the halos switch only when it changes: green shown outside, red on the runway side
+local function bbSides()
+  if not bbEnds then return end
+  local cam = core_camera.getPosition()
+  for _, e in pairs(bbEnds) do
+    local outside = (cam.x - e.x) * e.ox + (cam.y - e.y) * e.oy > 0
+    if outside ~= e.outside then
+      e.outside = outside
+      for _, o in ipairs(e.green) do o.hidden = not outside end
+      for _, o in ipairs(e.red) do o.hidden = outside end
+    end
+  end
+end
 local HALO = '/core/art/special/corona.color.dds'
 local MATS = {   -- name = { colour, two-sided }
   bnfTest_white = { '1 0.85 0.6', true }, bnfTest_green = { '0 1 0.25', false }, bnfTest_red = { '1 0.02 0', false },
@@ -287,6 +303,7 @@ local drawDots = draw
 draw = function()
   drawDots()
   if meshWant and lights then buildMesh() end
+  bbSides()
 end
 
 -- ---- billboard halos: a camera-facing quad from a shape file (art/shapes/bnf_test/halo_*.dae, node BB::halo:
@@ -295,6 +312,7 @@ end
 local bbGroup = nil
 
 function M.bbStop()
+  bbEnds = nil
   if bbGroup then pcall(function() bbGroup:deleteAllObjects() bbGroup:delete() end); bbGroup = nil end
 end
 
@@ -319,9 +337,9 @@ buildBillboards = function(src)
   bbGroup:registerObject('bnfTest_bb')
   bbGroup.canSave = false
   scenetree.MissionGroup:addObject(bbGroup.obj)
-  for _, l in ipairs(src) do
+  local function halo(l, colour)
     local o = createObject('TSStatic')
-    o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_' .. (l.kind == 'thr' and 'Green' or 'White') .. '.dae')
+    o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_' .. colour .. '.dae')
     o:setField('collisionType', 0, 'None')
     o:setField('decalType', 0, 'None')
     o.canSave = false
@@ -329,11 +347,160 @@ buildBillboards = function(src)
     o.scale = vec3(want.size, want.size, want.size)
     o:registerObject('')
     bbGroup:addObject(o.obj)
+    return o
   end
-  out('I', string.format('billboards: %d halos, %.1f m', #src, want.size))
+  bbEnds = {}
+  for _, l in ipairs(src) do
+    if l.kind == 'thr' then
+      -- a billboard faces the camera whatever the side: green and red halo each, the side away hidden (bbSides)
+      local e = bbEnds[l.endKey]
+      if not e then
+        e = { x = l.tx, y = l.ty, ox = l.ox, oy = l.oy, green = {}, red = {}, outside = nil }
+        bbEnds[l.endKey] = e
+      end
+      e.green[#e.green + 1] = halo(l, 'Green')
+      e.red[#e.red + 1] = halo(l, 'Red')
+    elseif l.kind == 'edge' then
+      halo(l, 'White')
+    end
+  end
+  local n = 0
+  for _ in pairs(bbEnds) do n = n + 1 end
+  out('I', string.format('billboards: %d objects, %d runway ends, %.1f m', bbGroup:getCount(), n, want.size))
 end
 
-M.onExtensionUnloaded = function() M.meshStop(); M.bbStop() end
+-- ---- benchmark: N billboard halos in a grid at the airport, frame time logged every 3 s ---------------------------
+--   kind 'static': N TSStatics; 'switch': the same, plus the per-frame side check (groups of 8, as threshold sets);
+--   'forest': N instances of one Forest item type (BeamNG.Earth's trees.lua recipe: a Forest object, a
+--   TSForestItemData with the shape, forestData:createNewItem(type, matrix, scale)).
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.bench("KBJC", "forest", 2000)'   ... .benchStop()
+local bench = nil
+local BENCH_STEP_M = 15
+
+function M.benchStop()
+  if not bench then return end
+  local b = bench
+  bench = nil
+  if b.group then pcall(function() b.group:deleteAllObjects() b.group:delete() end) end
+  if b.forest then pcall(function() b.forest:delete() end) end
+  out('I', 'bench: stopped')
+end
+
+function M.bench(code, kind, n)
+  M.benchStop()
+  -- (at most 5000: 10000 translucent halos all on screen at once crashed the game, 2026-12-06, crash-reports/)
+  n = math.max(1, math.min(5000, tonumber(n) or 1000))
+  local A, api = rawget(_G, 'beamngFlight_airports'), rawget(_G, 'beamngEarth_api')
+  local apt = A.get(A.find(code or 'KBJC'))
+  local x0, y0 = api.toGame(apt.lat, apt.lon, 0)
+  local veh = getPlayerVehicle(0)
+  local z0 = api.groundHeight(x0, y0) or (veh and veh:getPosition().z)   -- (the plane, parked at the airport)
+  if not z0 then return 'no ground height at the airport yet' end
+  material('bnfTest_haloLWhite')
+  local m = scenetree.findObject('bnfTest_haloLWhite')
+  m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  -- a squat block (dark: stays in frame from one camera spot): 20 x 20 a layer, 4 m apart; 10000 = 25 layers, 100 m
+  local function pos(k)
+    local layer, i = math.floor(k / 400), k % 400
+    return x0 + (i % 20 - 10) * 4, y0 + (math.floor(i / 20) - 10) * 4, z0 + 2 + layer * 4
+  end
+  local t0 = os.clock()
+  bench = { kind = kind, n = n, t = 0, f = 0, lua = 0, logIn = 3, render = 0, luaAll = 0, idle = 0, wait = 0 }
+  if kind == 'forest' then
+    local d = scenetree.findObject('bnfTest_haloItem')
+    if not d then
+      d = (worldEditorCppApi and worldEditorCppApi.createObject) and worldEditorCppApi.createObject('TSForestItemData')
+        or createObject('TSForestItemData')
+      d:setField('shapeFile', 0, '/art/shapes/bnf_test/halo_White.dae')
+      d:setField('collidable', 0, '0')
+      d:setField('windScale', 0, '0'); d:setField('branchAmp', 0, '0'); d:setField('detailAmp', 0, '0')
+      d:registerObject('bnfTest_haloItem')
+      if Sim and Sim.getDataBlockSet then Sim.getDataBlockSet():addObject(d) end
+    end
+    local f = createObject('Forest')
+    f:registerObject('bnfTest_forest')
+    scenetree.MissionGroup:addObject(f)
+    bench.forest = f
+    local fd = f:getData()
+    local mat, p = MatrixF(true), vec3()
+    for k = 0, n - 1 do
+      p:set(pos(k))
+      mat:setPosition(p)
+      fd:createNewItem(d, mat, 1.6)
+    end
+  else
+    local g = createObject('SimGroup')
+    g:registerObject('bnfTest_bench')
+    g.canSave = false
+    scenetree.MissionGroup:addObject(g.obj)
+    bench.group = g
+    bench.sets = {}
+    for k = 0, n - 1 do
+      local o = createObject('TSStatic')
+      o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_White.dae')
+      o:setField('collisionType', 0, 'None')
+      o:setField('decalType', 0, 'None')
+      o.canSave = false
+      o:setPosition(vec3(pos(k)))
+      o.scale = vec3(1.6, 1.6, 1.6)
+      o:registerObject('')
+      g:addObject(o.obj)
+      if kind == 'switch' then
+        local s = math.floor(k / 8) + 1
+        bench.sets[s] = bench.sets[s] or { x = o:getPosition().x, y = o:getPosition().y, ox = 1, oy = 0, objs = {} }
+        table.insert(bench.sets[s].objs, o)
+      end
+    end
+  end
+  out('I', string.format('bench %s: %d halos made in %.0f ms', kind, n, (os.clock() - t0) * 1000))
+  return n
+end
+
+-- the last 3 s window's line (the log can run behind)
+function M.benchLast() return bench and bench.last end
+
+local function benchUpdate(dtReal)
+  if not bench then return end
+  local t0 = os.clock()
+  if bench.kind == 'switch' then
+    local cam = core_camera.getPosition()
+    for _, s in ipairs(bench.sets) do
+      local outside = (cam.x - s.x) * s.ox + (cam.y - s.y) * s.oy > 0
+      if outside ~= s.outside then
+        s.outside = outside
+        for _, o in ipairs(s.objs) do o.hidden = false end   -- (all stay shown: the check's cost is what's measured)
+      end
+    end
+  end
+  bench.lua, bench.t, bench.f = bench.lua + (os.clock() - t0), bench.t + dtReal, bench.f + 1
+  -- the engine's own CPU phases of the last frame (BeamNG.Earth's frameprofile.lua reads the same): Render is where
+  -- more objects cost; FPSLimiter is the time left idle under the frame cap (headroom); waitForGPU: GPU-bound
+  local m = bench.m or {}   -- (the engine fills the table it is given; it returns nothing)
+  bench.m = m
+  Engine.Debug.getLastPerformanceMetrics(m)
+  bench.render = bench.render + (tonumber(m.Render) or 0)
+  bench.luaAll = bench.luaAll + (tonumber(m.Lua) or 0)
+  bench.idle = bench.idle + (tonumber(m.FPSLimiter) or 0)
+  bench.wait = bench.wait + (tonumber(VariableRegistry.get('$fps::waitForGPU', -1)) or 0)
+  bench.logIn = bench.logIn - dtReal
+  if bench.logIn <= 0 then
+    local f = bench.f
+    bench.last = string.format('bench %s %d: frame %.2f ms, render %.2f, idle %.2f, gpuWait %.2f, all Lua %.2f, ours %.3f',
+      bench.kind, bench.n, bench.t / f * 1000, bench.render / f, bench.idle / f, bench.wait / f, bench.luaAll / f,
+      bench.lua / f * 1000)
+    out('I', bench.last)
+    bench.t, bench.f, bench.lua, bench.logIn, bench.render, bench.luaAll, bench.idle, bench.wait = 0, 0, 0, 3, 0, 0, 0, 0
+  end
+end
+
+local updateBase = M.onUpdate
+M.onUpdate = function(dtReal)
+  updateBase(dtReal)
+  local ok, err = pcall(benchUpdate, dtReal)
+  if not ok then out('E', 'bench: ' .. tostring(err)); M.benchStop() end
+end
+
+M.onExtensionUnloaded = function() M.meshStop(); M.bbStop(); M.benchStop() end
 
 -- a rebase moves the game's coordinates: placed again from the data
 function M.onBeamNGEarthRebased()
