@@ -11,3 +11,6 @@ __pycache__/
 
 # Generated airport data (tools/build_airports.py; tools/release.sh builds it into each release)
 lua/ge/extensions/beamngFlight/data/airports.tsv
+
+# Stream goals API address (dev/goals.py); machine-specific
+dev/goals.url

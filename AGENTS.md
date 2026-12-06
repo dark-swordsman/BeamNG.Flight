@@ -85,6 +85,10 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   (`python3 dev/remote.py reload beamngFlight_core`, which also reloads the vehicle side) and query the game
   (`python3 dev/remote.py lua '<GE Lua>'`). A reload disconnects the autopilot: not while dark is mid-test without
   asking. Point dark at Mod Dev Tools rather than Ctrl+L when they reload by hand.
+- Stream goals: while OBS is running, keep the goal list on dark's stream current with `dev/goals.py` (its docstring
+  has the commands; it does nothing when OBS isn't running). Set the title and goals when starting a piece of work,
+  `split` as each goal is done, reword or add goals as the plan changes. Short goals with the issue number. The API's
+  address is in the gitignored `dev/goals.url`.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
 - No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
