@@ -13,9 +13,9 @@ Every few seconds, and on each request, it:
   - writes cpu.max: <cpus> x 100000 per 100000 us, or "max" (no cap).
 The mode is kept in $XDG_STATE_HOME/beamng-flight-dev/cpucap ("": no cap, N, or "auto") and applied again next time.
 
-AUTO: total CPU usage (/proc/stat) is sampled every POLL_S. Above AUTO_HIGH_PCT for a whole AUTO_WINDOW_S, the cap
-drops to one CPU below what BeamNG.Earth used in that window (its cgroup's cpu.stat), then one more per window while
-it stays above, down to AUTO_MIN_CPUS. Below AUTO_LOW_PCT for AUTO_UP_S while BeamNG.Earth is held at its cap
+AUTO: total CPU usage (/proc/stat) is sampled every POLL_S. When more than AUTO_HIGH_SHARE of the last AUTO_WINDOW_S's
+samples are above AUTO_HIGH_PCT, the cap drops to one CPU below what BeamNG.Earth used in that window (its cgroup's
+cpu.stat), then one more per window while that holds, down to AUTO_MIN_CPUS. Below AUTO_LOW_PCT for AUTO_UP_S while BeamNG.Earth is held at its cap
 (using AUTO_PINNED of it), the cap goes up one CPU, until there's none.
 
 Requests (JSON): {"cmd": "get"} or {"cmd": "set", "cpus": N, null or "auto"}. Answer: {"ok", "mode" ("off" |
@@ -34,8 +34,9 @@ from collections import deque
 PORT = 51919
 POLL_S = 0.5              # usage sampled this often (AUTO)
 ENFORCE_S = 2             # the cgroup found and the cap written again this often
-AUTO_HIGH_PCT = 90        # AUTO: total CPU usage above this for a whole window...
-AUTO_WINDOW_S = 4         # ...this long: one CPU less, at most once per window
+AUTO_HIGH_PCT = 90        # AUTO: total CPU usage above this...
+AUTO_HIGH_SHARE = 0.25    # ...in more than this share of the samples...
+AUTO_WINDOW_S = 5         # ...of the last this long: one CPU less, at most once per window
 AUTO_LOW_PCT = 75         # below this for AUTO_UP_S while BeamNG.Earth is held at its cap: one CPU more
 AUTO_UP_S = 30
 AUTO_PINNED = 0.9         # "held at its cap": using at least this share of it
@@ -185,13 +186,14 @@ class Auto:
         self.samples.append((total, earth or 0.0))
         self.low_since = (self.low_since or now) if total < AUTO_LOW_PCT else None
         ncpu = os.cpu_count() or 64
-        if (len(self.samples) == self.samples.maxlen and all(t > AUTO_HIGH_PCT for t, _ in self.samples)
+        high = sum(1 for t, _ in self.samples if t > AUTO_HIGH_PCT)
+        if (len(self.samples) == self.samples.maxlen and high > AUTO_HIGH_SHARE * len(self.samples)
                 and now - self.changed >= AUTO_WINDOW_S):
             used = sum(e for _, e in self.samples) / len(self.samples)
             cur = self.cpus if self.cpus is not None else ncpu
             new = max(AUTO_MIN_CPUS, min(cur, math.ceil(used)) - 1)
             if new != self.cpus:
-                log(f"auto: CPU above {AUTO_HIGH_PCT}% for {AUTO_WINDOW_S} s (BeamNG.Earth {used:.1f} CPUs): cap {self.cpus} -> {new}")
+                log(f"auto: CPU above {AUTO_HIGH_PCT}% in {high} of the last {len(self.samples)} samples ({AUTO_WINDOW_S} s; BeamNG.Earth {used:.1f} CPUs): cap {self.cpus} -> {new}")
                 self.cpus, self.changed = new, now
                 return True
         if (self.cpus is not None and self.low_since and now - self.low_since >= AUTO_UP_S
