@@ -1,6 +1,7 @@
 // Mod Dev Tools (development only, never released): reload single Lua extensions of our mods without Ctrl+L, which
 // also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
-// current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua: no Lua of its own.
+// current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua. Testing switches
+// (infinite fuel) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
 angular.module('beamng.apps')
 .directive('flightDevTools', [function () {
   var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
@@ -22,6 +23,11 @@ angular.module('beamng.apps')
           '<div ng-repeat="n in veh track by n" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;font-family:monospace;font-size:12px;">{{ n }}</span>' +
             '<span ng-click="reloadVeh(n)" style="' + BTN + '">Reload</span></div>' +
+          '<div style="opacity:.6;font-size:11px;margin:6px 0 2px;">Testing</div>' +
+          '<div ng-if="fuel === null" style="opacity:.6;">beamngFlightDev_tools not loaded</div>' +
+          '<div ng-if="fuel !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;">Infinite fuel</span>' +
+            '<span ng-click="setFuel(!fuel)" style="' + BTN + '{{ fuel ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ fuel ? "On" : "Off" }}</span></div>' +
           '<div ng-if="msg" style="margin-top:6px;font-size:12px;color:{{ msgColor }};">{{ msg }}</div>' +
         '</div>' +
       '</div>',
@@ -32,6 +38,7 @@ angular.module('beamng.apps')
       scope.ge = []
       scope.veh = []
       scope.vehId = null
+      scope.fuel = null   // (null: the tools extension isn't loaded)
 
       // the game's app frame clips its content: let the open list hang below it
       var host = element[0].closest ? element[0].closest('.ui-app-host') : null
@@ -57,6 +64,9 @@ angular.module('beamng.apps')
           'local n = {} for _, x in ipairs(extensions.getLoadedExtensionsNames(true)) do ' +
           'for _, p in ipairs(' + prefixesLua + ') do if x:sub(1, #p) == p then n[#n + 1] = string.format("%q", x) end end end ' +
           'obj:queueGameEngineLua("guihooks.trigger(\'FlightDevVehExts\', {id = " .. obj:getID() .. ", names = {" .. table.concat(n, ",") .. "}})")'
+        bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.infiniteFuel()', function (on) {
+          scope.$evalAsync(function () { scope.fuel = on === true || on === false ? on : null })
+        })
         bngApi.engineLua('local v = getPlayerVehicle(0); if v then v:queueLuaCommand(' + lua(vehCode) + ') ' +
           'else guihooks.trigger("FlightDevVehExts", {}) end')
       }
@@ -81,6 +91,12 @@ angular.module('beamng.apps')
           lua('extensions.reload(' + lua(n) + ')') + ') end')
         say(n + ' reloaded in the vehicle (check the log for errors)', true)
         setTimeout(refresh, 300)
+      }
+
+      scope.setFuel = function (on) {
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setInfiniteFuel(' + on + ') end')
+        say('infinite fuel ' + (on ? 'on' : 'off'), true)
+        setTimeout(refresh, 200)
       }
 
       refresh()
