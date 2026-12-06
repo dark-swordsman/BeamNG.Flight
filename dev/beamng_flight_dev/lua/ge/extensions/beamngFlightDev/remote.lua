@@ -79,6 +79,34 @@ function M.camAt(dist, yawDeg, pitchDownDeg, x, y, z)
   return M.cam(x - math.sin(yaw) * back, y - math.cos(yaw) * back, z + dist * math.sin(pitch), yawDeg, pitchDownDeg)
 end
 
+-- final(code, runwayEnd, distM, glideDeg): the free camera on that runway end's final approach, distM from the
+-- threshold on the extended centre line, glideDeg up (default 3), looking along the runway
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.final("KDEN", "16R", 3000)'
+function M.final(code, endId, dist, glide)
+  local A = beamngFlight_core and beamngFlight_core.airports()
+  local api = rawget(_G, 'beamngEarth_api')
+  if not (A and A.ready() and api) then return 'no airports or no BeamNG.Earth' end
+  local i = A.find(code)
+  if not i then return 'no airport ' .. tostring(code) end
+  dist, glide = dist or 3000, glide or 3
+  for _, r in ipairs(A.get(i).runways) do
+    for k, e in ipairs(r.ends) do
+      if e.ident == endId and e.lat then
+        local o = r.ends[3 - k]
+        local x1, y1 = api.toGame(e.lat, e.lon, 0)
+        local x2, y2 = api.toGame(o.lat, o.lon, 0)
+        local dx, dy = x2 - x1, y2 - y1
+        local len = math.sqrt(dx * dx + dy * dy)
+        local ux, uy = dx / len, dy / len
+        local z = api.groundHeight(x1, y1) or getPlayerVehicle(0):getPosition().z
+        local yaw = math.deg(math.atan2(ux, uy))
+        return M.cam(x1 - ux * dist, y1 - uy * dist, z + dist * math.tan(math.rad(glide)), yaw, glide)
+      end
+    end
+  end
+  return 'no runway end ' .. tostring(endId)
+end
+
 local shotN = 0
 function M.shot(name)
   shotN = shotN + 1

@@ -61,17 +61,35 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   `dev/beamng_flight_dev/.../beamngFlightDev/lighttest.lua`): each light a **halo billboard** (a `.dae` quad with a
   `BB::` node, so it faces the camera and stays round from any side; the game's corona texture, corona-style
   translucent `AddAlpha` material, double-sided). The halo's bright centre is the light: no separate core quad
-  (dark). Steady lights as **Forest items** (100000 held ~60 fps; cheap to add). Directional lights (threshold
-  green out / red in, approach lights) can't be per-item hidden in a Forest: per runway end a green and a red set,
-  only the side facing the camera shown (one dot product per end per frame); as separate TSStatics or small
-  Forests of their own (to decide). Brightness by day / dusk / night (materials set when it changes); ~150 nits
-  kept colour at night where 1500+ clipped to white. Far away, maybe thinned `drawDot` dots for visibility (not
-  needed for cost). The beacon: a real light with a flare, later.
+  (dark). Steady lights as **Forest items** (100000 held ~60 fps; cheap to add), one small Forest per airport from a
+  pool. **Directional** lights (threshold green out / red in, the yellow caution zone, red before a displaced
+  threshold, later approach lights) as **TSStatics**, a set per side, only the side facing the camera shown (one dot
+  product per set per frame): a Forest ignores `hidden` (tested), a TSStatic doesn't.
+- **Size by distance** (dark: "an inverse log curve", tested): the halo `.dae` holds 13 sizes of its quad (1x to 64x,
+  steps of 1.41, `tools/halo_dae.py`) and the engine picks one by the light's size on screen, no Lua: real size
+  until the light is 12 px, then shrinking slowly (size ^ 0.25), never under 5 px.
+- **Brightness by distance** (dark agreed: "the Allard fade"): each size has its own material, so its brightness is
+  set for the distances it's drawn at: log(E / Et) relative to near, E from Allard's law with the light's intensity
+  in candela, Et the night detection threshold 2e-7 lux, the air's extinction from the visibility
+  (`docs/references/airport-lighting.md` "How far lights are seen"). A step-1 edge light (15 cd) fades out at ~7 km;
+  brighter lights and higher steps carry further. Each light type is its intensity by step, its colour and its step
+  rule; PAPI, approach lights and the beacon get theirs in #58-#60. Written at most once a second (the distances move
+  with the field of view), only when a value changed.
+- **Brightness by the sun** (tested at night, dusk, day): the game's auto exposure can't be read, so the base
+  brightness follows the sun's elevation (`sunsky.elevation`): ~0.08x at night (colour kept up to ~0.16x), ~1x with
+  the sun a few degrees up, 16x+ by day. Lights off = their materials dark (a Forest can't hide).
+- **Steps** ([ATC] TBL 3-4-9 / 3-4-10, night): HIRL step 1 above 5 mi visibility, 2 at 3-5, 3 at 1-3, 4 below 1;
+  MIRL 1 above 3 mi, 2 at 1-3, 3 below 1. Intensities ([RVR] Table 3-1): 15 / 120 / 500 / 2,500 / 10,000 cd, used for
+  MIRL and the threshold / end lights too until their own figures are read (LATER).
 - **Never delete in bulk:** deleting thousands of shape objects, or any Forest (even empty), crashed the game three
   times (crash-reports/). Remove items in batches (300 a frame) and keep Forests for reuse (BeamNG.Earth pools
-  them). Positions via `beamngEarth_api.toGame` / `groundHeight`; after a rebase objects are moved, not rebuilt.
+  them). Positions via `beamngEarth_api.toGame` / `groundHeight`; after a rebase each light goes to the same real place
+  (`fromOldFrame`): TSStatics moved, Forest items made again in a fresh pool Forest (items can't be moved; adding is
+  cheap) and the old one emptied in batches. Built in `lua/ge/extensions/beamngFlight/lights.lua`.
 - **What each runway end has:** rules, since OurAirports has only `lighted`, length, width and the airport's kind.
-  Edge + threshold / end lights on lighted runways (HIRL-style on large airports' long runways, MIRL otherwise);
+  Edge + threshold / end lights on lighted runways (HIRL on large airports' runways of 7000 ft or more, MIRL
+  otherwise). Instrument runways (ours: medium and large airports' runways of 5000 ft or more): 4 threshold lights a
+  side and the yellow caution zone; visual runways 3 a side, all white;
   PAPI on every lighted end (4 boxes at medium / large airports or >= 6000 ft, else 2); approach lights at large
   airports' long runways, REIL elsewhere. The rules stay as the fallback where no data exists; real per-end data
   from FAA NASR later (#39).

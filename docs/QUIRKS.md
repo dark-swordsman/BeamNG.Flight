@@ -291,6 +291,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     and haze halve it by ~8 km). The game's auto exposure can't be read (`PostEffectLocalExposureObject` holds only
     its settings), so brightness has to follow the sun. TimeOfDay `time`: 0 noon, 0.5 midnight; `getLightState()`
     gives `nightStart` / `nightEnd` (0.354 / 0.729 at KDEN in June) and `isNight`.
+  - The sun's elevation (degrees): the ScatterSky `sunsky`'s `elevation` field, e.g. +5.2 at TimeOfDay 0.33, -4.4 at
+    0.37, -25 at midnight (KDEN, June); the game's street lamps (`getLightState().nightLightsActive`) came on between
+    0.35 and 0.37 (sun ~0 to -4 deg).
   - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
     under the user folder a few frames later; the folder names come out lower-cased. The free camera:
     `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,

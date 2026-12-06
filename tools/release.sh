@@ -5,12 +5,12 @@
 #   tools/release.sh 0.1.0 --dry-run    checks and build only (zip in a temp folder), nothing pushed
 #   tools/release.sh 0.1.0 --notes-file notes.md   release notes from a file (default: commits since the last tag)
 #
-# The zip holds only the game folders (lua/, scripts/, ui/) at its top, no wrapping folder: BeamNG.Earth's Add-ons
+# The zip holds only the game folders (art/, lua/, scripts/, ui/) at its top, no wrapping folder: BeamNG.Earth's Add-ons
 # page needs that, and installs the newest non-prerelease release that has this asset.
 set -euo pipefail
 
 ASSET=beamng-flight.zip
-GAME_DIRS=(lua scripts settings ui)
+GAME_DIRS=(art lua scripts settings ui)
 
 die() { echo "release: $*" >&2; exit 1; }
 

@@ -28,6 +28,8 @@ package.loaded['beamngFlight/settings'] = nil
 local settings = require('beamngFlight/settings')
 package.loaded['beamngFlight/clock'] = nil
 local clock = require('beamngFlight/clock')
+package.loaded['beamngFlight/lights'] = nil
+local lights = require('beamngFlight/lights')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -83,6 +85,7 @@ local lastErr = nil
 local lastTerrainErr = nil
 local lastDirectErr = nil
 local lastClockErr = nil
+local lastLightsErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -491,6 +494,14 @@ function M.onExtensionLoaded()
   if not sok then log('E', 'settings: ' .. tostring(serr)) end
   direct.init(function(level, msg) log(level, msg) end, airports, nav)
   clock.init(function(level, msg) log(level, msg) end)
+  local lok, lerr = pcall(lights.init, function(level, msg) log(level, msg) end, airports)
+  if not lok then log('E', 'lights.init: ' .. tostring(lerr)) end
+end
+
+-- BeamNG.Earth moved the world's origin (its API's event): the airport lights follow
+function M.onBeamNGEarthRebased()
+  local ok, err = pcall(lights.rebased)
+  if not ok then log('E', 'lights.rebased: ' .. tostring(err)) end
 end
 
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
@@ -504,6 +515,7 @@ end
 function M.onExtensionUnloaded()
   pcall(autopilot.stop, shared)
   for _, s in ipairs(sources) do call(s, 'stop', s.ctx) end
+  pcall(lights.stop)
 end
 
 function M.onUpdate(dtReal, dtSim)
@@ -517,6 +529,10 @@ function M.onUpdate(dtReal, dtSim)
   local tok, terr = pcall(terrain.update, dtReal)
   if not tok and tostring(terr) ~= lastTerrainErr then log('E', 'terrain.update: ' .. tostring(terr)) end   -- (once)
   lastTerrainErr = not tok and tostring(terr) or nil
+  -- (the airport lights: a part of their own too)
+  local lok, lerr = pcall(lights.update, dtReal)
+  if not lok and tostring(lerr) ~= lastLightsErr then log('E', 'lights: ' .. tostring(lerr)) end   -- (once)
+  lastLightsErr = not lok and tostring(lerr) or nil
   lightIn = lightIn - dtReal
   if lightIn <= 0 then
     lightIn = LIGHT_EVERY_S
@@ -533,6 +549,13 @@ function M.onUpdate(dtReal, dtSim)
     if not cok and tostring(cerr) ~= lastClockErr then log('E', 'clock: ' .. tostring(cerr)) end   -- (once)
     lastClockErr = not cok and tostring(cerr) or nil
     state.airports = airports.status()
+    -- the lights on the PFD's status line only when broken (inactive by day or far from airports is normal)
+    local ls = lights.status()
+    if lastLightsErr or ls.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'lights', name = 'Lights', state = 'error',
+        reason = lastLightsErr or ls.reason }
+    end
+    state.lights = ls
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()
       direct.update(dtReal, state)

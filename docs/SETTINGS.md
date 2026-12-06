@@ -57,3 +57,8 @@ whenever a new value looks like a preference rather than a fact.
 - Autopilot climb / descent rate in ALT (profile `limits.maxVs`), maximum bank in HDG (`limits.bank`): per plane
   today; a user cap on top might make sense.
 - UI update rate (`UI_SEND_S` in `lua/ge/extensions/beamngFlight/core.lua`, 30 Hz): lower for slow machines.
+| Airport lights: radius round the camera / dropped beyond (m) | 40000 / 44000 | `CFG.radiusM`, `CFG.dropM`, `lua/ge/extensions/beamngFlight/lights.lua` |
+| Airport lights: halo size near (m) | 1.6 | `CFG.halo`, same file |
+| Airport lights: brightness at night | 0.08 | `CFG.nightBase` / `SUN_BRIGHT`, same file |
+| Airport lights: brightness pass (s) | 1 | `CFG.materialsS`, same file |
+| Airport lights: how a halo shrinks with distance (real size to 12 px, then ^0.25, at least 5 px) | | `tools/halo_dae.py` defaults and `CURVE` in lights.lua (must match) |
