@@ -158,6 +158,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   mode is `weatherMode = 'manual'`: BeamNG.Earth stops writing the wind and the game's own Time & Weather settings
   apply. Live air traffic (`beamngEarth_airtraffic`, off by default) is internal only, not in the API (for #34: ask
   for it in the API rather than read the module).
+- (2026-12-06) The closest thing to a traffic API is `beamngEarth_airtraffic.mapItems()` (1.11.1), what its own maps
+  poll: per aircraft `{ h (hex id), lat, lon, trk (deg), alt (ft baro, nil on the ground), gs (kt), f (flight),
+  t (type), g (on the ground), o, d }`, empty while the feature is off (`.enabled`). No underscore, but not in
+  ADDONS.md either. It came from devo343's standalone Live Air Traffic add-on (extension `liveAirTraffic`, which
+  BeamNG.Earth now detects and offers to turn off); that add-on isn't on GitHub (BeamNG.Earth PR #1580 had no code).
 - (2026-12-04) The world is a local ENU frame around an anchor that moves (a "rebase") once the player is 15 km
   (`rebase.DEFAULT_DISTANCE`, 2-16 km) from it. Game coordinates jump at a rebase: keep positions as lat / lon and
   convert again after `onBeamNGEarthRebased`. The frame's +y is true north only at the anchor (`anchor:northAt`):
