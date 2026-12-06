@@ -121,13 +121,16 @@ function drawTile(g, img, sx, sy, size, z, x, y, project) {
 }
 
 // The base map into the ground canvas g: layer 'map' / 'sat', zoom z, over the lat / lon box b ({ s, n, w, e }).
-// Returns the tiles still missing, nearest the middle first, for askTiles.
+// Returns { missing: the tiles still to come, nearest the middle first (for askTiles), total, shown (drawn from their
+// own file, a stand-in counts) }.
 export function drawBaseTiles(g, layer, z, b, project, filter) {
   const x0 = Math.floor(lonTile(b.w, z)), x1 = Math.floor(lonTile(b.e, z))
   const y0 = Math.floor(latTile(b.n, z)), y1 = Math.floor(latTile(b.s, z))
   // LATER: a view across the 180th meridian (x wraps): today its far side stays blank
-  if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_TILES) return []
+  const total = (x1 - x0 + 1) * (y1 - y0 + 1)
+  if (total > MAX_TILES) return { missing: [], total: 0, shown: 0 }
   const missing = []
+  let shown = 0
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
   for (let x = x0; x <= x1; x++) {
     for (let y = y0; y <= y1; y++) {
@@ -135,7 +138,7 @@ export function drawBaseTiles(g, layer, z, b, project, filter) {
       const r = ready.get(key)
       if (!r || r.prov) missing.push([(x - cx) ** 2 + (y - cy) ** 2, [z, x, y, layer]])
       const img = image(key, filter)
-      if (img) { drawTile(g, img, 0, 0, img.width, z, x, y, project); continue }
+      if (img) { drawTile(g, img, 0, 0, img.width, z, x, y, project); shown++; continue }
       // a coarser tile that's there stands in (up to 4 levels up): the part of it over this tile
       for (let k = 1; k <= 4 && z - k >= 0; k++) {
         const pz = z - k, px = x >> k, py = y >> k
@@ -147,13 +150,14 @@ export function drawBaseTiles(g, layer, z, b, project, filter) {
       }
     }
   }
-  return missing.sort((a, b) => a[0] - b[0]).map(m => m[1])
+  return { missing: missing.sort((a, b) => a[0] - b[0]).map(m => m[1]), total, shown }
 }
 
 // ---- terrain ------------------------------------------------------------------------------------------------------
 // Terrain shading into the ground canvas g from Lua's 'BeamNGFlightTerrain' t, relative to altitude alt (m): each grid
-// point's cell (half a step each way) filled red or yellow.
+// point's cell (half a step each way) filled red or yellow. Returns { known, total, red, yellow } (points).
 export function drawTerrain(g, t, alt, project, style) {
+  const n = { known: 0, total: t.nx * t.ny, red: 0, yellow: 0 }
   const h = Array.isArray(t.h) ? t.h : Object.values(t.h || {})
   const hl = t.dLat / 2, hw = t.dLon / 2
   for (const [cls, color] of [["red", style.red], ["yellow", style.yellow]]) {
@@ -165,6 +169,7 @@ export function drawTerrain(g, t, alt, project, style) {
         if (!(e > -99999)) continue
         const below = (alt - e) / FT
         const is = below < RED_FT ? "red" : below < YELLOW_FT ? "yellow" : null
+        if (cls === "red") { n.known++; if (is) n[is]++ }
         if (is !== cls) continue
         const la = t.lat0 + r * t.dLat, lo = t.lon0 + c * t.dLon
         const a = project(la - hl, lo - hw), b = project(la - hl, lo + hw), d = project(la + hl, lo + hw), q = project(la + hl, lo - hw)
@@ -173,6 +178,7 @@ export function drawTerrain(g, t, alt, project, style) {
     }
     g.fill()
   }
+  return n
 }
 
 // the lat / lon box of a square of half-size m metres around lat / lon (its corners and edge middles)

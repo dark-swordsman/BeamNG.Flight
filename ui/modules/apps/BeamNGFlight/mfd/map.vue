@@ -173,17 +173,44 @@ function groundCanvas(F) {
   if (L.base !== "off") {
     const z = zoomFor(f.lat, pxPerM)
     const box = boxAround(f.lat, f.lon, half / pxPerM)
-    missingTiles = drawBaseTiles(g, L.base, z, box, project, (S.base[L.base] || {}).filter || "")
+    const got = drawBaseTiles(g, L.base, z, box, project, (S.base[L.base] || {}).filter || "")
+    missingTiles = got.missing
+    tileStat = got
     if (L.base === "sat" && (moved || key !== ground.key)) askCredits(boxAround(f.lat, f.lon, props.range * NM * 1.7))
     if (S.base.dim) { g.fillStyle = S.base.dim; g.fillRect(0, 0, half * 2, half * 2) }
-  } else missingTiles = []
-  if (L.terrain && terrainData && num(f.alt)) drawTerrain(g, terrainData, f.alt, project, S.terrain)
+  } else { missingTiles = []; tileStat = null }
+  terrainStat = L.terrain && terrainData && num(f.alt) ? drawTerrain(g, terrainData, f.alt, project, S.terrain) : null
   Object.assign(ground, { lat: f.lat, lon: f.lon, key, alt: num(f.alt) ? f.alt : null, at: now, half, dirty: false })
   const ms = performance.now() - t0
   gperf.n++; gperf.sum += ms; gperf.max = Math.max(gperf.max, ms)
   return c
 }
 let gperf = { n: 0, sum: 0, max: 0 }
+let tileStat = null, terrainStat = null   // the last ground redraw's counts (drawBaseTiles, drawTerrain): the status
+
+// The ground layers' status, top left under the orientation, as real units label an active terrain / topo layer:
+// its name, and what it's doing when it isn't plainly showing (loading, nothing to show, an error).
+function groundStatus() {
+  const L = props.layers, out = []
+  if (L.base !== "off") {
+    const name = L.base === "sat" ? "SAT" : "TOPO"
+    if (tilesError()) out.push(name + "  no tiles: " + tilesError())
+    else if (!tileStat || !tileStat.total) out.push(name + "  waiting")
+    else if (tileStat.shown < tileStat.total) out.push(name + "  loading " + tileStat.shown + "/" + tileStat.total)
+    else out.push(name)
+  }
+  if (L.terrain) {
+    const t = terrainStat
+    if (terrainError) out.push("TERRAIN  " + terrainError)
+    else if (!num(fields().alt)) out.push("TERRAIN  no altitude")
+    else if (!terrainData || !t) out.push("TERRAIN  waiting")
+    else if (terrainData.pending && t.known < t.total) out.push("TERRAIN  loading " + Math.floor(100 * t.known / t.total) + "%")
+    else if (!t.known) out.push("TERRAIN  no ground heights here")
+    else if (!t.red && !t.yellow) out.push("TERRAIN  all > 1000 ft below")
+    else out.push("TERRAIN")
+  }
+  return out
+}
 
 // ask Lua for missing tiles and the terrain grid, now and then while those layers are on
 function askGround() {
@@ -359,14 +386,14 @@ function layerText(F) {
   const { ctx, S, w, h, f } = F
   const upText = props.trackUp ? (num(f.track) ? "TRK UP " + pad3(f.track) + "°" : "HDG UP " + (num(f.heading) ? pad3(f.heading) + "°" : "")) : "NORTH UP"
   haloText(upText, 8, 12, S.text)
+  let sy = 28
+  for (const line of groundStatus()) { haloText(line, 8, sy, { ...S.text, font: S.status.font, color: S.rings.label }); sy += 14 }
   haloText(fmtRange(props.range) + " NM", 8, h - 12, S.text)
   const dim = { ...S.text, color: S.rings.label }
   let y = h - 12
   const L = props.layers
   if (L.base !== "off") y = creditLines(F, y) - 4
   const notes = []
-  if (L.base !== "off" && tilesError()) notes.push("no base map: " + tilesError())
-  if (L.terrain && terrainError) notes.push("no terrain: " + terrainError)
   if (data.value && data.value.more) notes.push("decluttered")
   for (const n of notes) { haloText(n, w - 8, y, dim, "right"); y -= 15 }
   if (props.trackUp) {

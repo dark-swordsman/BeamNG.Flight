@@ -65,7 +65,8 @@ local function key(g, i, j) return (i * 2 ^ g.k) .. ',' .. (j * 2 ^ g.k * g.stre
 
 -- the map asks (about once a second while the layer is on): the grid for its view, with what's known so far.
 -- { lat0, lon0 (the south-west point), dLat, dLon (between points), nx, ny,
---   h = { elevation m at each point, row by row from the south-west; -99999: not known } }
+--   h = { elevation m at each point, row by row from the south-west; -99999: not known },
+--   pending (still sampling; false: what's unknown has no height to be had) }
 function M.want(lat, lon, radius)
   local api = rawget(_G, 'beamngEarth_api')
   if not (api and api.has and api.has('groundHeight') and api.has('transform')) then
@@ -81,7 +82,7 @@ function M.want(lat, lon, radius)
     end
   end
   return { lat0 = grid.i0 * grid.dLat, lon0 = grid.j0 * grid.dLon, dLat = grid.dLat, dLon = grid.dLon,
-    nx = grid.nx, ny = grid.ny, h = h }
+    nx = grid.nx, ny = grid.ny, h = h, pending = grid.pending }
 end
 
 -- each frame: ask for up to PER_S new points a second, nearest the grid's middle first. Bounded: one pass over the
