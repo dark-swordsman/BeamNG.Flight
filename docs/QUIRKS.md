@@ -208,3 +208,6 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-04) Airport data: the launcher downloads OurAirports' `airports.csv` (~86k rows) and `runways.csv` (~50k)
   into its cache folder (outside the game's file system; see `CLAUDE.local.md`) and uses them itself. No airport or
   runway data reaches BeamNG.Earth's game Lua. We'll need our own way to get it into the game.
+- (2026-12-06) `beamng.log` can lose lines from the middle of a long session: after ~1.6 h of flying, the lines from
+  about 2500 s to 5500 s of game time were gone while the game kept appending to the same file (earlier and later
+  lines intact; cause unknown). Read the log right after a test rather than at the end of the session.

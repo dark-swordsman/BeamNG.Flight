@@ -6,17 +6,53 @@ UI panel and from key bindings; shown on the PFD.
 ## Modes
 
 - **AP** on / off. Engaging with no mode chosen: **ROL** (wings level) and **PIT** (hold the pitch at engagement).
-- Lateral: **ROL** (bank 0) or **HDG** (turn to and hold the heading bug, bank limited per plane).
-- Vertical: **PIT**, **VS** (pressing it sets the VS bug to the current vertical speed, then holds the bug), **ALT**
-  (fly to and hold the altitude bug as set, climbing or descending at most the plane's `maxVs`; only a bug that was
-  never set starts at the current altitude).
+- Lateral: **ROL** (bank 0), **HDG** (turn to and hold the heading bug, bank limited per plane) or **NAV** (follow the
+  navigator's active leg, docs/feature-specs/navigation.md).
+- Vertical: **PIT**, **ALT**, **VS**, **FLC**, and **ALTS** (the level-off), below.
+- Modes can be **armed** (white on the PFD): waiting to take over by themselves. **Active** modes are green. When an
+  armed mode takes over it moves into the active column and flashes for 10 s.
+
+## Modes in detail (#40, #42, 2026-12-06)
+
+Follows real units (`docs/references/autopilot.md`); deliberate differences are marked.
+
+- **NAV** pressed within one CDI dot of the leg (half the CDI's full scale: 1 nm en route, 0.5 nm terminal):
+  active at once. Further off: **armed**, while HDG or ROL keeps flying (set an intercept heading with HDG). Armed NAV
+  becomes active when the plane is closing on the leg and within the turn's lead: R·(1 − cos Δ) + 100 m, with
+  R = gs² / (g·tan bank) at the profile's bank limit and Δ the angle between the ground track and the leg (ours: real
+  units don't document this). Parallel or flying away: stays armed. NAV pressed again (armed or active): off. HDG
+  cancels an active NAV; an armed NAV stays armed under HDG (that's the intercept). No active leg: NAV is refused;
+  losing the leg disarms it or drops to ROL, with a message.
+- The **altitude preselect** (the ALT bug) is a target, not a mode. To change altitude: set the preselect, then VS or
+  FLC.
+- **ALT** holds the altitude when pressed (rounded to 10 ft), whatever the preselect says; a climb in progress is
+  stopped and brought back. Changing the preselect in ALT doesn't move it.
+- **VS** takes the current vertical speed (rounded to 100 ft/min) and holds the VS bug.
+- **FLC** (flight level change) climbs or descends toward the preselect holding the SPD bug with pitch: with SPD on
+  it keeps the bug as set (as airliners: the selected speed), with SPD off pressing it sets the bug to the current
+  IAS (as GA units without an auto-throttle). Nose up slows the plane, nose down speeds it up; how fast it climbs depends on
+  the power. It never climbs away from the preselect (in a climb the nose stays above level flight, in a descent
+  below). With SPD on, the auto-throttle goes to full power climbing and idle descending (THR on the mode line) and
+  back to holding the SPD bug when ALTS captures (as airliners' auto-throttles; a GA unit without one leaves the
+  power to the pilot: a per-aircraft choice for later, #51). Low speed protection still caps the pitch.
+- **ALTS** is armed in PIT, VS and FLC whenever a preselect is set more than 50 ft away. It becomes active (green
+  ALTS, ALT armed) when closing on the preselect and the level-off rate is no more than the current vertical speed,
+  so it starts from the current rate and only shrinks; at 50 ft it becomes ALT holding the preselect. The level-off
+  rate: `altGain` × distance near the preselect, and further out a curve that slows the plane at 0.1 g (ours: real
+  units don't document theirs), not capped at `maxVs` so a fast FLC descent levels off smoothly. Changing the
+  preselect while ALTS is active goes back to PIT with ALTS armed for the new value.
+- Pressing VS or FLC with the preselect within 50 ft of the current altitude captures it at once (ALT), with a
+  message to set the preselect first (real units do the same, without the message). FLC with no preselect at all:
+  refused.
+- Pressing the button of the active vertical mode goes back to PIT; of the active lateral mode, to ROL.
+- **Behaviour change** from milestone 2: ALT no longer climbs to the bug.
 - Low speed protection: the vertical modes' pitch is capped at the current pitch plus `gains.speed.kp` degrees per
   m/s of speed above the profile's `protectIas`, the speed predicted `gains.speed.kd` seconds ahead on the current
   trend: short of it the nose goes down until speed recovers, and the trend term keeps it from rocking around
   `protectIas`; far above it the cap never binds (PFD: LOW SPD at the top of the speed tape below `protectIas` + 3 m/s, where the protection may be acting). The
   AP won't engage below `minIas` (e.g. on the runway).
-- Pressing HDG, ALT or VS with the AP off engages it in that mode. Pressing an active mode's button goes back to ROL
-  / PIT.
+- Pressing HDG, NAV, ALT, VS or FLC with the AP off engages it in that mode. Pressing an active mode's button goes
+  back to ROL / PIT.
 - Bugs: heading (°, true), altitude (ft), vertical speed (ft/min). A bug that was never set starts at the current
   value.
 
@@ -30,8 +66,12 @@ UI panel and from key bindings; shown on the PFD.
 
 - `lua/ge/extensions/beamngFlight/autopilot.lua` (GE, plane-agnostic): modes, bugs and the outer loops. Each frame
   it turns the flight state into targets: a bank angle (ROL: 0; HDG: `hdgGain` × heading error, limited) and a pitch
-  target (PIT) or a vertical speed target (VS; ALT: `altGain` × altitude error, limited to `maxVs`). Sent to the
-  vehicle ~30 Hz.
+  target (PIT), a vertical speed target (VS; ALT / ALTS: `altGain` × altitude error, limited to `maxVs`) or an
+  airspeed target (FLC, with the direction to the preselect and, with SPD, THR full / idle). Sent to the vehicle
+  ~30 Hz. Arming and capturing (NAV, ALTS) happen here too.
+- FLC on the vehicle side: the pitch target is the current pitch plus `gains.flc.kp` degrees per m/s of IAS above
+  the target, plus `gains.flc.kd` seconds of the IAS trend (defaults in ap.lua), held at or above level flight in a
+  climb and at or below in a descent.
 - `lua/vehicle/extensions/beamngFlight/ap.lua` (vehicle VM, the output): inner loops at frame rate on the probe's
   attitude: aileron from bank error (PID with roll rate as D), elevator from pitch error (PID with pitch rate as D);
   a VS target becomes a pitch target (flight path angle for that VS at the current TAS, plus the current AoA, plus a
@@ -47,11 +87,12 @@ UI panel and from key bindings; shown on the PFD.
 
 ## UI
 
-- PFD: a mode line at the top in fixed columns (AP, lateral, vertical mode, green when active), heading bug
-  on the heading tape, altitude bug on the altitude tape (with its value above), VS bug on the VSI in VS mode.
-- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / HDG / ALT / VS buttons, each bug in a pill (scroll wheel, accelerating: HDG 1 / 5, ALT 10 / 50,
-  VS 10 / 30; 7 quick notches climb a step, a 250 ms gap drops one, 1 s starts over; Shift: the biggest),
-  a +/− toggle for its step buttons (HDG 1 / 10, ALT 100 / 1000, VS 100 / 500), SYNC (bug to current), the plane
+- PFD: a mode line at the top in fixed columns (AP, lateral, vertical mode, green when active; armed modes in a
+  smaller white row under their column; SPD / THR on the right), heading bug on the heading tape, altitude bug on
+  the altitude tape (with its value above), VS bug on the VSI in VS mode. Vertical column: ALT 6200 / ALTS 8000 /
+  VS +500 / FLC 120 / PIT.
+- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / NAV / HDG / ALT / VS buttons, FLC
+  at the end of the SPD row (a button lights when its mode is active, outlined when armed), each bug in a pill (scroll wheel: steps by the step button's size, Shift: the biggest), a step button split in two (left half: + / −; right half: step the bug; scroll on it for the size: SPD / HDG 1 / 10, ALT 100 / 1000 like a real unit's altitude knob, VS 100 / 500), SYNC (bug to current), the plane
   profile in use and the last disconnect reason.
 
 ## Default keys
@@ -59,7 +100,7 @@ UI panel and from key bindings; shown on the PFD.
 | key | action |
 |---|---|
 | Alt+1 | AP on / off |
-| Alt+2 / Alt+3 / Alt+4 | HDG / ALT / VS |
+| Alt+2 / Alt+3 / Alt+4 / Alt+5 | HDG / ALT / VS / FLC |
 | Alt+H / Alt+J | heading bug −5° / +5° |
 | Alt+PgDn / Alt+PgUp | altitude bug −100 / +100 ft |
 | Alt+End / Alt+Home | VS bug −100 / +100 ft/min |
@@ -96,7 +137,7 @@ Passed 2026-12-04 on both planes; milestone 2 closed. Gains as tuned live in `pl
 ## Resume after a reload (2026-12-04)
 
 A reload of our GE code (Mod Dev Tools, `dev/remote.py reload`, Ctrl+L) used to drop the autopilot. Now it saves its
-state (engaged, modes, bugs, vehicle id) to `<user folder>/settings/beamngFlight/apresume.json` every 2 s and on
+state (engaged, modes, armed modes, bugs, ALT's held altitude, vehicle id) to `<user folder>/settings/beamngFlight/apresume.json` every 2 s and on
 unload; after a reload, a snapshot under 60 s old for the same vehicle restores the bugs and, if it was engaged,
 engages again in the same modes once the plane's data is back (gives up after 20 s). Switching it off, or the
 vehicle cutting it, saves at once, so it doesn't come back. The plane flies hands-off for the second or so between.

@@ -25,9 +25,10 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
 - **CDI scaling** (full-scale deflection, the common GPS convention): en route 2 nm, terminal 1 nm (within 30 nm of
   the departure or destination airport), approach 0.3 nm (milestone 5). The scale shows next to the CDI (ENR / TERM /
   APR).
-- **NAV capture**: pressed far off the leg, NAV turns to intercept (up to 45° to the leg, less as the plane gets
-  closer) and then tracks it. Real units often "arm" NAV and fly HDG until the intercept; we capture directly
-  (simpler, and what many GPS-coupled autopilots do).
+- **NAV capture** (#40, 2026-12-06): pressed within one dot of the leg, NAV is active at once; further off it is
+  armed and HDG / ROL keeps flying until the plane closes on the leg within the turn's lead, then NAV takes over
+  (docs/feature-specs/autopilot.md, "Modes in detail"). Once active it tracks the leg with an intercept angle of 30°
+  per nm off it (at most 45°). Until 2026-12-06 NAV captured directly from anywhere.
 - **End of the plan**: past the last waypoint, NAV keeps flying the last leg's track, and the navigator says so
   ("end of plan"). Real units don't loop a plan: to fly a square again the pilot activates the first leg or goes
   direct. For testing, SYS > DEBUG > Repeat flight plan wraps it: after the last waypoint the leg to the first, or for
@@ -88,7 +89,6 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
 
 - CDI: (a) a deviation bar under the heading tape now; (b) an HSI rose later. Longer term the PFD becomes a set of
   generic parts that a plane's profile can pick from (or add its own), so both can exist.
-- NAV capture: direct capture now. Arm-then-capture later, as a per-plane / per-unit option once the autopilot's
-  behaviour is configurable.
+- NAV capture: direct capture first; arm-then-capture since 2026-12-06 (#40), as real units do.
 - BeamNG.Earth's GPS route: ignored (it follows roads).
 - Waypoints by clicking the map: in, after the FPL page works (real units let the map cursor make a user waypoint).

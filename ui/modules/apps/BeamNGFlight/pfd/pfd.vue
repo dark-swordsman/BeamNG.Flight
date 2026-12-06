@@ -315,20 +315,35 @@ function corners(f) {
   text("G " + (num(f.g) ? f.g.toFixed(1) : "---"), W - 6, 14, 13, C.text, "right")
 }
 
-// the autopilot's mode line, top centre, in fixed columns (AP, lateral, vertical) so nothing moves as modes change:
-// modes in green when engaged
+// The autopilot's mode line, top centre, in fixed columns (AP, lateral, vertical) so nothing moves as modes change.
+// Active modes in green; armed modes (waiting to take over by themselves: NAV, ALTS, ALT) in a smaller white row
+// under their column. A mode that just went from armed to active flashes for 10 s (flashLat / flashVert), as real
+// units do. Right of them the auto-throttle: SPD and its bug, or THR CLB / THR IDLE while FLC drives the throttle.
 const MODE_COLS = [CX - 92, CX - 22, CX + 66]   // column centres
 function modes(ap) {
   if (!ap) return
-  const y = 14
+  const y = 14, yArmed = 31
   if (!(ap.engaged || ap.pending)) { text("AP OFF", CX, y, 13, C.dim); return }
-  const vert = ap.vert === "ALT" ? "ALT " + Math.round(ap.alt * FT)
+  const vert = ap.vert === "ALT" ? "ALT " + (num(ap.altHold) ? Math.round(ap.altHold * FT) : "")
+    : ap.vert === "ALTS" ? "ALTS " + (num(ap.alt) ? Math.round(ap.alt * FT) : "")
     : ap.vert === "VS" ? "VS " + (ap.vs > 0 ? "+" : "") + Math.round(ap.vs * FPM)
+    : ap.vert === "FLC" ? "FLC " + (num(ap.spd) ? Math.round(ap.spd * KT) : "")
     : ap.vert === "PIT" ? "PIT" : ""
+  const blinkOff = Math.floor(Date.now() / 500) % 2 === 1   // (redrawn with every state update, many times a second)
   text("AP", MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
-  text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
-  if (vert) text(vert, MODE_COLS[2], y, 13, C.mode)
-  if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
+  if (!(ap.flashLat && blinkOff))
+    text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
+  if (vert && !(ap.flashVert && blinkOff)) text(vert, MODE_COLS[2], y, 13, C.mode)
+  if (ap.thr) text("THR " + ap.thr, CX + 150, y, 13, C.mode)
+  else if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
+  for (const [str, x] of [[ap.latArmed, MODE_COLS[1]], [ap.vertArmed, MODE_COLS[2]]]) {
+    if (!str) continue
+    // (12 px on an opaque box: at 10 px on a faint box over the sky it went unnoticed, 2026-12-06)
+    ctx.font = "bold 12px sans-serif"
+    const w = ctx.measureText(str).width + 10
+    ctx.fillStyle = "rgba(10,12,16,0.85)"; ctx.fillRect(x - w / 2, yArmed - 8, w, 16)
+    text(str, x, yArmed, 12, C.line)
+  }
 }
 
 // speed warnings, in their own spot at the top of the speed tape

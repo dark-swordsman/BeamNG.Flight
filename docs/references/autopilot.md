@@ -39,7 +39,11 @@ Altitude
 - ALTS (selected altitude capture) arms automatically in PIT, VS, FLC (and GA, VNAV). Nearing the preselect it
   becomes active (green ALTS, white ALT armed); at 50 ft it becomes ALT holding the preselect. [G1000-PG] p. 416-417.
   The documents don't say how "nearing" is computed.
-- Changing the preselect while ALTS is active: reverts to PIT with ALTS armed for the new value. [G1000-PG] p. 416.
+- Changing the preselect while ALTS is active: reverts to PIT with ALTS armed for the new value. It's the use of
+  the knob that does it (every click). [G1000-PG] p. 416. Whether a capture can happen on a value the knob only
+  passes through isn't documented.
+- The altitude knob sets the preselect in 100 ft clicks (10 ft only under approach conditions). [G1000-PG] p. 408.
+  Hence our panel's wheel and step button: 100 / 1000 ft.
 - Generic: VS with altitude hold armed; at the selected altitude it changes from armed to engaged. [FAA-AAH]
   p. 4-8.
 - VS takes the current vertical speed, rounded to 100 fpm, as its reference. [G1000-PG] p. 418.
@@ -52,7 +56,8 @@ Flight level change
 - Without an autothrottle the pilot sets the power; FLC holds level flight until the power or the speed reference
   allows climbing or descending toward the preselect; it never climbs or descends away from it. [G1000-PG] p. 419;
   [DA40-AFMS] FLC procedure; generic power management: [FAA-AAH] p. 4-11.
-- With an autothrottle (airliners): thrust to the climb limit going up, toward idle going down (then HOLD, levers
+- With an autothrottle (airliners): the speed is the selected speed (MCP speed window), not resynced on pressing;
+  thrust to the climb limit going up, toward idle going down (then HOLD, levers
   free); at the selected altitude pitch goes to ALT and the autothrottle back to SPD. [AIRLINER-FLCH], secondary.
 
 Navigation

@@ -27,11 +27,7 @@ whenever a new value looks like a preference rather than a fact.
 | Map orientation at start | track up (the TRK UP / NORTH UP softkey switches) | `SETTINGS.mapTrackUp`, same file |
 | Map: click distance that picks a waypoint / airport (px) | 12 | `SETTINGS.mapPickPx`, same file |
 | Map: picked label flash (ms each way) | 750 | `SETTINGS.mapPickFlashMs`, same file |
-| Autopilot step buttons per bug | SPD 1 / 10, HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
-| Pill scroll wheel steps | SPD 1 / 5, HDG 1 / 5, ALT 10 / 50, VS 10 / 30 | `SETTINGS.wheelLadders`, same file |
-| Wheel: gap that steps down (ms) | 250 | `SETTINGS.wheelSlowMs`, same file |
-| Wheel: pause that starts over (ms) | 1000 | `SETTINGS.wheelResetMs`, same file |
-| Wheel: quick notches that step up | 7 | `SETTINGS.wheelFastRun`, same file |
+| Autopilot step sizes per bug (step button and pill wheel; scroll on the button to pick) | SPD 1 / 10, HDG 1 / 10, ALT 100 / 1000, VS 100 / 500 | `SETTINGS.buttonSteps`, same file |
 | Panel message time (ms) | 4000 | `SETTINGS.messageMs`, same file |
 | Radar altitude shown below (ft above ground) | 2500 | `SETTINGS.raMaxFt`, same file |
 | Nearest airports: how many, how often (s) | 10, 1 | `NEAREST_N`, `NEAREST_EVERY_S`, `lua/ge/extensions/beamngFlight/direct.lua` |

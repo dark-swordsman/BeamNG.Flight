@@ -15,11 +15,7 @@ export const SETTINGS = reactive({
   mapTrackUp: true,                // the map at start: track up (true) or north up
   mapPickPx: 12,                   // a map click this close to a waypoint or airport picks it (else a lat / lon)
   mapPickFlashMs: 750,             // the picked item's label flashes, this long each way
-  buttonSteps: { spd: [1, 10], hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step buttons
-  wheelLadders: { spd: [1, 5], hdg: [1, 5], alt: [10, 50], vs: [10, 30] },        // pill scroll wheel steps, smallest first
-  wheelSlowMs: 250,                // a notch this long after the last: one step down
-  wheelResetMs: 1000,              // this long: back to the smallest step
-  wheelFastRun: 7,                 // this many quick notches in a row: one step up
+  buttonSteps: { spd: [1, 10], hdg: [1, 10], alt: [100, 1000], vs: [100, 500] },   // the AP panel's step sizes (button and pill wheel; scroll on the button to pick), first = default
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
   raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
   repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)

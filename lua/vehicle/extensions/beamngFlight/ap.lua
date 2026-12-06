@@ -28,7 +28,8 @@ local engaged = false
 local probeAge = 0             -- since the probe's last reading
 local confirmed = false        -- told GE 'on': only once the first reading after engaging has arrived
 local prof = nil
-local tgt = nil                -- { roll = deg, mode = 'pitch' | 'vs' | 'none', value = deg | m/s }
+local tgt = nil                -- { roll = deg, mode = 'pitch' | 'vs' | 'ias' | 'none', value = deg | m/s | m/s IAS,
+                               --   spd = m/s (SPD), dir = +1 / -1 (FLC: climb / descend), thr = 'CLB' / 'IDLE' }
 local tgtAge = 0
 local iRoll, iPitch = 0, 0     -- integrators (in command units)
 local ail, ele = 0, 0          -- commands now (after rate limiting), in "positive = right / nose up" terms
@@ -51,7 +52,11 @@ local DEFAULT_SPEED_GAINS = { kp = 0.04, ki = 0.008, kd = 0.08 }   -- throttle p
 local SPD_IAS_TAU_S = 1.5
 local SPD_TREND_TAU_S = 1.5
 local THROTTLE_RATE = 0.25                               -- the most the lever moves per second
-local at = { on = false, lever = 0, i = 0 }
+local at = { on = false, lever = 0, i = 0, thr = false }   -- thr: the lever is being driven to full / idle (FLC)
+-- FLC (flight level change): pitch holds an airspeed. The pitch target is the current pitch plus kp degrees per m/s of
+-- IAS above the target, plus kd seconds of the IAS trend (nose up slows the plane; the trend term damps it, as in the
+-- low speed protection). Starting values, to be tuned in game; a profile can set gains.flc.
+local DEFAULT_FLC_GAINS = { kp = 0.5, kd = 3 }
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
 local pilotRef = { roll = 0, pitch = 0 }   -- the pilot's value at engage (held controls)
 
@@ -74,7 +79,7 @@ local function stop(reason, tell)
   local c = ctl.controller and controller.getController(ctl.controller)
   for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = false end end
   engaged, tgt, ail, ele = false, nil, 0, 0
-  at.on = false   -- (the lever stays where SPD left it, as a real auto-throttle leaves the levers)
+  at.on, at.thr = false, false   -- (the lever stays where SPD left it, as a real auto-throttle leaves the levers)
   log('I', 'beamngFlight', 'ap: disengaged: ' .. tostring(reason))
   if tell then report('off', reason) end
 end
@@ -142,10 +147,26 @@ local function throttlePilot(t)
   return false
 end
 
+-- FLC with SPD on (THR): the lever to full power climbing ('CLB') or idle descending ('IDLE'), rate limited, as an
+-- airliner's auto-throttle does in a flight level change.
+-- LATER: a climb power below full (per profile) for planes that shouldn't climb at full power
+local function throttleTo(dt, m, thr)
+  local t = prof.throttle
+  if not (t and t.lever) then return end
+  if not at.on then at.on, at.lever = true, leverNow(t) end
+  at.thr = true
+  if throttlePilot(t) then return atStop('pilot throttle') end
+  local lo, hi = throttleRange(t)
+  local step = THROTTLE_RATE * dt
+  at.lever = at.lever + clamp((thr == 'CLB' and hi or lo) - at.lever, -step, step)
+  for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
+end
+
 -- one step of the speed loop: PI on IAS, starting from the lever where the pilot left it, rate limited
 local function speedHold(dt, m, spd)
   local t = prof.throttle
   if not (t and t.lever) then return end
+  if at.thr then at.on, at.thr = false, false end   -- (back from THR: start again from where the lever is)
   if not at.on then
     at.on, at.lever, at.i = true, leverNow(t), 0
     at.base = at.lever
@@ -187,8 +208,9 @@ end
 function M.disengage(reason) stop(reason or 'GE', false) end
 
 -- spd: the IAS to hold with the throttle (m/s), or nil for no auto-throttle
-function M.setTargets(roll, mode, value, spd)
-  tgt = { roll = roll, mode = mode, value = value, spd = spd }
+-- dir: FLC's direction (+1 climb, -1 descend); thr: FLC with SPD on, 'CLB' / 'IDLE' (the lever to full / idle)
+function M.setTargets(roll, mode, value, spd, dir, thr)
+  tgt = { roll = roll, mode = mode, value = value, spd = spd, dir = dir or 0, thr = thr }
   tgtAge = 0
 end
 
@@ -221,11 +243,21 @@ local function fly(m, dt)
 
   -- pitch (or vertical speed -> pitch) -> elevator
   local eleT, pitchT = 0, nil
-  if tgt.mode == 'pitch' or tgt.mode == 'vs' then
+  if tgt.mode == 'pitch' or tgt.mode == 'vs' or tgt.mode == 'ias' then
     if tgt.mode == 'vs' then
       -- the pitch that flies this VS: its flight path angle at this TAS, plus the AoA we fly at, plus a correction
       local fpa = deg(asin(clamp(tgt.value / max(m.tas or 1, 1), -1, 1)))
       pitchT = fpa + (m.aoa or 0) + G.vs.kp * (tgt.value - m.vs)
+    elseif tgt.mode == 'ias' then
+      -- FLC: nose up when faster than the target (or speeding up), down when slower. Never away from the altitude
+      -- bug: climbing, the nose stays at or above the pitch that holds level flight; descending, at or below. That
+      -- pitch is the VS law's for 0 ft/min (AoA plus a correction from the vertical speed), so a plane sinking in a
+      -- climb is pulled back up: with the AoA alone the pitch loop lagged and a gust left it sinking 350 fpm
+      -- (2026-12-06).
+      local F = G.flc or DEFAULT_FLC_GAINS
+      pitchT = m.pitch + (F.kp or DEFAULT_FLC_GAINS.kp) * ((m.ias or 0) - tgt.value + (F.kd or DEFAULT_FLC_GAINS.kd) * iasRate)
+      local level = (m.aoa or 0) - G.vs.kp * (m.vs or 0)
+      if tgt.dir > 0 then pitchT = max(pitchT, level) elseif tgt.dir < 0 then pitchT = min(pitchT, level) end
     else
       pitchT = tgt.value
     end
@@ -242,7 +274,7 @@ local function fly(m, dt)
   end
 
   -- auto-throttle
-  if tgt.spd then speedHold(dt, m, tgt.spd) elseif at.on then at.on = false end
+  if tgt.thr then throttleTo(dt, m, tgt.thr) elseif tgt.spd then speedHold(dt, m, tgt.spd) elseif at.on then at.on, at.thr = false, false end
 
   -- low-pass and rate limit, then onto the plane's controls
   local k = min(1, dt / CMD_TAU_S)
@@ -271,10 +303,12 @@ local function fly(m, dt)
     log('I', 'beamngFlight', string.format(
       'ap: bank %.1f>%.1f rate %.1f ail %.3f iR %.3f | pitch %.1f>%s rate %.1f ele %.3f iP %.3f | vs %.1f>%s ias %.0f (%+.1f/s)%s',
       m.roll, rollT, m.rollRate or 0, ail, iRoll, m.pitch, pitchT and string.format('%.1f', pitchT) or '-',
-      m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value) or '-',
+      m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value)
+        or tgt.mode == 'ias' and string.format('ias %.0f%s', tgt.value * 1.943844, tgt.dir > 0 and '^' or 'v') or '-',
       (m.ias or 0) * 1.943844, iasRate * 1.943844,
-      at.on and string.format(' | spd %.0f ias~ %.1f (%+.2f/s) thr %.2f i %.2f', tgt.spd * 1.943844,
-        at.ias * 1.943844, at.trend * 1.943844, at.lever, at.i) or ''))
+      at.on and (at.thr and string.format(' | THR %s lever %.2f', tostring(tgt.thr), at.lever)
+        or string.format(' | spd %.0f ias~ %.1f (%+.2f/s) thr %.2f i %.2f', (tgt.spd or 0) * 1.943844,
+        (at.ias or 0) * 1.943844, (at.trend or 0) * 1.943844, at.lever, at.i)) or ''))
   end
 end
 

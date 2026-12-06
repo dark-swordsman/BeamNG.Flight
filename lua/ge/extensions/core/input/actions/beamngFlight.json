@@ -21,7 +21,7 @@
   "ctx": "tlua",
   "onDown": "if beamngFlight_core then beamngFlight_core.ap('alt') end",
   "title": "BeamNG.Flight: Autopilot: altitude hold",
-  "desc": "Flies to and holds the altitude bug (the current altitude if the bug was never set)."
+  "desc": "Holds the current altitude. To change altitude, set the altitude bug, then VS or FLC."
  },
  "beamngFlight_apVs": {
   "cat": "gameplay",
@@ -29,7 +29,15 @@
   "ctx": "tlua",
   "onDown": "if beamngFlight_core then beamngFlight_core.ap('vs') end",
   "title": "BeamNG.Flight: Autopilot: vertical speed mode",
-  "desc": "Holds the current vertical speed; change it with the VS bug."
+  "desc": "Holds the current vertical speed (change it with the VS bug); levels off at the altitude bug."
+ },
+ "beamngFlight_apFlc": {
+  "cat": "gameplay",
+  "order": 205,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('flc') end",
+  "title": "BeamNG.Flight: Autopilot: flight level change (FLC)",
+  "desc": "Climbs or descends to the altitude bug holding the current airspeed with pitch; with SPD on, the throttle goes to full / idle. Set the altitude bug first."
  },
  "beamngFlight_apNav": {
   "cat": "gameplay",
@@ -37,7 +45,7 @@
   "ctx": "tlua",
   "onDown": "if beamngFlight_core then beamngFlight_core.ap('nav') end",
   "title": "BeamNG.Flight: Autopilot: NAV mode",
-  "desc": "Follows the navigator's active leg (direct-to or flight plan), correcting for wind (engages the autopilot if it is off)."
+  "desc": "Follows the navigator's active leg (direct-to or flight plan). Far from the leg it arms and takes over as the plane reaches it (fly an intercept with HDG). Engages the autopilot if it is off."
  },
  "beamngFlight_apSpd": {
   "cat": "gameplay",

@@ -1,6 +1,24 @@
 -- The autopilot's GE side (docs/feature-specs/autopilot.md): modes, bugs and the outer loops. Plane-agnostic: it reads
 -- the flight state (fields.lua) and the plane's profile (planes/), and sends targets to the vehicle-side inner loops,
 -- beamngFlight_ap (lua/vehicle/extensions/beamngFlight/ap.lua). Driven by beamngFlight_core.
+--
+-- How the modes behave (as real autopilots do: docs/references/autopilot.md). One lateral mode and one vertical mode
+-- are active at a time (green on the PFD); a mode can also be *armed* (white): waiting to take over by itself.
+--   Lateral:  ROL  wings level (the default)
+--             HDG  turn to and hold the heading bug
+--             NAV  follow the navigator's active leg. Pressed within one CDI dot of the leg it's active at once;
+--                  further off it's armed, and HDG / ROL keeps flying (the pilot sets an intercept heading) until
+--                  the plane closes on the leg within its turn's lead, then NAV takes over (navArmedCaptures).
+--   Vertical: PIT  hold the pitch (the default)
+--             ALT  hold the altitude it was pressed at (ap.altHold), not the altitude bug
+--             VS   hold a vertical speed (the VS bug)
+--             FLC  "flight level change": climb or descend toward the altitude bug holding an airspeed (the SPD bug)
+--                  with pitch; the power sets how fast. With SPD on, the throttle goes to full / idle (THR).
+--             ALTS the level-off onto the altitude bug. The bug ("preselect") is a target, not a mode: in PIT, VS
+--                  and FLC, ALTS is armed whenever the bug is set and away from the current altitude; it becomes
+--                  active as the plane closes on it, and within ALT_BAND turns into ALT holding the bug
+--                  (updateVertical).
+-- So to change altitude: set the bug, then VS or FLC. Pressing the button of the active mode goes back to ROL / PIT.
 
 local M = {}
 
@@ -12,7 +30,14 @@ local LOW_SPD_MARGIN = 3   -- m/s: LOW SPD shows this far above protectIas, sinc
 local FT, FPM = 0.3048, 0.00508   -- metres per foot, m/s per ft/min
 local KT = 0.514444               -- m/s per knot
 local NAV_INTERCEPT = 30          -- NAV: deg of intercept angle per nm off the leg
-local NAV_MAX_INTERCEPT = 45      -- NAV: the most (a direct capture: no armed phase yet, docs/feature-specs/navigation.md)
+local NAV_MAX_INTERCEPT = 45      -- NAV: the most
+local NAV_CAPTURE_PAD = 100       -- m: armed NAV captures this much before the turn's lead, and always this close to the leg
+local GRAVITY = 9.81
+local ALT_BAND = 50 * FT          -- ALTS becomes ALT this close to the bug; VS / FLC / PIT this close capture it at once
+local ALTS_DECEL = 0.1 * 9.81    -- m/s²: the most the level-off slows the climb / descent (0.1 g; ours, not documented)
+-- LATER: find out how real units shape the altitude capture (g limit, lead from vertical speed; certification or
+-- design documents, e.g. autopilot performance standards) and record it in docs/references/autopilot.md
+local FLASH_S = 10                -- an armed mode that becomes active flashes this long on the PFD (as real units)
 -- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
 -- (or Ctrl+L), a snapshot younger than RESUME_MAX_AGE_S (wall clock) for the same vehicle restores the bugs and, if it
 -- was engaged, engages again in the same modes once the plane's data is back (waiting up to RESUME_WAIT_S).
@@ -25,7 +50,11 @@ local log = function() end
 local ap = {
   engaged = false, pending = false,   -- pending: engage sent, the vehicle hasn't confirmed yet
   lat = 'ROL', vert = 'PIT',
-  hdg = nil, alt = nil, vs = 500 * FPM, -- bugs: deg true, m, m/s
+  latArmed = nil, vertArmed = nil,     -- armed modes: 'NAV' / 'ALTS' or 'ALT' (shown white on the PFD)
+  flash = { lat = 0, vert = 0 },       -- s left of the flash after an armed mode became active
+  hdg = nil, alt = nil, vs = 500 * FPM, -- bugs: deg true, m, m/s (alt: the altitude preselect, a target)
+  altHold = nil,                       -- m: what ALT holds (the altitude when pressed, or the bug after ALTS)
+  thr = nil,                           -- FLC with SPD: 'CLB' (full power) / 'IDLE', shown as THR
   spd = nil, at = false,               -- auto-throttle: the IAS bug (m/s) and whether SPD holds it
   pitchHold = 0,
   lowSpeed = false,                    -- near or below the profile's protectIas: the protection may be acting
@@ -82,13 +111,15 @@ local function send(veh, code) veh:queueLuaCommand(code) end
 local function save(ctx)
   local ok, err = pcall(jsonWriteFile, RESUME_FILE, {
     t = os.time(), vehId = ctx.vehId, engaged = ap.engaged or ap.pending, lat = ap.lat, vert = ap.vert,
-    hdg = ap.hdg, alt = ap.alt, vs = ap.vs, pitchHold = ap.pitchHold, spd = ap.spd, at = ap.at })
+    latArmed = ap.latArmed, hdg = ap.hdg, alt = ap.alt, altHold = ap.altHold, vs = ap.vs, pitchHold = ap.pitchHold,
+    spd = ap.spd, at = ap.at })
   if not ok then log('E', 'autopilot: saving ' .. RESUME_FILE .. ' failed: ' .. tostring(err)) end
 end
 
 local function disengage(ctx, reason)
   if not (ap.engaged or ap.pending) then return end
   ap.engaged, ap.pending, ap.at = false, false, false
+  ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil
   if ctx.veh then send(ctx.veh, string.format('if %s then %s.disengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
   say('off (' .. reason .. ')')
   if reason ~= 'mod unloaded' then save(ctx) end   -- (switched off on purpose: don't come back after a reload)
@@ -108,6 +139,8 @@ local function engage(ctx, flight)
   end
   prof, profModel = p, name
   ap.lat, ap.vert, ap.at = 'ROL', p.pitchSign and 'PIT' or 'NONE', false
+  ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil
+  ap.flash = { lat = 0, vert = 0 }
   ap.pitchHold, ap.rollT = f.pitch, f.roll
   ap.pending = true
   send(ctx.veh, string.format('if not %s then extensions.load(%q) end; %s.engage(%s)', VEH_EXT, VEH_EXT, VEH_EXT,
@@ -141,13 +174,23 @@ local function tryResume(dt, ctx, flight)
   ap.hdg, ap.alt, ap.vs, ap.spd = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs, tonumber(r.spd)
   if not r.engaged then log('I', 'autopilot: bugs restored after a reload'); return end
   if not engage(ctx, flight) then return end   -- (engage says why)
-  ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or r.lat == 'NAV' and flight.nav and flight.nav.dtk and 'NAV' or 'ROL'
+  local leg = flight.nav and flight.nav.dtk
+  ap.lat = r.lat == 'HDG' and ap.hdg and 'HDG' or r.lat == 'NAV' and leg and 'NAV' or 'ROL'
+  ap.latArmed = r.latArmed == 'NAV' and leg and ap.lat ~= 'NAV' and 'NAV' or nil
   if prof.pitchSign then
-    ap.vert = (r.vert == 'ALT' and ap.alt) and 'ALT' or r.vert == 'VS' and 'VS' or 'PIT'
+    ap.altHold = tonumber(r.altHold)
+    ap.vert = (r.vert == 'ALT' and ap.altHold) and 'ALT' or (r.vert == 'ALTS' and ap.alt) and 'ALTS'
+      or (r.vert == 'FLC' and ap.alt and ap.spd) and 'FLC' or r.vert == 'VS' and 'VS' or 'PIT'
     ap.pitchHold = tonumber(r.pitchHold) or f.pitch
   end
   ap.at = r.at == true and ap.spd ~= nil and prof.throttle ~= nil
   log('I', 'autopilot: resuming after a reload (' .. ap.lat .. ' / ' .. ap.vert .. (ap.at and ' / SPD' or '') .. ')')
+end
+
+-- the altitude bug moved: while ALTS is levelling off onto it, go back to PIT with ALTS armed for the new value (as
+-- real units); in ALT nothing changes (ALT holds its own altitude)
+local function bugMoved(f)
+  if (ap.engaged or ap.pending) and ap.vert == 'ALTS' then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold end
 end
 
 -- commands from the panel and the key bindings
@@ -158,23 +201,49 @@ function M.command(name, arg, ctx, flight)
   if name == 'toggle' then
     if ap.engaged or ap.pending then disengage(ctx, 'pilot') else engage(ctx, flight) end
   elseif name == 'nav' then
-    -- NAV: follow the navigator's active leg (nav.lua). Like real units it needs a leg to couple to.
-    if not (ap.lat == 'NAV') and not (flight and flight.nav and flight.nav.dtk) then say('NAV: no active leg (direct-to or a flight plan)'); return end
+    -- NAV: follow the navigator's active leg (nav.lua). Like real units it needs a leg to couple to. Pressed again
+    -- (armed or active): off.
+    local on = ap.engaged or ap.pending
+    if on and ap.lat == 'NAV' then ap.lat = 'ROL'; return end
+    if on and ap.latArmed == 'NAV' then ap.latArmed = nil; say('NAV disarmed'); return end
+    local nav = flight and flight.nav
+    if not (nav and nav.dtk) then say('NAV: no active leg (direct-to or a flight plan)'); return end
     if not engage(ctx, flight) then return end
-    ap.lat = ap.lat == 'NAV' and 'ROL' or 'NAV'
+    -- within one CDI dot (half the full scale): active at once; further off: armed (docs/references/autopilot.md)
+    if nav.xtk and nav.cdiScale and math.abs(nav.xtk) < nav.cdiScale / 2 then ap.lat = 'NAV'
+    else ap.latArmed = 'NAV'; say(string.format('NAV armed (%.1f nm off the leg): fly an intercept with HDG', math.abs(nav.xtk or 0) / 1852)) end
   elseif name == 'hdg' then
+    -- HDG cancels an active NAV; an armed NAV stays armed (HDG flies the intercept until NAV captures)
     if not engage(ctx, flight) then return end
     if ap.lat == 'HDG' then ap.lat = 'ROL' else
       ap.hdg = ap.hdg or (f.heading and math.floor(f.heading + 0.5) % 360)
       ap.lat = ap.hdg and 'HDG' or 'ROL'
     end
-  elseif name == 'alt' or name == 'vs' then
+  elseif name == 'alt' or name == 'vs' or name == 'flc' then
     if not engage(ctx, flight) then return end
     if not (prof and prof.pitchSign) then say('vertical modes need a profile for ' .. tostring(ctx.model)); return end
     local mode = name:upper()
+    local nearBug = ap.alt and f.alt and math.abs(ap.alt - f.alt) <= ALT_BAND
     if ap.vert == mode then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold
-    elseif mode == 'ALT' then ap.alt = ap.alt or ftAlt(); ap.vert = ap.alt and 'ALT' or ap.vert   -- (the bug as set)
-    else ap.vs = f.vs and math.floor(f.vs / FPM / 100 + 0.5) * 100 * FPM or ap.vs; ap.vert = 'VS' end
+    elseif mode == 'ALT' then
+      -- ALT holds where the plane is now, whatever the bug says (to change altitude: the bug, then VS or FLC)
+      ap.altHold = ftAlt() or ap.altHold
+      ap.vert = ap.altHold and 'ALT' or ap.vert
+    elseif mode == 'VS' then
+      ap.vs = f.vs and math.floor(f.vs / FPM / 100 + 0.5) * 100 * FPM or ap.vs; ap.vert = 'VS'
+      if nearBug then say('VS: the altitude bug is at the current altitude, so it is held (set the bug first)') end
+    else
+      -- FLC: pitch holds the SPD bug toward the altitude bug (updateVertical). Which speed: with SPD on, the bug as
+      -- set (an airliner's flight level change uses the selected speed, and our SPD is its auto-throttle); with SPD
+      -- off, the current IAS (a GA unit without an auto-throttle: G1000 guide p. 419). Syncing with SPD on picked up
+      -- whatever a gust left (±5 kt) and the pilot reset it every time (2026-12-06).
+      -- LATER: per aircraft (GA / airliner), #51
+      if not ap.alt then say('FLC: set the altitude bug first'); return end
+      if not f.ias then say('FLC: no airspeed'); return end
+      if not (ap.at and ap.spd) then ap.spd = math.floor(f.ias / KT + 0.5) * KT end
+      ap.vert = 'FLC'
+      if nearBug then say('FLC: the altitude bug is at the current altitude, so it is held (set the bug first)') end
+    end
   elseif name == 'spd' then
     -- SPD: the auto-throttle holds the speed bug (engages the autopilot: the speed loop runs in its vehicle side)
     if ap.at then ap.at = false; say('SPD off'); return end
@@ -192,6 +261,7 @@ function M.command(name, arg, ctx, flight)
   elseif name == 'altBug' then
     local base = ap.alt or ftAlt()
     if base then ap.alt = math.max(0, base + arg * FT) end
+    bugMoved(f)
   elseif name == 'vsBug' then
     ap.vs = clamp(ap.vs + arg * FPM, -4000 * FPM, 4000 * FPM)
   elseif name == 'hdgSet' then   -- (to a value: e.g. the direct-to bearing)
@@ -200,6 +270,7 @@ function M.command(name, arg, ctx, flight)
     if f.heading then ap.hdg = math.floor(f.heading + 0.5) % 360 end
   elseif name == 'altSync' then
     ap.alt = ftAlt() or ap.alt
+    bugMoved(f)
   else
     log('W', 'autopilot: unknown command ' .. tostring(name))
   end
@@ -227,6 +298,63 @@ function M.vehicleChanged(ctx)
     say('off (vehicle changed)')
   end
   ap.hdg, ap.alt, ap.spd, ap.at = nil, nil, nil, false
+  ap.altHold, ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil, nil
+end
+
+-- Armed NAV takes over when the plane is about to reach the leg: closing on it, and within the distance a turn onto
+-- it takes (the lead, R·(1 − cos Δ): R the turn radius at this ground speed and the profile's bank limit, Δ the angle
+-- between the ground track and the leg) plus NAV_CAPTURE_PAD. Real units don't document their rule; this one is ours.
+-- LATER: look for how real units decide a course capture (as for ALTS_DECEL) and follow it
+-- Parallel or flying away: stays armed.
+local function navArmedCaptures(f, nav, L)
+  local xtk = nav.xtk
+  if not xtk then return false end
+  if math.abs(xtk) <= NAV_CAPTURE_PAD then return true end
+  local gs, trk = f.gs, f.track
+  if not (gs and trk) or gs < 5 then return false end
+  local d = math.rad(wrap180(trk - nav.dtk))
+  if -xtk * math.sin(d) <= 0 then return false end   -- not closing (xtk > 0: right of the leg)
+  local r = gs * gs / (GRAVITY * math.tan(math.rad(math.max(5, L.bank))))
+  return math.abs(xtk) <= r * (1 - math.cos(d)) + NAV_CAPTURE_PAD
+end
+
+-- The vertical speed that levels off onto an altitude err metres away. Near it, altGain × distance (the rate decays
+-- smoothly to zero); further out, where that would slow the plane harder than ALTS_DECEL, a curve that slows at exactly
+-- ALTS_DECEL (√(2·a·(d − d1/2))). The two meet at d1 = a / altGain² with the same rate and the same deceleration, so
+-- there's no kink. Uncapped, so ALTS can start from a fast FLC descent: capped at maxVs, the target jumped from -15 to
+-- -5 m/s and the nose leapt 18° (2026-12-06).
+local function levelOffRate(err)
+  local d, k, a = math.abs(err), prof.altGain, ALTS_DECEL
+  local d1 = a / (k * k)
+  local rate = d <= d1 and k * d or math.sqrt(2 * a * (d - d1 / 2))
+  return (err < 0 and -1 or 1) * rate
+end
+
+-- Arming and capturing the altitude bug (ALTS), each frame. In PIT, VS and FLC with the bug set: within ALT_BAND,
+-- ALT holds the bug; closing on it and near enough that the level-off rate (levelOffRate) is no more than the current
+-- vertical speed, ALTS becomes active (a smooth level-off: its target starts at the current rate and only shrinks);
+-- otherwise ALTS is armed. In ALTS: within ALT_BAND, ALT. (docs/references/autopilot.md)
+local function updateVertical(f)
+  ap.vertArmed = nil
+  local err = ap.alt and f.alt and ap.alt - f.alt
+  local function toAlt()
+    log('I', string.format('autopilot: %s -> ALT %.0f ft (%.0f ft off, vs %.0f fpm)', ap.vert, ap.alt / FT, err / FT, (f.vs or 0) / FPM))
+    ap.vert, ap.altHold = 'ALT', ap.alt
+    ap.flash.vert = FLASH_S
+  end
+  if ap.vert == 'PIT' or ap.vert == 'VS' or ap.vert == 'FLC' then
+    if not err then return end
+    if math.abs(err) <= ALT_BAND then toAlt()
+    elseif (f.vs or 0) * err > 0 and math.abs(levelOffRate(err)) <= math.abs(f.vs) then
+      log('I', string.format('autopilot: %s -> ALTS %.0f ft (%.0f ft off, vs %.0f fpm)', ap.vert, ap.alt / FT, err / FT, f.vs / FPM))
+      ap.vert, ap.vertArmed = 'ALTS', 'ALT'
+      ap.flash.vert = FLASH_S
+    else ap.vertArmed = 'ALTS' end
+  elseif ap.vert == 'ALTS' then
+    if not err then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold
+    elseif math.abs(err) <= ALT_BAND then toAlt()
+    else ap.vertArmed = 'ALT' end
+  end
 end
 
 function M.update(dt, ctx, flight)
@@ -234,6 +362,8 @@ function M.update(dt, ctx, flight)
   saveIn = saveIn - dt
   if saveIn <= 0 and not resume then saveIn = SAVE_S; save(ctx) end
   ap.lowSpeed = false
+  ap.thr = nil
+  ap.flash.lat, ap.flash.vert = math.max(0, ap.flash.lat - dt), math.max(0, ap.flash.vert - dt)
   if not ap.engaged then return end
   local f = flight and flight.fields or {}
   local L = prof.limits
@@ -245,6 +375,15 @@ function M.update(dt, ctx, flight)
   if ap.lat == 'NAV' and not (nav and nav.dtk) then
     ap.lat = 'ROL'
     say('NAV lost (no active leg): wings level')
+  end
+  if ap.latArmed == 'NAV' then
+    if not (nav and nav.dtk) then ap.latArmed = nil; say('NAV disarmed (no active leg)')
+    elseif navArmedCaptures(f, nav, L) then
+      log('I', string.format('autopilot: NAV captured (%s, xtk %.2f nm, track %.0f, dtk %.0f, gs %.0f kt)', ap.lat,
+        nav.xtk / 1852, f.track or -1, nav.dtk, (f.gs or 0) / KT))
+      ap.lat, ap.latArmed = 'NAV', nil
+      ap.flash.lat = FLASH_S
+    end
   end
   if ap.lat == 'HDG' and ap.hdg and f.heading then
     want = clamp(prof.hdgGain * wrap180(ap.hdg - f.heading), -L.bank, L.bank)
@@ -258,12 +397,24 @@ function M.update(dt, ctx, flight)
   local step = L.bankRate * dt
   ap.rollT = ap.rollT + clamp(want - ap.rollT, -step, step)
 
-  -- vertical: a pitch or a vertical speed target
-  local mode, value = 'none', 0
+  -- vertical: a pitch, a vertical speed or an airspeed target
+  if ap.vert ~= 'NONE' then updateVertical(f) end
+  local mode, value, dir = 'none', 0, 0
+  if ap.vert == 'FLC' and not (ap.alt and ap.spd and f.alt) then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold end
   if ap.vert == 'PIT' then mode, value = 'pitch', ap.pitchHold
   elseif ap.vert == 'VS' then mode, value = 'vs', ap.vs
-  elseif ap.vert == 'ALT' and ap.alt and f.alt then
-    mode, value = 'vs', clamp(prof.altGain * (ap.alt - f.alt), -L.maxVs, L.maxVs)
+  elseif ap.vert == 'FLC' then
+    -- climbing or descending toward the bug (it decides which, every frame: never away from it)
+    mode, value, dir = 'ias', ap.spd, ap.alt > f.alt and 1 or -1
+    -- with SPD on, the auto-throttle gives full power climbing and idle descending (as airliners' auto-throttles;
+    -- SPD comes back when ALTS captures).
+    -- LATER: a GA unit has no auto-throttle and leaves the power to the pilot; per aircraft (#51)
+    if ap.at then ap.thr = dir > 0 and 'CLB' or 'IDLE' end
+  elseif ap.vert == 'ALTS' and ap.alt and f.alt then
+    mode, value = 'vs', levelOffRate(ap.alt - f.alt)
+  elseif ap.vert == 'ALT' and ap.altHold and f.alt then
+    -- (capped: ALT pressed in a fast climb brings it back at no more than maxVs)
+    mode, value = 'vs', clamp(levelOffRate(ap.altHold - f.alt), -L.maxVs, L.maxVs)
   end
 
   -- the vehicle's inner loop flies vertical speed in the game's flat world: take BeamNG.Earth's curvature out of a
@@ -273,8 +424,8 @@ function M.update(dt, ctx, flight)
   sendIn = sendIn - dt
   if sendIn <= 0 and ctx.veh then
     sendIn = SEND_S
-    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f, %s) end', VEH_EXT, VEH_EXT, ap.rollT, mode, value,
-      ap.at and ap.spd and string.format('%.3f', ap.spd) or 'nil'))
+    send(ctx.veh, string.format('if %s then %s.setTargets(%.3f, %q, %.4f, %s, %d, %s) end', VEH_EXT, VEH_EXT, ap.rollT, mode,
+      value, ap.at and ap.spd and string.format('%.3f', ap.spd) or 'nil', dir, ap.thr and string.format('%q', ap.thr) or 'nil'))
   end
 end
 
@@ -290,6 +441,8 @@ end
 function M.ui()
   return {
     engaged = ap.engaged, pending = ap.pending, lat = ap.lat, vert = ap.vert,
+    latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr,
+    flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     vertical = prof == nil or prof.pitchSign ~= nil,
   }

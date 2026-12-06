@@ -18,6 +18,10 @@
    "action": "beamngFlight_apVs"
   },
   {
+   "control": "alt 5",
+   "action": "beamngFlight_apFlc"
+  },
+  {
    "control": "alt h",
    "action": "beamngFlight_apHdgDec"
   },
