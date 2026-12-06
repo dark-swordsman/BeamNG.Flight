@@ -71,6 +71,7 @@ function click(e) {
     const d = Math.hypot(h.x - x, h.y - y)
     if (d < bestD - (best && best.kind === "plan" && h.kind !== "plan" ? 3 : 0)) { best = h; bestD = d }
   }
+  if (creditBox && x >= creditBox.x0 && y >= creditBox.y0 && y <= creditBox.y1) { creditsOpen = !creditsOpen; return draw() }
   if (best) return emit("pick", { kind: best.kind, ident: best.ident, lat: best.lat, lon: best.lon, airport: best.airport })
   // open map: the lat / lon under the pointer (azimuthal equidistant, so pixels from the plane are true distance)
   const dx = x - view.cx, dy = y - view.cy
@@ -360,15 +361,9 @@ function layerText(F) {
   haloText(upText, 8, 12, S.text)
   haloText(fmtRange(props.range) + " NM", 8, h - 12, S.text)
   const dim = { ...S.text, color: S.rings.label }
-  const small = { ...dim, font: S.credit.font }
   let y = h - 12
   const L = props.layers
-  if (L.base !== "off") {
-    // the imagery's own sources for the area (BeamNG.Earth's credits) on a line under its "via" line
-    const src = L.base === "sat" ? imageryCredits() : ""
-    if (src) { haloText(fitText(src, w * 0.7, small.font), w - 8, y, small, "right"); y -= 13 }
-    haloText(CREDITS[L.base] || "", w - 8, y, small, "right"); y -= 14
-  }
+  if (L.base !== "off") y = creditLines(F, y) - 4
   const notes = []
   if (L.base !== "off" && tilesError()) notes.push("no base map: " + tilesError())
   if (L.terrain && terrainError) notes.push("no terrain: " + terrainError)
@@ -384,13 +379,57 @@ function layerText(F) {
   }
 }
 
-// text cut to fit max px (with an ellipsis)
-function fitText(str, max, font) {
-  ctx.font = font
-  if (ctx.measureText(str).width <= max) return str
-  let lo = 0, hi = str.length
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ctx.measureText(str.slice(0, m) + "…").width <= max) lo = m; else hi = m - 1 }
-  return str.slice(0, lo) + "…"
+// The base map's credits, bottom right, upwards from y (returns the y above them): the "via" line, and under it the
+// imagery's sources for the area (BeamNG.Earth's own names, full: as many as fit, then "(N more; click)"). A click on them
+// (creditBox) shows every source, one a line, on a plain black box. Closed: plain text at the style's opacity, no
+// outline.
+// LATER: short names, if BeamNG.Earth's credits get a short form (asked upstream), so more fit on the line
+let creditsOpen = false
+let creditBox = null   // where the credits were drawn: { x0, y0, x1, y1 }
+function creditLines(F, y) {
+  const { ctx, S, w } = F
+  const src = props.layers.base === "sat" ? imageryCredits() : []
+  const lines = []
+  ctx.font = S.credit.font
+  if (creditsOpen) {   // every source, long ones wrapped to the map's width (drawn upwards: last line first)
+    for (let i = src.length - 1; i >= 0; i--) {
+      const wrapped = []
+      let cur = ""
+      for (const word of String(src[i]).split(" ")) {
+        const next = cur ? cur + " " + word : word
+        if (cur && ctx.measureText(next).width > w - 16) { wrapped.push(cur); cur = word } else cur = next
+      }
+      if (cur) wrapped.push(cur)
+      for (let j = wrapped.length - 1; j >= 0; j--) lines.push(wrapped[j])
+    }
+  }
+  else if (src.length) {
+    const max = w * 0.75
+    let text = src[0], n = 1
+    for (; n < src.length; n++) {
+      const more = src.length - n - 1
+      const next = text + "; " + src[n] + (more ? "  (" + more + " more; click)" : "")
+      if (ctx.measureText(next).width > max) break
+      text += "; " + src[n]
+    }
+    if (n < src.length) text += "  (" + (src.length - n) + " more; click)"
+    lines.push(text)
+  }
+  lines.push(CREDITS[props.layers.base] || "")
+  ctx.save()
+  let x0 = w
+  for (const l of lines) x0 = Math.min(x0, w - 8 - ctx.measureText(l).width)
+  const y1 = y + 7
+  if (creditsOpen) {   // open: a plain box behind the list (square corners), its text fully opaque
+    ctx.fillStyle = S.credit.openBackground
+    ctx.fillRect(x0 - 5, y1 - lines.length * 13 - 3, w - x0 + 5, lines.length * 13 + 3)
+    ctx.fillStyle = S.credit.openColor
+  } else { ctx.globalAlpha = S.credit.alpha; ctx.fillStyle = S.credit.color }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"
+  for (const l of lines) { ctx.fillText(l, w - 8, y); y -= 13 }
+  ctx.restore()
+  creditBox = src.length ? { x0: x0 - 4, y0: y + 6, x1: w, y1 } : null
+  return y
 }
 
 // the base maps' credits (EOX asks for a link back); the imagery's own sources by area come from BeamNG.Earth

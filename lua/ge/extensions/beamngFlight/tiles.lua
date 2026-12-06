@@ -55,12 +55,12 @@ function M.ask(list)
 end
 
 -- The imagery's credits for the lat / lon box s, w, n, e: the names of BeamNG.Earth's imagery sources whose area meets
--- it (and those without an area), joined with '; ', or '' when unknown. INTERNAL: beamngEarth_core.creditsByArea()
+-- it (and those without an area), as a list (empty when unknown). INTERNAL: beamngEarth_core.creditsByArea()
 -- ({ imagery = { {name, w, s, e, n} or {name} }, other }), what its own world map shows; checked before use.
 -- LATER: from the API once BeamNG.Earth has the tiles call.
 function M.credits(s, w, n, e)
   local core = rawget(_G, 'beamngEarth_core')
-  if not (core and type(core.creditsByArea) == 'function') then return '' end
+  if not (core and type(core.creditsByArea) == 'function') then return {} end
   local by = core.creditsByArea()
   local used, seen = {}, {}
   for _, c in ipairs(type(by) == 'table' and type(by.imagery) == 'table' and by.imagery or {}) do
@@ -73,7 +73,7 @@ function M.credits(s, w, n, e)
       end
     end
   end
-  return table.concat(used, '; ')
+  return used
 end
 
 return M

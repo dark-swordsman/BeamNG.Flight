@@ -426,7 +426,7 @@ function M.tileCredits(s, w, n, e)
   if not (s and w and n and e) then return end
   local ok, text = pcall(tiles.credits, s, w, n, e)
   if not ok then log('E', 'tiles.credits: ' .. tostring(text)) end
-  guihooks.trigger(UI_TILES_EVENT, { credits = ok and text or '' })
+  guihooks.trigger(UI_TILES_EVENT, { credits = ok and text or {} })
 end
 
 -- the map's terrain layer: elevations round lat / lon within radius m (beamngFlight/terrain.lua), answered with

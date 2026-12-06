@@ -24,7 +24,7 @@ export const MAP_STYLES = {
     base: { map: { filter: "" }, sat: { filter: "" }, dim: "rgba(242, 237, 220, 0.15)" },
     terrain: { red: "rgba(214, 40, 40, 0.6)", yellow: "rgba(226, 180, 0, 0.5)" },
     track: { color: "#007a8a", width: 2, dash: [8, 5] },
-    credit: { font: "10px sans-serif" },
+    credit: { font: "10px sans-serif", color: "#1c2330", alpha: 0.75, openBackground: "#000000", openColor: "#ffffff" },
   },
   night: {
     background: "#0a0e13",
@@ -47,6 +47,6 @@ export const MAP_STYLES = {
       dim: "rgba(10, 14, 19, 0.2)" },
     terrain: { red: "rgba(230, 30, 30, 0.55)", yellow: "rgba(230, 200, 0, 0.45)" },
     track: { color: "#22d3ee", width: 2, dash: [8, 5] },
-    credit: { font: "10px sans-serif" },
+    credit: { font: "10px sans-serif", color: "#ffffff", alpha: 0.75, openBackground: "#000000", openColor: "#ffffff" },
   },
 }

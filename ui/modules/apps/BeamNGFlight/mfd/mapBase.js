@@ -39,7 +39,7 @@ export function zoomFor(lat, pxPerM) {
 const ready = new Map()     // "layer/z/x/y" -> { path, prov }
 const images = new Map()    // path -> { img, ok, used, filtered: Map(filter -> canvas) }
 let tileError = null        // tiles.lua's reason when it can't get tiles
-let credits = ""            // the imagery's sources for the area shown (tiles.lua credits)
+let credits = []            // the imagery's sources for the area shown (tiles.lua credits), full names
 export function imageryCredits() { return credits }
 let onLoaded = () => {}
 export function onTileLoaded(fn) { onLoaded = fn }
@@ -47,7 +47,7 @@ export function tilesError() { return tileError }
 
 // Lua's 'BeamNGFlightTiles': the tiles that are there
 export function tilesAnswer(d) {
-  if (d && typeof d.credits === "string") { credits = d.credits; return }
+  if (d && d.credits !== undefined) { credits = Array.isArray(d.credits) ? d.credits : Object.values(d.credits || {}); return }
   tileError = d && d.error ? d.error : null
   for (const t of (d && Array.isArray(d.tiles) ? d.tiles : Object.values((d && d.tiles) || {}))) {
     const was = ready.get(t.key)
