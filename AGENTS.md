@@ -52,11 +52,18 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   turned off.
 - Behave like real avionics. Before designing how a feature works (modes, buttons, what couples to what), check how
   real units generally do it and follow that, in generic terms (no product names or one maker's exact layout). Note
-  where we deliberately differ, and why.
+  where we deliberately differ, and why. Check it against real documentation (pilot's guides, flight manual
+  supplements, FAA handbooks, rules), not memory, and list what you used in `docs/references/` (below).
 - Keep it small. Prefer the simplest thing that works; don't add settings, options or abstractions until a second
   user needs them.
 
 ## Knowledge
+
+- References: the real-world documentation a feature is based on goes in `docs/references/<topic>.md`, one file
+  per topic (autopilot, navigation, …): each document's title, number / edition, where to get it, and what we took
+  from it with section and page. Say when a source is secondary (a forum, a sim's wiki) and prefer primary ones.
+  Specs and code cite these files. Product names are fine there (it's a citation); the design stays generic. Links
+  only: no copies of the documents in the repo.
 
 - A value that's a user preference (sizes, steps, timings, units) goes in one named default (e.g. the UI's
   `SETTINGS` object) and on the list in `docs/SETTINGS.md`, for the future settings panel.

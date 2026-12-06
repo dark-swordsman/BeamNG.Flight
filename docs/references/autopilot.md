@@ -1,0 +1,62 @@
+# Autopilot: references
+
+What real autopilots do, from their documentation, for the autopilot modes (docs/feature-specs/autopilot.md,
+#40, #42). Checked 2026-12-06.
+
+## Documents
+
+**[FAA-AAH]** FAA, *Advanced Avionics Handbook*, FAA-H-8083-6 (2009), chapter 4 "Automated Flight Control".
+Primary, generic (no one maker).
+https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/advanced_avionics_handbook (chapter 4 also at
+https://www.faasafety.gov/files/events/SO/SO15/2025/SO15138466/FAA-H-8083-6-Chapter4__AutomatedFlightControl.pdf)
+
+**[G1000-PG]** Garmin, *G1000 Pilot's Guide for the Cessna Citation Mustang*, 190-00494-04 Rev. A, section 7
+"Automatic Flight Control System" (GFC 700). Primary, one maker's GA autopilot (no autothrottle). Part of it online at
+https://www.skyservices-flightacademy.com/wp-content/uploads/2018/08/g_1000_pilot_guide_part_3.pdf (pages 413-435).
+
+**[DA40-AFMS]** Garmin, *FAA Approved Airplane Flight Manual Supplement, GFC 700 AFCS in a Diamond DA40 / DA40F*.
+Primary, procedures and limits for the same autopilot.
+https://static.garmincdn.com/pumac/G1000:DiamondDA40_40FLegacySysSWVersions_AirplaneFlightManualSupplement_GFC700AFCSDA40_DA40F_.pdf
+
+**[AIRLINER-FLCH]** Airliner flight level change with autothrottle (Boeing 757/767/777 FCOM wording, quoted).
+Secondary: we have no FCOM itself, only quotes on
+https://wiki.flightgear.org/757/767_Autopilot_and_autothrottle and
+https://www.pprune.org/tech-log/661135-777-thr-mode-logic-2.html. Find a primary source before relying on details.
+
+## What we took
+
+Mode display
+- Armed modes white, active (engaged) green. [FAA-AAH] p. 4-10; [G1000-PG] p. 415.
+- Armed mode shown beside the active one; on capture it moves to the active field and flashes for 10 s.
+  [G1000-PG] p. 415, p. 434 ("to the left of the active lateral mode").
+- Mode keys are press on, press off: pressing the key of the active mode returns that axis to its default (ROL /
+  PIT). [G1000-PG] p. 415.
+
+Altitude
+- ALT holds the current altitude, rounded to 10 ft, independent of the selected altitude (preselect).
+  [G1000-PG] p. 417.
+- Turning the preselect while in ALT changes the preselect only, not the held altitude. [G1000-PG] p. 417.
+- ALTS (selected altitude capture) arms automatically in PIT, VS, FLC (and GA, VNAV). Nearing the preselect it
+  becomes active (green ALTS, white ALT armed); at 50 ft it becomes ALT holding the preselect. [G1000-PG] p. 416-417.
+  The documents don't say how "nearing" is computed.
+- Changing the preselect while ALTS is active: reverts to PIT with ALTS armed for the new value. [G1000-PG] p. 416.
+- Generic: VS with altitude hold armed; at the selected altitude it changes from armed to engaged. [FAA-AAH]
+  p. 4-8.
+- VS takes the current vertical speed, rounded to 100 fpm, as its reference. [G1000-PG] p. 418.
+- Set the preselect before VS or FLC, or the autopilot may capture the current altitude right away.
+  [DA40-AFMS] section on VS and FLC procedures; [G1000-PG] p. 419.
+
+Flight level change
+- FLC holds an airspeed reference, set to the current airspeed when pressed, while climbing or descending to the
+  preselect. [G1000-PG] p. 419.
+- Without an autothrottle the pilot sets the power; FLC holds level flight until the power or the speed reference
+  allows climbing or descending toward the preselect; it never climbs or descends away from it. [G1000-PG] p. 419;
+  [DA40-AFMS] FLC procedure; generic power management: [FAA-AAH] p. 4-11.
+- With an autothrottle (airliners): thrust to the climb limit going up, toward idle going down (then HOLD, levers
+  free); at the selected altitude pitch goes to ALT and the autothrottle back to SPD. [AIRLINER-FLCH], secondary.
+
+Navigation
+- NAV pressed with the course deviation more than one dot: armed; less than one dot: captures at once.
+  [G1000-PG] p. 434. How an armed NAV decides to capture isn't documented.
+- Generic: intercept with the heading bug, arm NAV; on reaching the course the heading mode disengages and NAV goes
+  from armed to engaged. [FAA-AAH] p. 4-11 to 4-12.
