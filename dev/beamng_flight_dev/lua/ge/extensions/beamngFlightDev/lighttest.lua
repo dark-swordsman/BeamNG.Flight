@@ -764,6 +764,45 @@ function M.lodTest(size)
   end
   return n .. ' halos, 50 m to ' .. 50 * 2 ^ 9 .. ' m'
 end
+-- columns of halos in the air, one shape per column, at one height (`below` m under the camera) from 500 m to 25 km
+-- ahead, so farther ones sit higher on screen; columns spread at a fixed angle. Objects kept and moved next time.
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.airLine({ "halo_White", "halo_lod2_White" })'
+local airObjs = {}
+function M.airLine(shapes, below, size)
+  shapes, below, size = shapes or { 'halo_White', 'halo_lod_White' }, tonumber(below) or 250, tonumber(size) or 1.6
+  material('bnfTest_haloLWhite')
+  local m = scenetree.findObject('bnfTest_haloLWhite')
+  m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  for _, o in ipairs(airObjs) do o.hidden = true end
+  local p, f = core_camera.getPosition(), core_camera.getForward()
+  local h = math.sqrt(f.x * f.x + f.y * f.y)
+  local fx, fy = f.x / h, f.y / h
+  local k = 0
+  for _, d in ipairs({ 500, 1000, 2000, 4000, 8000, 16000, 25000 }) do
+    for c, shape in ipairs(shapes) do
+      k = k + 1
+      local side = d * 0.02 * (c - (#shapes + 1) / 2)   -- (right of the heading for later columns)
+      local pos = vec3(p.x + fx * d + fy * side, p.y + fy * d - fx * side, p.z - below)
+      local path = '/art/shapes/bnf_test/' .. shape .. '.dae'
+      local o = airObjs[k]
+      if o and o:getField('shapeName', 0) ~= path then o.hidden = true; o = nil end
+      if not o then
+        o = createObject('TSStatic')
+        o:setField('shapeName', 0, path)
+        o:setField('collisionType', 0, 'None')
+        o.canSave = false
+        o:setPosition(pos)
+        o:registerObject('')
+        scenetree.MissionGroup:addObject(o.obj)
+        airObjs[k] = o
+      end
+      o:setPosition(pos)
+      o.scale = vec3(size, size, size)
+      o.hidden = false
+    end
+  end
+  return k .. ' halos'
+end
 function M.lodHide() for _, o in ipairs(lodObjs) do o.hidden = true end end
 
 function M.probeResult() return probe and { left = probe.left, flips = probe.flips, us = probe.flipUs / math.max(1, probe.flips) } end

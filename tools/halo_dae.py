@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Writes a halo shape for airport lights (#15): a camera-facing quad (Torque's BB:: billboard prefix) in several
-detail levels, each twice the size of the last, so a far light never draws smaller than about --px pixels across
-while a near one keeps its real size. The engine picks the level every frame by the shape's size on screen (no Lua):
-a mesh named <name>_a<N> is drawn while the shape's radius covers at least N pixels (the game's own shapes use the
-same base00 > start01 > mesh_a<N> layout, e.g. art/shapes/objects/pole_light_single.dae).
+detail levels of growing size, so a far light shrinks on screen much more slowly than a real object would and never
+vanishes, while a near one keeps its real size. The engine picks the level every frame by the shape's size on screen
+(no Lua): a mesh named <name>_a<N> is drawn while the shape's radius covers at least N pixels (the game's own shapes
+use the same base00 > start01 > mesh_a<N> layout, e.g. art/shapes/objects/pole_light_single.dae). docs/QUIRKS.md.
 
-Level k is a quad 2^k units wide (1 unit = the light's halo size, the object's scale). It takes over when level k-1
-would draw narrower than px / 2, so each level draws between px / 2 and px wide; the largest is used at any distance.
+The size it aims for on screen, by the size u (pixels) the halo would have at its real size:
+  u >= --near-px           u (real size: near lights)
+  below                    near * (u / near) ^ --exp, a slow shrink with distance (0: constant, 1: real)
+  never under              --min-px
+Level k is a quad --step^k units wide (1 unit = the light's halo size, the object's scale); it takes over where it
+comes closer to that aim than level k-1 (the switch at the step's geometric middle).
 
-    python3 tools/halo_dae.py OUT.dae MATERIAL [--levels 7] [--px 8]
+    python3 tools/halo_dae.py OUT.dae MATERIAL [--near-px 12] [--exp 0.25] [--min-px 5] [--step 1.414] [--max 64]
 """
 import argparse
 import math
@@ -54,32 +58,57 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out')
     ap.add_argument('material')
-    ap.add_argument('--levels', type=int, default=7)
-    ap.add_argument('--px', type=float, default=8)
+    ap.add_argument('--near-px', type=float, default=12)
+    ap.add_argument('--exp', type=float, default=0.25)
+    ap.add_argument('--min-px', type=float, default=5)
+    ap.add_argument('--step', type=float, default=math.sqrt(2))
+    ap.add_argument('--max', type=float, default=64, help='the largest quad, in units')
     a = ap.parse_args()
-    n = max(1, min(10, a.levels))
+    n = 1 + math.ceil(math.log(a.max) / math.log(a.step) - 1e-9)
+    if n > 20:
+        raise SystemExit('too many levels: a larger --step or smaller --max')
+
+    def aim(u):   # the width wanted on screen when the real halo would be u pixels wide
+        if u >= a.near_px:
+            return u
+        return max(a.min_px, a.near_px * (u / a.near_px) ** a.exp)
+
+    def switch(k):   # the u below which level k+1 is closer to the aim than level k (bisection, bounded)
+        lo, hi = 1e-6, 1e6
+        for _ in range(200):
+            mid = math.sqrt(lo * hi)
+            if a.step ** (k + 0.5) * mid < aim(mid):
+                lo = mid
+            else:
+                hi = mid
+        return hi
+
     # the shape's radius (half the largest quad's diagonal) in units: the detail sizes are in its pixels
-    radius = (2 ** (n - 1)) * math.sqrt(2) / 2
-    out = [HEAD.format(args=f'--levels {n} --px {a.px:g}', n=n, mat=a.material)]
+    radius = (a.step ** (n - 1)) * math.sqrt(2) / 2
+    args = f'--near-px {a.near_px:g} --exp {a.exp:g} --min-px {a.min_px:g} --step {a.step:.3f} --max {a.max:g}'
+    # detail sizes are whole pixels: where two levels round to the same size, the bigger quad stays
+    used = []
     for k in range(n):
-        h = 2 ** k / 2
-        p = f'{-h:g} 0 {-h:g}  {h:g} 0 {-h:g}  {h:g} 0 {h:g}  {-h:g} 0 {h:g}'
+        size = 1 if k == n - 1 else max(1, round(radius * switch(k)))
+        if used and used[-1][0] == size:
+            used[-1] = (size, k)
+        else:
+            used.append((size, k))
+    out = [HEAD.format(args=args, n=len(used), mat=a.material)]
+    for _, k in used:
+        h = a.step ** k / 2
+        p = f'{-h:.4f} 0 {-h:.4f}  {h:.4f} 0 {-h:.4f}  {h:.4f} 0 {h:.4f}  {-h:.4f} 0 {h:.4f}'
         out.append(GEOM.format(k=k, p=p))
     out.append('  </library_geometries>\n  <library_visual_scenes>\n    <visual_scene id="scene">\n'
                '      <node id="base00" name="base00" type="NODE">\n        <node id="start01" name="start01" type="NODE">\n')
-    sizes = []
-    for k in range(n):
-        # level k from where one unit is px / 2^(k+1) pixels wide; the largest level at any size (1 px of radius)
-        size = 1 if k == n - 1 else max(1, round(radius * a.px / 2 ** (k + 1)))
-        sizes.append(size)
+    for size, k in used:
         out.append(NODE.format(size=size, k=k, mat=a.material))
     out.append('        </node>\n      </node>\n    </visual_scene>\n  </library_visual_scenes>\n'
                '  <scene><instance_visual_scene url="#scene"/></scene>\n</COLLADA>\n')
-    if len(set(sizes)) != len(sizes):
-        raise SystemExit(f'detail sizes collide: {sizes} (fewer levels or a larger --px)')
+    sizes = [u[0] for u in used]
     with open(a.out, 'w') as f:
         f.write(''.join(out))
-    print(a.out, 'detail sizes', sizes)
+    print(a.out, len(used), 'levels (quads ' + ', '.join(f'{a.step ** k:.1f}' for _, k in used) + '), detail sizes', sizes)
 
 
 if __name__ == '__main__':
