@@ -20,6 +20,7 @@ The API's address comes from $STREAM_GOALS_URL or the gitignored dev/goals.url (
 import json
 import os
 import subprocess
+import time
 import sys
 import urllib.request
 
@@ -56,7 +57,8 @@ def fmt_ms(ms):
 
 def show(st):
     print(st.get('title') or '(no title)')
-    start, now = st.get('startedAt'), st.get('endedAt') or st.get('now')
+    # (only GET /goals carries the server's `now`; after a change, this machine's clock is close enough)
+    start, now = st.get('startedAt'), st.get('endedAt') or st.get('now') or time.time() * 1000
     current = next((g['id'] for g in st['goals'] if g.get('splitAt') is None), None)
     for i, g in enumerate(st['goals'], 1):
         mark = 'x' if g.get('splitAt') else ('>' if g['id'] == current and start else ' ')
