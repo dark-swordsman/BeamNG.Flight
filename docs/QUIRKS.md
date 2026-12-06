@@ -238,3 +238,17 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   and runs slow in slow motion, then jumps to real time at the next re-sync (+11.5 s after a 10 s pause). Time spans
   of the flight must come from `dtSim`, never from differences of `getTimeOfDay()`. In its Manual sky the clock is
   the game's alone. (#57)
+- (2026-12-06) Drawing many points of light (airport lights test, `dev/.../beamngFlightDev/lighttest.lua`):
+  - `debugDrawer:drawDot(pos, sizePx, color)`: fixed pixel size at a world position, hidden behind terrain and
+    buildings, but not dimmed by fog or cloud, no bloom. One Lua call per dot per frame (~0.5 µs each); no batched
+    form. ~2000 dots a frame cost ~1 ms Lua and some FPS; ~10000 froze the game (a 7.8 s frame). BeamNG.Earth draws
+    its aircraft lights with `drawSphere` scaled to a pixel size.
+  - `ProceduralMesh` (runtime mesh, `createMesh({ parts })`, no files): one object per set of lights, no per-frame
+    cost, fogged and hidden like any world object. It has no shadow switch and ignored the material's `castShadows`:
+    a translucent material casts none. Front face: winding normal away from the viewer, shading normal toward it
+    (the game's `editor/toolUtilities/meshPart.lua`). Past 65535 corners in one mesh the game hangs (same file).
+  - Glowing material: PBR (version 1.5) `emissiveFactor` + `emissiveIntensityNits`, translucent, blend `Add`. At night
+    the exposure makes ~1500+ nits clip to white (green turned white); 150 nits keeps the colour but doesn't bloom.
+    A PBR material's `baseColorMap` / `emissiveMap` were ignored (a flat square). For a soft coloured glow use the
+    older material kind the game's coronas use: `emissive` on, `diffuseMap` `/core/art/special/corona.color.dds`,
+    `diffuseColor` the tint, translucent, blend `AddAlpha` (the texture's alpha is the falloff).
