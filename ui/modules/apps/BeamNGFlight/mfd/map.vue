@@ -23,7 +23,7 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vu
 import { useEvents } from "@/services/events"
 import { SETTINGS, num, arr, pad3, nm, brgText, distance, bearing, destination, latLonText, mapView, terrain } from "../shared/common.js"
 import { MAP_STYLES } from "../shared/mapStyle.js"
-import { zoomFor, drawBaseTiles, drawTerrain, boxAround, tilesAnswer, askTiles, onTileLoaded, tilesError } from "./mapBase.js"
+import { zoomFor, drawBaseTiles, drawTerrain, boxAround, tilesAnswer, askTiles, askCredits, imageryCredits, onTileLoaded, tilesError } from "./mapBase.js"
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -171,7 +171,9 @@ function groundCanvas(F) {
   }
   if (L.base !== "off") {
     const z = zoomFor(f.lat, pxPerM)
-    missingTiles = drawBaseTiles(g, L.base, z, boxAround(f.lat, f.lon, half / pxPerM), project, (S.base[L.base] || {}).filter || "")
+    const box = boxAround(f.lat, f.lon, half / pxPerM)
+    missingTiles = drawBaseTiles(g, L.base, z, box, project, (S.base[L.base] || {}).filter || "")
+    if (L.base === "sat" && (moved || key !== ground.key)) askCredits(boxAround(f.lat, f.lon, props.range * NM * 1.7))
     if (S.base.dim) { g.fillStyle = S.base.dim; g.fillRect(0, 0, half * 2, half * 2) }
   } else missingTiles = []
   if (L.terrain && terrainData && num(f.alt)) drawTerrain(g, terrainData, f.alt, project, S.terrain)
@@ -361,7 +363,12 @@ function layerText(F) {
   const small = { ...dim, font: S.credit.font }
   let y = h - 12
   const L = props.layers
-  if (L.base !== "off") { haloText(CREDITS[L.base] || "", w - 8, y, small, "right"); y -= 14 }
+  if (L.base !== "off") {
+    // the imagery's own sources for the area (BeamNG.Earth's credits) on a line under its "via" line
+    const src = L.base === "sat" ? imageryCredits() : ""
+    if (src) { haloText(fitText(src, w * 0.7, small.font), w - 8, y, small, "right"); y -= 13 }
+    haloText(CREDITS[L.base] || "", w - 8, y, small, "right"); y -= 14
+  }
   const notes = []
   if (L.base !== "off" && tilesError()) notes.push("no base map: " + tilesError())
   if (L.terrain && terrainError) notes.push("no terrain: " + terrainError)
@@ -377,8 +384,17 @@ function layerText(F) {
   }
 }
 
-// the base maps' credits (EOX asks for a link back; BeamNG.Earth's imagery has several sources by area)
-// LATER: the imagery's own credits for the area shown, once BeamNG.Earth's API gives them
+// text cut to fit max px (with an ellipsis)
+function fitText(str, max, font) {
+  ctx.font = font
+  if (ctx.measureText(str).width <= max) return str
+  let lo = 0, hi = str.length
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ctx.measureText(str.slice(0, m) + "…").width <= max) lo = m; else hi = m - 1 }
+  return str.slice(0, lo) + "…"
+}
+
+// the base maps' credits (EOX asks for a link back); the imagery's own sources by area come from BeamNG.Earth
+// (tiles.lua credits) on the line under
 const CREDITS = {
   map: "Terrain Light © EOX IT Services GmbH (maps.eox.at), data © OpenStreetMap contributors",
   sat: "Imagery via BeamNG.Earth",

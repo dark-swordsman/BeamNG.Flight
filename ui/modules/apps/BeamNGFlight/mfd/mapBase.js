@@ -39,12 +39,15 @@ export function zoomFor(lat, pxPerM) {
 const ready = new Map()     // "layer/z/x/y" -> { path, prov }
 const images = new Map()    // path -> { img, ok, used, filtered: Map(filter -> canvas) }
 let tileError = null        // tiles.lua's reason when it can't get tiles
+let credits = ""            // the imagery's sources for the area shown (tiles.lua credits)
+export function imageryCredits() { return credits }
 let onLoaded = () => {}
 export function onTileLoaded(fn) { onLoaded = fn }
 export function tilesError() { return tileError }
 
 // Lua's 'BeamNGFlightTiles': the tiles that are there
 export function tilesAnswer(d) {
+  if (d && typeof d.credits === "string") { credits = d.credits; return }
   tileError = d && d.error ? d.error : null
   for (const t of (d && Array.isArray(d.tiles) ? d.tiles : Object.values((d && d.tiles) || {}))) {
     const was = ready.get(t.key)
@@ -56,6 +59,11 @@ export function tilesAnswer(d) {
 export function askTiles(missing) {
   const list = JSON.stringify(missing.slice(0, ASK_MAX))
   useBridge().api.engineLua("if beamngFlight_core then beamngFlight_core.tiles(" + JSON.stringify(list) + ") end")
+}
+
+// ask Lua for the imagery's credits over the lat / lon box b
+export function askCredits(b) {
+  useBridge().api.engineLua("if beamngFlight_core then beamngFlight_core.tileCredits(" + [b.s, b.w, b.n, b.e].map(Number).join(", ") + ") end")
 }
 
 // a tile's image with the filter applied, or null (not there, or still loading: loading starts here)
