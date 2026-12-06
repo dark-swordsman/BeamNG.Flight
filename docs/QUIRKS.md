@@ -233,3 +233,8 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   was reached. The last 25% beyond this point got cut` and drops a block of older lines. Our autopilot's trace (twice a
   second, now behind a Mod Dev Tools switch) and BeamNG.Earth's `Failed to create resource ... TOWN*.DDS` errors filled
   it. A tool tailing the log sees the file shrink.
+- (2026-12-06) BeamNG.Earth's Real sky (its default) keeps the level's TimeOfDay on the real clock: `play` on,
+  `dayLength` 86400, re-synced to real UTC every 30 s (`beamngEarth_sky.sync`). The game's clock stops while paused
+  and runs slow in slow motion, then jumps to real time at the next re-sync (+11.5 s after a 10 s pause). Time spans
+  of the flight must come from `dtSim`, never from differences of `getTimeOfDay()`. In its Manual sky the clock is
+  the game's alone. (#57)

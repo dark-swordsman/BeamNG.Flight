@@ -7,6 +7,10 @@
 --         date; core_solarTimeOfDay.getCivilOffsetHours gives the offset (TimeOfDay.utcOffset when set, as
 --         BeamNG.Earth's real sky does, else a guess from the longitude with a DST rule). The game's clock can stand
 --         still (`play` off, e.g. BeamNG.Earth's manual time): `running` says so and the UI tags it.
+--         Under BeamNG.Earth's Real sky the game's clock is the real one: it runs at real speed and BeamNG.Earth
+--         sets it back to real time every 30 s (beamngEarth_sky.sync), so after a pause or slow motion it jumps
+--         forward to catch up, and the sun with it. Shown as is, like a real unit's GPS-set clock (#57); the
+--         timers below count dtSim, so a pause never adds to them.
 --   real: os.time / os.date.
 --
 -- Timers count game time (the frame's dtSim): they stop while the game is paused and slow down in slow motion, as
