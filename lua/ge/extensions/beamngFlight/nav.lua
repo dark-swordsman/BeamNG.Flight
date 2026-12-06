@@ -242,8 +242,10 @@ local function wrapLeg()
   return { from = { lat = last.lat, lon = last.lon, ident = last.ident }, to = first, toIndex = 1 }
 end
 
-function M.update(dt, flight)
+-- `hops`: legs already moved on this frame (the update runs again on the new leg)
+function M.update(dt, flight, hops)
   out = nil
+  hops = hops or 0
   local f = flight and flight.fields or {}
   if not leg then return end
   if not (f.lat and f.lon) then out = { to = leg.to.ident, noPos = true }; return end
@@ -260,11 +262,14 @@ function M.update(dt, flight)
     local c2 = geo.bearing(b.lat, b.lon, nxt.to.lat, nxt.to.lon)
     local turn = math.abs((c2 - c1 + 540) % 360 - 180)
     local lead = turn < 1 and 0 or r * math.tan(math.rad(math.min(turn, 120)) / 2)
-    if len - at <= lead or at >= len then
+    -- At most one hop per waypoint a frame. A teleport (BeamNG.Earth placing the plane) reads as a huge ground speed
+    -- for a frame, so a lead longer than every leg: with Repeat plan the hops went round the plan forever in one frame
+    -- and hung the game (2026-12-06; the tail call below never overflows the stack).
+    if (len - at <= lead or at >= len) and hops < #plan then
       log('I', 'nav: next leg ' .. tostring(nxt.from.ident) .. ' -> ' .. tostring(nxt.to.ident))
       leg = nxt
       changed()
-      return M.update(0, flight)
+      return M.update(0, flight, hops + 1)
     end
   elseif at >= len and not ended then
     ended = true
