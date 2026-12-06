@@ -284,6 +284,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     factor then only widens the glow. Peaks (0-255) for 0.005 / 0.01 / 0.02 / 0.04 / 0.08 / 0.16 / 0.32: white 48 / 75 /
     114 / 151 / 207 / 244 / clipped; green kept its colour to 0.16 and turned whitish at 0.32. A warm white tint
     (1 0.85 0.6) came out nearly neutral.
+  - Halo brightness by light and distance (2026-12-06, no clouds; green, 200 m unless said): night ~0.02-0.16x;
+    dusk (time 0.33) 1x showed green, 4-16x went white, 64x+ a larger green-edged glow; day (0.1) needed 16x+ and
+    was still faint (+20-35 over the ground), as real lights are by day. The same 0.08x was invisible at dusk and by
+    day. At night, distance (no dimming, 0.5 / 1 / 2 / 4 / 8 / 16 / 25 km): 153 / 162 / 116 / 122 / 79 / 87 / 42 (fog
+    and haze halve it by ~8 km). The game's auto exposure can't be read (`PostEffectLocalExposureObject` holds only
+    its settings), so brightness has to follow the sun. TimeOfDay `time`: 0 noon, 0.5 midnight; `getLightState()`
+    gives `nightStart` / `nightEnd` (0.354 / 0.729 at KDEN in June) and `isNight`.
   - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
     under the user folder a few frames later; the folder names come out lower-cased. The free camera:
     `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,

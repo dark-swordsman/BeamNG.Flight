@@ -12,7 +12,10 @@ The size it aims for on screen, by the size u (pixels) the halo would have at it
 Level k is a quad --step^k units wide (1 unit = the light's halo size, the object's scale); it takes over where it
 comes closer to that aim than level k-1 (the switch at the step's geometric middle).
 
-    python3 tools/halo_dae.py OUT.dae MATERIAL [--near-px 12] [--exp 0.25] [--min-px 5] [--step 1.414] [--max 64]
+--level-materials: each level gets its own material MATERIAL_L<k> (k: the level's step, its quad --step^k units),
+so the game can set a brightness per level: lights dimming with distance, set once in Lua, no per-frame work.
+
+    python3 tools/halo_dae.py OUT.dae MATERIAL [--level-materials] [--near-px 12] [--exp 0.25] [--min-px 5] [--step 1.414] [--max 64]
 """
 import argparse
 import math
@@ -23,8 +26,7 @@ HEAD = '''<?xml version="1.0" encoding="utf-8"?>
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
   <asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
   <library_materials>
-    <material id="{mat}" name="{mat}"><instance_effect url="#fx"/></material>
-  </library_materials>
+{mats}  </library_materials>
   <library_effects>
     <effect id="fx"><profile_COMMON><technique sid="common"><lambert><diffuse><color>1 1 1 1</color></diffuse></lambert></technique></profile_COMMON></effect>
   </library_effects>
@@ -63,6 +65,7 @@ def main():
     ap.add_argument('--min-px', type=float, default=5)
     ap.add_argument('--step', type=float, default=math.sqrt(2))
     ap.add_argument('--max', type=float, default=64, help='the largest quad, in units')
+    ap.add_argument('--level-materials', action='store_true')
     a = ap.parse_args()
     n = 1 + math.ceil(math.log(a.max) / math.log(a.step) - 1e-9)
     if n > 20:
@@ -94,7 +97,16 @@ def main():
             used[-1] = (size, k)
         else:
             used.append((size, k))
-    out = [HEAD.format(args=args, n=len(used), mat=a.material)]
+    if a.level_materials:
+        args += ' --level-materials'
+
+    def mat(k):
+        return f'{a.material}_L{k}' if a.level_materials else a.material
+
+    names = sorted({mat(k) for _, k in used})
+    mats = ''.join(f'    <material id="{m}" name="{m}"><instance_effect url="#fx"/></material>\n' for m in names)
+    out = [HEAD.format(args=args, n=len(used), mats=mats,
+                       mat=a.material if not a.level_materials else a.material + '_L<k>')]
     for _, k in used:
         h = a.step ** k / 2
         p = f'{-h:.4f} 0 {-h:.4f}  {h:.4f} 0 {-h:.4f}  {h:.4f} 0 {h:.4f}  {-h:.4f} 0 {h:.4f}'
@@ -102,7 +114,7 @@ def main():
     out.append('  </library_geometries>\n  <library_visual_scenes>\n    <visual_scene id="scene">\n'
                '      <node id="base00" name="base00" type="NODE">\n        <node id="start01" name="start01" type="NODE">\n')
     for size, k in used:
-        out.append(NODE.format(size=size, k=k, mat=a.material))
+        out.append(NODE.format(size=size, k=k, mat=mat(k)))
     out.append('        </node>\n      </node>\n    </visual_scene>\n  </library_visual_scenes>\n'
                '  <scene><instance_visual_scene url="#scene"/></scene>\n</COLLADA>\n')
     sizes = [u[0] for u in used]

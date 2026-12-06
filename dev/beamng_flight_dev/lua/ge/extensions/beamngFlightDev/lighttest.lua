@@ -853,6 +853,32 @@ function M.brightRow(dist, below, mults, colour)
   end
   return 'row at ' .. dist .. ' m: ' .. table.concat(mults, ' ')
 end
+-- per-level materials for a halo_dim* shape (tools/halo_dae.py --level-materials): level k (quad 1.41^k) gets the
+-- base brightness times 1.41^(-k * b): b = 0 the same at every distance, larger b dimmer far away
+--   python3 dev/remote.py lua 'beamngFlightDev_lighttest.dimMaterials("bnfTest_dimB", 0.08, 0.5)'
+function M.dimMaterials(prefix, base, b, colour)
+  local r, g, bl = (colour or '1 0.85 0.6'):match('([%d.]+) ([%d.]+) ([%d.]+)')
+  for k = 0, 12 do
+    local name = prefix .. '_L' .. k
+    local m = scenetree.findObject(name)
+    if not m then
+      m = createObject('Material')
+      m:setField('mapTo', 0, name)
+      m.canSave = false
+      m:registerObject(name)
+    end
+    local f = base * math.sqrt(2) ^ (-k * b)
+    m:setField('diffuseMap', 0, HALO)
+    m:setField('diffuseColor', 0, string.format('%g %g %g 1', r * f, g * f, bl * f))
+    m:setField('emissive', 0, '1')
+    m:setField('translucent', 0, '1')
+    m:setField('translucentBlendOp', 0, 'AddAlpha')
+    m:setField('translucentZWrite', 0, '0')
+    m:setField('castShadows', 0, '0')
+    m:setField('doubleSided', 0, '1')
+    m:flush(); m:reload()
+  end
+end
 function M.rowHide() for _, o in ipairs(rowObjs) do o.hidden = true end end
 function M.airHide() for _, o in ipairs(airObjs) do o.hidden = true end end
 function M.lodHide() for _, o in ipairs(lodObjs) do o.hidden = true end end
