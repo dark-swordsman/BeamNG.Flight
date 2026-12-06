@@ -19,6 +19,10 @@ How real airports light their runways, approaches and themselves, for the runway
 | Beacon | white / green alternating (land) | on the airport | 24-30 flashes / min | [AIM] 2-1-9 |
 | Taxiway | edge blue, centre line green | | | [AIM] 2-1-10 |
 
+When on: runway, approach and REIL lights at night for the runway in use (by day in low visibility: runway < 2 mi,
+approach < 5 mi or ceiling < 1000 ft); sequenced flashers only below 3 mi; PAPI always; beacon at night (and by day
+below VFR). [ATC] 3-4.
+
 On the PAPI: 2 white + 2 red = on the path, more white = high, more red = low.
 
 ## Documents
@@ -30,6 +34,10 @@ mean. https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section
 **[AC]** FAA, Advisory Circular AC 150/5340-30J, *Design and Installation Details for Airport Visual Aids*,
 2018-02-12. Primary, for airport designers: where the lights go, how many, which colour in which direction.
 https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5340-30J.pdf
+
+**[ATC]** FAA Order JO 7110.65, *Air Traffic Control*, chapter 3 section 4 "Airport Lighting", paragraphs 3-4-1 to
+3-4-18. Primary, for controllers: when each light system is on. Read in its current online edition:
+https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_4.html
 
 Not read yet: FAA JO 6850.2 *Visual Guidance Lighting Systems* (the FAA-owned approach light systems: ALSF-2, MALSR,
 SSALR layouts in full); AC 150/5345-12 (beacons); FAA NASR data (each US runway end's real approach lights, glide
@@ -93,6 +101,21 @@ slope indicator and REIL: a data source, not a standard; see #39).
 - Operated from dusk to dawn (photocell or timer); by day it may mean the weather is below VFR minimums.
 
 **Taxiway lights** ([AIM] 2-1-10): edge lights blue, centre line lights green. (BeamNG.Earth draws no taxiways yet.)
+
+**When they're on** ([ATC] 3-4; day = sunrise to sunset, night = sunset to sunrise, twilight = the 30 minutes
+either side)
+- Runway edge lights (and centre line / touchdown zone with them): at night for the runway in use, from before a
+  departure taxies on until it leaves the airport's surface area, and from before an arrival's final approach until
+  it has taxied off; by day too when the surface visibility is under 2 miles. 3-4-10, 3-4-11.
+- Approach lights: at night when they serve the landing runway (or one being approached); by day when the ceiling
+  is under 1000 ft or the visibility 5 miles or less. 3-4-5. Sequenced flashers (part of the approach lights) only
+  when the visibility is under 3 miles and instrument approaches are made to that runway. 3-4-7.
+- REIL: with the runway lights, off once the arrival has landed or the departure has left the pattern. 3-4-2.
+- PAPI (and VASI): the FAA standard has no on / off switch: continuous, a photocell setting day / night
+  intensity. 3-4-3, 3-4-4.
+- Beacon: sunset to sunrise, and by day when the ceiling or visibility is below basic VFR minimums. 3-4-18.
+- Obstruction lights: sunset to sunrise. 3-4-17.
+- The pilot may ask for lights on or off contrary to these. 3-4-10.
 
 **Control** ([AIM] 2-1-7, 2-1-8): the tower sets the lights; at untowered airports the pilot keys the microphone 7 /
 5 / 3 times in 5 seconds for high / medium / low, on for 15 minutes. Needs radios (#48); until then our lights are
