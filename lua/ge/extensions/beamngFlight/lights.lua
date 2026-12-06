@@ -605,6 +605,10 @@ end
 
 -- BeamNG.Earth moved the world's origin: every light to the same real place in the new frame (exact,
 -- api.fromOldFrame); TSStatics moved, Forest items made again in a fresh Forest (the old one emptied in batches)
+-- LATER: with rebases every ~8 km that's ~2400 item changes a minute near a big airport. Counts stayed flat over five
+-- rebases (2026-12-06), but BeamNG.Earth saw frames slow after heavy Forest churn (trees.lua); if a long flight shows
+-- it, move each Forest with the rebase's transform instead (setPosRot, as trees.lua does) and place later items in
+-- its frame.
 function M.rebased()
   local api = earth()
   if not api then return end
