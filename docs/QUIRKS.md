@@ -252,3 +252,7 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     A PBR material's `baseColorMap` / `emissiveMap` were ignored (a flat square). For a soft coloured glow use the
     older material kind the game's coronas use: `emissive` on, `diffuseMap` `/core/art/special/corona.color.dds`,
     `diffuseColor` the tint, translucent, blend `AddAlpha` (the texture's alpha is the falloff).
+  - Billboards work: a Collada `.dae` whose node is named `BB::<name>` (Torque's billboard prefix) always faces the
+    camera, placed as a TSStatic (`shapeName` the .dae path, mod root relative). Its quad can show the camera its back:
+    the material must be double-sided or it's culled (green / red halos vanished while the two-sided white showed).
+    Halos as billboards stay round from every side, where the mesh's flat quads went edge-on to slivers.

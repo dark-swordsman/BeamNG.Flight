@@ -141,6 +141,8 @@ end
 -- normal toward it (the game's editor/toolUtilities/meshPart.lua face4).
 --   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.mesh("KBJC", 1, 2000)'   ... .meshStop()
 local meshObj = nil
+local bbWant, noHalo = nil, false   -- (billboard mode, below)
+local buildBillboards
 local HALO = '/core/art/special/corona.color.dds'
 local MATS = {   -- name = { colour, two-sided }
   bnfTest_white = { '1 0.85 0.6', true }, bnfTest_green = { '0 1 0.25', false }, bnfTest_red = { '1 0.02 0', false },
@@ -231,6 +233,7 @@ end
 local meshWant = nil
 function M.mesh(code, size, nits)
   M.meshStop()
+  noHalo = false
   local list, err = layout(code or 'KBJC')
   if not list then out('E', err); return err end
   pending, lights, stress = list, nil, 0
@@ -257,11 +260,13 @@ local function buildMesh()
     if l.kind == 'thr' then
       quad(part('bnfTest_green'), cx, cy, cz, l.ox, l.oy, h)
       quad(part('bnfTest_red'), cx, cy, cz, -l.ox, -l.oy, h)
-      quad(part('bnfTest_haloLGreen'), cx, cy, cz, l.ox, l.oy, h * HALO_SIZE)
-      quad(part('bnfTest_haloLRed'), cx, cy, cz, -l.ox, -l.oy, h * HALO_SIZE)
+      if not noHalo then
+        quad(part('bnfTest_haloLGreen'), cx, cy, cz, l.ox, l.oy, h * HALO_SIZE)
+        quad(part('bnfTest_haloLRed'), cx, cy, cz, -l.ox, -l.oy, h * HALO_SIZE)
+      end
     elseif l.kind == 'edge' then
       quad(part('bnfTest_white'), cx, cy, cz, l.ox, l.oy, h)
-      quad(part('bnfTest_haloLWhite'), cx, cy, cz, l.ox, l.oy, h * HALO_SIZE)
+      if not noHalo then quad(part('bnfTest_haloLWhite'), cx, cy, cz, l.ox, l.oy, h * HALO_SIZE) end
     end
   end
   local list = {}
@@ -275,6 +280,7 @@ local function buildMesh()
   m:setPosition(vec3(ox, oy, oz))
   meshObj = m
   out('I', string.format('mesh: %d lights as one mesh, %.1f m quads, %d nits', #src, want.size, want.nits))
+  if bbWant then buildBillboards(src) end
 end
 
 local drawDots = draw
@@ -283,7 +289,51 @@ draw = function()
   if meshWant and lights then buildMesh() end
 end
 
-M.onExtensionUnloaded = function() M.meshStop() end
+-- ---- billboard halos: a camera-facing quad from a shape file (art/shapes/bnf_test/halo_*.dae, node BB::halo:
+-- Torque's billboard prefix), one TSStatic per light, instead of the mesh's flat halos ----------------------------
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.billboard("KBJC", 0.4, 150, 1.6)'   ... .bbStop()
+local bbGroup = nil
+
+function M.bbStop()
+  if bbGroup then pcall(function() bbGroup:deleteAllObjects() bbGroup:delete() end); bbGroup = nil end
+end
+
+function M.billboard(code, size, nits, haloSize)
+  M.bbStop()
+  local n = M.mesh(code, size, nits)
+  noHalo = true
+  bbWant = { size = tonumber(haloSize) or 1.6 }
+  return n
+end
+
+buildBillboards = function(src)
+  local want = bbWant
+  bbWant = nil
+  for _, name in ipairs({ 'bnfTest_haloLWhite', 'bnfTest_haloLGreen', 'bnfTest_haloLRed' }) do
+    material(name)
+    -- (a billboard turns its back to the camera: one-sided, the green and red halos were culled)
+    local m = scenetree.findObject(name)
+    m:setField('doubleSided', 0, '1'); m:flush(); m:reload()
+  end
+  bbGroup = createObject('SimGroup')
+  bbGroup:registerObject('bnfTest_bb')
+  bbGroup.canSave = false
+  scenetree.MissionGroup:addObject(bbGroup.obj)
+  for _, l in ipairs(src) do
+    local o = createObject('TSStatic')
+    o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_' .. (l.kind == 'thr' and 'Green' or 'White') .. '.dae')
+    o:setField('collisionType', 0, 'None')
+    o:setField('decalType', 0, 'None')
+    o.canSave = false
+    o:setPosition(vec3(l.x, l.y, l.z + 0.2))
+    o.scale = vec3(want.size, want.size, want.size)
+    o:registerObject('')
+    bbGroup:addObject(o.obj)
+  end
+  out('I', string.format('billboards: %d halos, %.1f m', #src, want.size))
+end
+
+M.onExtensionUnloaded = function() M.meshStop(); M.bbStop() end
 
 -- a rebase moves the game's coordinates: placed again from the data
 function M.onBeamNGEarthRebased()
