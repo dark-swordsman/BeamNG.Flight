@@ -16,6 +16,8 @@ local GROUND_HOLD_S = 1
 
 local clock = 0
 local groundZ, groundAt = nil, -math.huge   -- the last ground height under the plane (game z) and when
+-- frames with a fresh ground height, frames held, the longest hold (s): for the debug page / remote.py
+M.groundStats = { fresh = 0, held = 0, longest = 0 }
 
 function M.read(ctx, dt)
   clock = clock + (dt or 0)
@@ -45,7 +47,9 @@ function M.read(ctx, dt)
   local agl
   if p.x and p.y and p.z and api.has('groundHeight') then
     local gz = api.groundHeight(p.x, p.y)
-    if type(gz) == 'number' then groundZ, groundAt = gz, clock end
+    local gs = M.groundStats
+    if type(gz) == 'number' then groundZ, groundAt, gs.fresh = gz, clock, gs.fresh + 1
+    elseif groundZ then gs.held, gs.longest = gs.held + 1, math.max(gs.longest, clock - groundAt) end
     if p.ve and p.vn then api.groundHeight(p.x + p.ve * GROUND_AHEAD_S, p.y + p.vn * GROUND_AHEAD_S) end   -- (fetch ahead)
     if groundZ and clock - groundAt <= GROUND_HOLD_S then agl = p.z - groundZ end
   end
