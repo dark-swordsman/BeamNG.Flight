@@ -31,7 +31,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   check it exists before use.
 - When BeamNG.Earth lacks something we need, does it in a way that doesn't suit flying, or does something we don't
   want, pick one of four routes and note it on the issue (label `beamng-earth`):
-  1. Do it ourselves: hook an internal (as above) or work around it. Fine as a stopgap; breaks when they change it.
+  1. Do it ourselves: hook an internal (as above), work around it, or build it on the game's own systems (BeamNG's
+     Lua, engine calls) or other sources. Fine as a stopgap; a hook breaks when they change it.
   2. Fix it in BeamNG.Earth with a pull request upstream (TecnaGamer/BeamNG.Earth). Never by editing its files here.
   3. Ask them to put something they already have into the API.
   4. Ask them for a feature they don't have.
