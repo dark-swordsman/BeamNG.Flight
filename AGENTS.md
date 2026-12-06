@@ -90,8 +90,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   asking. Point dark at Mod Dev Tools rather than Ctrl+L when they reload by hand.
 - Stream goals: while OBS is running, keep the goal list on dark's stream current with `dev/goals.py` (its docstring
   has the commands; it does nothing when OBS isn't running). Set the goals when starting a piece of work, `split` as
-  each goal is done, reword or add goals as the plan changes. Short goals with the issue number. The title stays
-  "BeamNG.Flight", and the timer (start / stop / reset) is dark's. `set` clears the timer: once it runs, change the
+  each goal is done, reword or add goals as the plan changes. Short goals with the issue number. The title is
+  "BeamNG.Flight" plus the issue numbers being worked on, nothing else ("BeamNG.Flight #40 #42"); the timer (start / stop / reset) is dark's. `set` clears the timer: once it runs, change the
   list with `add` / `insert` / `edit` / `remove`. The API's address is in the gitignored
   `dev/goals.url`.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
