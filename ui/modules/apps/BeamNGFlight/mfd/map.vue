@@ -381,8 +381,8 @@ function layerText(F) {
 
 // The base map's credits, bottom right, upwards from y (returns the y above them): the "via" line, and under it the
 // imagery's sources for the area (BeamNG.Earth's own names, full: as many as fit, then "(N more; click)"). A click on them
-// (creditBox) shows every source, one a line, on a plain black box. Closed: plain text at the style's opacity, no
-// outline.
+// (creditBox) shows every source, one a line (long ones wrapped). Each line on a black box around its text, as closed
+// captions (the box half clear, the text at 75%: mapStyle.js).
 // LATER: short names, if BeamNG.Earth's credits get a short form (asked upstream), so more fit on the line
 let creditsOpen = false
 let creditBox = null   // where the credits were drawn: { x0, y0, x1, y1 }
@@ -416,17 +416,18 @@ function creditLines(F, y) {
     lines.push(text)
   }
   lines.push(CREDITS[props.layers.base] || "")
+  // each line on its own box hugging the text, as closed captions (the style: half-clear black, text at 75%)
   ctx.save()
-  let x0 = w
-  for (const l of lines) x0 = Math.min(x0, w - 8 - ctx.measureText(l).width)
-  const y1 = y + 7
-  if (creditsOpen) {   // open: a plain box behind the list (square corners), its text fully opaque
-    ctx.fillStyle = S.credit.openBackground
-    ctx.fillRect(x0 - 5, y1 - lines.length * 13 - 3, w - x0 + 5, lines.length * 13 + 3)
-    ctx.fillStyle = S.credit.openColor
-  } else { ctx.globalAlpha = S.credit.alpha; ctx.fillStyle = S.credit.color }
   ctx.textAlign = "right"; ctx.textBaseline = "middle"
-  for (const l of lines) { ctx.fillText(l, w - 8, y); y -= 13 }
+  let x0 = w
+  const y1 = y + 7
+  for (const l of lines) {
+    const tw = ctx.measureText(l).width
+    x0 = Math.min(x0, w - 8 - tw)
+    ctx.fillStyle = S.credit.background; ctx.fillRect(Math.round(w - 11 - tw), Math.round(y - 6.5), Math.ceil(tw + 6), 13)
+    ctx.fillStyle = S.credit.color; ctx.fillText(l, w - 8, y)
+    y -= 13
+  }
   ctx.restore()
   creditBox = src.length ? { x0: x0 - 4, y0: y + 6, x1: w, y1 } : null
   return y
