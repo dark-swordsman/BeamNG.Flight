@@ -114,8 +114,9 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
 
 ## Tuning
 
-Gains start as guesses and get tuned in game. While engaged the vehicle logs a trace line twice a second (`ap:`
-bank / pitch / VS target vs actual, commands) so tuning can be read from `beamng.log`. Edit the profile, reload
+Gains start as guesses and get tuned in game. While engaged the vehicle logs an `ap:` line (bank / pitch / VS
+target vs actual, commands) every 30 s with the largest errors and commands since the last one; Mod Dev Tools'
+"Autopilot trace" switch makes it twice a second, so tuning can be read from `beamng.log`. Edit the profile, reload
 `beamngFlight_core` in Mod Dev Tools (that also unloads the vehicle side, so `ap.lua` changes load too), engage
 again (the profile is sent on engagement).
 

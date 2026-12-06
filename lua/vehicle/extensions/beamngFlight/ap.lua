@@ -16,7 +16,11 @@ local M = {}
 
 local TARGET_TIMEOUT_S = 0.5   -- no targets from GE for this long: disconnect (GE Lua reloaded or stuck)
 local PROBE_TIMEOUT_S = 1.0    -- no reading from the probe for this long: disconnect (the probe pushes every frame)
-local TRACE_S = 0.5            -- trace line in the log this often while engaged (for tuning)
+-- Log lines while engaged: a detailed trace twice a second only while Mod Dev Tools' "Autopilot trace" switch is on
+-- (M.setTrace; for tuning), else one line every SUMMARY_S with the window's largest errors and commands. Twice a
+-- second all flight filled beamng.log's 15000-line cap, and the game then cut older lines (soak test, 2026-12-06).
+local TRACE_S = 0.5
+local SUMMARY_S = 30
 local CMD_TAU_S = 0.15         -- low-pass on the commands: the probe's attitude, rates and AoA carry frame-to-frame
                                -- jitter (jbeam flex, gusts) that the PID passed straight to the surfaces (CL-215's
                                -- elevator buzzed under AP, 2026-12-04)
@@ -41,6 +45,8 @@ local ail, ele = 0, 0          -- commands now (after rate limiting), in "positi
 local ailF, eleF = 0, 0        -- command targets after the low-pass
 local lastIas, iasRate = nil, 0
 local traceIn = 0
+local trace = false            -- detailed trace on (M.setTrace)
+local win = { roll = 0, pitch = 0, ail = 0, ele = 0 }   -- largest |error| / |command| since the last summary line
 local SATURATED_S = 3          -- a command pinned at the profile's authority this long: tell the pilot (real autopilots
                                -- show an out-of-trim caution instead of failing quietly)
 local satFor = { roll = 0, pitch = 0 }
@@ -210,12 +216,19 @@ function M.engage(profile)
   added = { roll = 0, pitch = 0 }
   pilotRef = { roll = pilotValue('roll'), pitch = pilotValue('pitch') }
   engaged, tgt, tgtAge, traceIn, probeAge, confirmed = true, nil, 0, 0, 0, false
+  win = { roll = 0, pitch = 0, ail = 0, ele = 0 }
   iRoll, iPitch, ail, ele, ailF, eleF, lastIas, iasRate = 0, 0, 0, 0, 0, 0, nil, 0
   satFor = { roll = 0, pitch = 0 }
   log('I', 'beamngFlight', 'ap: engaged with profile ' .. tostring(profile and profile.name) .. ', waiting for the probe')
 end
 
 function M.disengage(reason) stop(reason or 'GE', false) end
+
+-- the detailed trace on / off (Mod Dev Tools pushes it every second while on, so it survives a vehicle Lua reload)
+function M.setTrace(on)
+  on = on == true
+  if on ~= trace then trace, traceIn, atTraceIn = on, 0, 0 end
+end
 
 -- SPD on with this profile (its throttle mapping, gains.speedHold, limits.stopIas); the speed comes with setSpeed
 function M.atEngage(profile)
@@ -260,7 +273,7 @@ local function atFly(m, dt)
   if not engaged then   -- (the AP's trace carries SPD's part while it's engaged)
     atTraceIn = atTraceIn - dt
     if atTraceIn <= 0 and atProf then
-      atTraceIn = TRACE_S
+      atTraceIn = trace and TRACE_S or SUMMARY_S
       log('I', 'beamngFlight', string.format('ap: SPD alone | ias %.0f%s', (m.ias or 0) * 1.943844, atTrace()))
     end
   end
@@ -344,16 +357,23 @@ local function fly(m, dt)
     end
   end
 
+  win.roll, win.ail, win.ele = max(win.roll, abs(rollT - m.roll)), max(win.ail, abs(ail)), max(win.ele, abs(ele))
+  if pitchT then win.pitch = max(win.pitch, abs(pitchT - m.pitch)) end
   traceIn = traceIn - dt
   if traceIn <= 0 then
-    traceIn = TRACE_S
+    traceIn = trace and TRACE_S or SUMMARY_S
+    local summary = ''
+    if not trace then
+      summary = string.format(' | max: bank err %.1f pitch err %.1f ail %.3f ele %.3f', win.roll, win.pitch, win.ail, win.ele)
+      win = { roll = 0, pitch = 0, ail = 0, ele = 0 }
+    end
     log('I', 'beamngFlight', string.format(
       'ap: bank %.1f>%.1f rate %.1f ail %.3f iR %.3f | pitch %.1f>%s rate %.1f ele %.3f iP %.3f | vs %.1f>%s ias %.0f (%+.1f/s)%s',
       m.roll, rollT, m.rollRate or 0, ail, iRoll, m.pitch, pitchT and string.format('%.1f', pitchT) or '-',
       m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value)
         or tgt.mode == 'ias' and string.format('ias %.0f%s', tgt.value * 1.943844, tgt.dir > 0 and '^' or 'v') or '-',
       (m.ias or 0) * 1.943844, iasRate * 1.943844,
-      atTrace()))
+      atTrace()) .. summary)
   end
 end
 

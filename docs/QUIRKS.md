@@ -229,3 +229,7 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-06) `beamng.log` can lose lines from the middle of a long session: after ~1.6 h of flying, the lines from
   about 2500 s to 5500 s of game time were gone while the game kept appending to the same file (earlier and later
   lines intact; cause unknown). Read the log right after a test rather than at the end of the session.
+  Cause found (2026-12-06): the game keeps at most 15000 lines; on reaching that it writes `The maximum of 15000 logs
+  was reached. The last 25% beyond this point got cut` and drops a block of older lines. Our autopilot's trace (twice a
+  second, now behind a Mod Dev Tools switch) and BeamNG.Earth's `Failed to create resource ... TOWN*.DDS` errors filled
+  it. A tool tailing the log sees the file shrink.

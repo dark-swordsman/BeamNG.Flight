@@ -1,7 +1,7 @@
 // Mod Dev Tools (development only, never released): reload single Lua extensions of our mods without Ctrl+L, which
 // also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
 // current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua. Testing switches
-// (infinite fuel, cabin filter, BeamNG.Earth CPUs) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
+// (infinite fuel, autopilot trace, cabin filter, BeamNG.Earth CPUs) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
 angular.module('beamng.apps')
 .directive('flightDevTools', [function () {
   var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
@@ -28,6 +28,9 @@ angular.module('beamng.apps')
           '<div ng-if="fuel !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;">Infinite fuel</span>' +
             '<span ng-click="setFuel(!fuel)" style="' + BTN + '{{ fuel ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ fuel ? "On" : "Off" }}</span></div>' +
+          '<div ng-if="trace !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;" title="the autopilot\'s detailed log line twice a second (for tuning); off: one summary line every 30 s">Autopilot trace</span>' +
+            '<span ng-click="setTrace(!trace)" style="' + BTN + '{{ trace ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ trace ? "On" : "Off" }}</span></div>' +
           '<div ng-if="cabin" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;" title="how muffled the sound is from inside (0: not at all, 1: full)">Cabin filter {{ cabin.value | number:2 }}{{ cabin.override ? "" : " (vehicle)" }}</span>' +
             '<span ng-click="cabinStep(-0.1)" style="' + BTN + '">−</span>' +
@@ -51,6 +54,7 @@ angular.module('beamng.apps')
       scope.veh = []
       scope.vehId = null
       scope.fuel = null   // (null: the tools extension isn't loaded)
+      scope.trace = null
       scope.cabin = null  // { value, override }
       scope.cap = null    // dev/cpucap.py's answer, { helper = false } while it doesn't answer
 
@@ -80,6 +84,9 @@ angular.module('beamng.apps')
           'obj:queueGameEngineLua("guihooks.trigger(\'FlightDevVehExts\', {id = " .. obj:getID() .. ", names = {" .. table.concat(n, ",") .. "}})")'
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.infiniteFuel()', function (on) {
           scope.$evalAsync(function () { scope.fuel = on === true || on === false ? on : null })
+        })
+        bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.apTrace()', function (on) {
+          scope.$evalAsync(function () { scope.trace = on === true || on === false ? on : null })
         })
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.cpuCap()', function (c) {
           scope.$evalAsync(function () { scope.cap = c && typeof c === 'object' ? c : null })
@@ -116,6 +123,12 @@ angular.module('beamng.apps')
       scope.setFuel = function (on) {
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setInfiniteFuel(' + on + ') end')
         say('infinite fuel ' + (on ? 'on' : 'off'), true)
+        setTimeout(refresh, 200)
+      }
+
+      scope.setTrace = function (on) {
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setApTrace(' + on + ') end')
+        say('autopilot trace ' + (on ? 'on' : 'off'), true)
         setTimeout(refresh, 200)
       }
 

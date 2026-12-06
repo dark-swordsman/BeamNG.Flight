@@ -7,6 +7,9 @@
 -- goes to core_sounds.cabinFilterStrength (lua/vehicle/sounds.lua updateCabinFilter, on spawn and vehicle switch),
 -- which core_sounds applies every frame as the FMOD parameter c_CabinFilterReverbStrength. An override is put back
 -- there every frame; off, the vehicle's own value is asked for again (sounds.updateCabinFilter()).
+-- Autopilot trace: the autopilot's detailed log line twice a second (beamngFlight_ap.setTrace), for tuning; off, it
+-- logs one summary line every 30 s. Pushed to the player vehicle every second while on, so a vehicle Lua reload or
+-- a vehicle switch picks it up again.
 -- BeamNG.Earth CPUs: a CPU cap on BeamNG.Earth's server, set by dev/cpucap.py (the game's Lua can't write cgroups),
 -- asked over UDP on 127.0.0.1; its answers are polled every frame, without blocking. Started with dev/earth.sh.
 
@@ -27,6 +30,9 @@ local RELEASE = 'beamngFlightDevFuel = nil'
 local infiniteFuel = false
 local cabinFilter = nil   -- the override (0..1), nil: the vehicle's own
 local wait = 0
+local apTrace = false
+local traceWait = 0
+local TRACE_CMD = 'if beamngFlight_ap and beamngFlight_ap.setTrace then beamngFlight_ap.setTrace(%s) end'
 
 local CAP_PORT = 51919
 local CAP_POLL_S = 0.5   -- (AUTO changes it by itself: show it live)
@@ -45,6 +51,15 @@ function M.setInfiniteFuel(on)
   out('I', 'tools: infinite fuel ' .. (infiniteFuel and 'on' or 'off'))
 end
 function M.infiniteFuel() return infiniteFuel end
+
+function M.setApTrace(on)
+  apTrace = on == true
+  traceWait = 0
+  local v = getPlayerVehicle(0)
+  if v and not apTrace then v:queueLuaCommand(string.format(TRACE_CMD, 'false')) end
+  out('I', 'tools: autopilot trace ' .. (apTrace and 'on' or 'off'))
+end
+function M.apTrace() return apTrace end
 
 function M.setCabinFilter(v)
   v = tonumber(v)
@@ -103,6 +118,14 @@ function M.onUpdate(dtReal)
   if cabinFilter then
     local cs = rawget(_G, 'core_sounds')
     if cs then cs.cabinFilterStrength = cabinFilter end
+  end
+  if apTrace then
+    traceWait = traceWait - dtReal
+    if traceWait <= 0 then
+      traceWait = 1
+      local v = getPlayerVehicle(0)
+      if v then v:queueLuaCommand(string.format(TRACE_CMD, 'true')) end
+    end
   end
   if not infiniteFuel then return end
   wait = wait - dtReal
