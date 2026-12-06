@@ -2,7 +2,7 @@
 import { reactive } from "vue"
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 21"
+export const BUILD = "flight 22"
 
 // Values a user should be able to change (docs/SETTINGS.md lists them all). Reactive: the SYS page's choices
 // (USER_SETTINGS, stored by Lua) are applied over these defaults.
@@ -23,8 +23,46 @@ export const SETTINGS = reactive({
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
   raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
   repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)
+  dataField1: "GS",                // the MFD data bar's four fields (DATA_FIELDS), left to right; real units' defaults
+  dataField2: "DTK",
+  dataField3: "TRK",
+  dataField4: "ETE",
+  timeFormat: "lcl24",             // the clock: "utc", "lcl24" (local, 24 h) or "lcl12" (local, 12 h)
+  clockReal: false,                // the clock shows real time (tagged IRL) instead of the game's
 })
 const DEFAULTS = { ...SETTINGS }
+
+// The MFD data bar's fields (as real units' data bar, docs/references/clock.md): label, what it is, and its text from
+// the flight state s and the flight plan p. "---" when there's nothing to show (no leg, no speed).
+// LATER: fuel (FOB, END), safe altitudes (ESA, MSA) and VSR, once there's fuel data and a terrain database.
+const navOf = s => (s && s.nav && !s.nav.noPos ? s.nav : null)
+const lr = x => (x < 0 ? "L" : "R")
+export const DATA_FIELDS = {
+  GS: { desc: "ground speed", text: s => { const v = s && s.fields && s.fields.gs; return num(v) ? Math.round(v * KT) + "KT" : "---" } },
+  TAS: { desc: "true airspeed", text: s => { const v = s && s.fields && s.fields.tas; return num(v) ? Math.round(v * KT) + "KT" : "---" } },
+  TRK: { desc: "ground track", text: s => brgText(s && s.fields && s.fields.track) },
+  DTK: { desc: "desired track (the leg's course)", text: s => brgText((navOf(s) || {}).dtk) },
+  TKE: { desc: "track angle error (track off the desired track)", text: s => {
+    const n = navOf(s), t = s && s.fields && s.fields.track
+    if (!(n && num(n.dtk) && num(t))) return "---"
+    const e = (t - n.dtk + 540) % 360 - 180
+    return Math.abs(Math.round(e)) + "°" + (Math.round(e) ? lr(e) : "")
+  } },
+  XTK: { desc: "cross-track error (off the leg: L / R)", text: s => {
+    const n = navOf(s)
+    return n && num(n.xtk) ? (Math.abs(n.xtk) / 1852).toFixed(Math.abs(n.xtk) < 18520 ? 2 : 1) + "NM" + (Math.abs(n.xtk) >= 5 ? " " + lr(n.xtk) : "") : "---"
+  } },
+  BRG: { desc: "bearing to the waypoint", text: s => brgText((navOf(s) || {}).brg) },
+  DIS: { desc: "distance to the waypoint", text: s => { const n = navOf(s); return n && num(n.dis) ? nm(n.dis) + "NM" : "---" } },
+  DTG: { desc: "distance to go (to the plan's end)", text: (s, p) => { const d = distToGo(s, p); return num(d) ? nm(d) + "NM" : "---" } },
+  ETE: { desc: "time to the waypoint", text: s => { const n = navOf(s); return n && num(n.ete) ? hms(n.ete, true) : "---" } },
+  ETA: { desc: "arrival time at the waypoint", text: s => { const n = navOf(s); return n && num(n.ete) ? clockText(s, { ahead: n.ete, sim: true }).text : "---" } },
+  DEST: { desc: "destination (the plan's last waypoint)", text: (s, p) => {
+    const w = arr(p && p.waypoints), n = navOf(s)
+    return n && n.direct && !(p && p.activeIndex) ? n.to : w.length ? w[w.length - 1].ident : "---"
+  } },
+  FLT: { desc: "flight timer", text: s => { const f = s && s.clock && s.clock.flight; return f && f.known ? hms(f.t, true) : "---" } },
+}
 
 // What the SYS page offers, in its order: SETUP (as a real unit's setup page) and DEBUG (ours only). Each takes one
 // of `values` (shown through `text`); the knob / arrows step through them.
@@ -35,11 +73,58 @@ export const USER_SETTINGS = {
       text: v => ({ auto: "AUTO (time of day)", day: "DAY", night: "NIGHT" })[v] },
     { key: "pfdHeightVh", label: "PFD size", values: range(16, 50, 2), text: v => v + "% of screen height" },
     { key: "mfdHeightVh", label: "MFD size", values: range(24, 70, 2), text: v => v + "% of screen height" },
+    { key: "timeFormat", label: "Time format", values: ["utc", "lcl24", "lcl12"],
+      text: v => ({ utc: "UTC", lcl24: "LOCAL 24H", lcl12: "LOCAL 12H" })[v] },
+    { key: "clockReal", label: "Clock", values: [false, true], text: v => v ? "REAL TIME (IRL)" : "GAME TIME",
+      note: "Game time follows the game's time of day (it stands still when the game's clock is stopped: STOP). Timers always count game time." },
+    ...[1, 2, 3, 4].map(n => ({ key: "dataField" + n, label: "Data bar field " + n, values: Object.keys(DATA_FIELDS),
+      text: v => v + "  " + DATA_FIELDS[v].desc })),
   ],
   DEBUG: [
     { key: "repeatPlan", label: "Repeat flight plan", values: [false, true], text: v => v ? "ON" : "OFF",
       note: "Past the last waypoint the plan starts over (A B C D A flies the square again). Real units stop at the end." },
   ],
+}
+
+// what's left to fly: to the active waypoint, then the plan's legs after it (a direct-to off the plan: that alone)
+function distToGo(s, p) {
+  const n = navOf(s)
+  if (!(n && num(n.dis))) return null
+  const w = arr(p && p.waypoints), at = p && p.activeIndex   // (1-based: waypoint at is the one flown to)
+  let d = n.dis
+  if (at) for (let i = at; i < w.length; i++) d += w[i].legDis || 0
+  return d
+}
+
+// "1:02:03"; short: "12:03" below an hour (m:ss), as real units' ETE
+export function hms(sec, short) {
+  if (!num(sec)) return "--:--:--"
+  const t = Math.max(0, Math.floor(sec)), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = t % 60
+  const p2 = x => String(x).padStart(2, "0")
+  return short && !h ? m + ":" + p2(ss) : h + ":" + p2(m) + ":" + p2(ss)
+}
+// The clock (Lua clock.lua, state.clock), as SETTINGS.timeFormat / clockReal say: { text, tag } with tag "UTC" / "LCL",
+// "IRL" for real time, "STOP" when the game's clock stands still. Options: `withSec`; `sim`: game time whatever the
+// setting (all we work out ourselves is game time, AGENTS.md: ETA, departure time); `ahead`: seconds from now (ETA);
+// `at`: a stored game time instead of now, UTC seconds of the day (the departure time).
+export function clockText(s, { ahead = 0, withSec = false, sim = false, at = null } = {}) {
+  const real = SETTINGS.clockReal && !sim && at === null
+  const c = s && s.clock, src = c && (real ? c.real : c.sim)
+  const utcFmt = SETTINGS.timeFormat === "utc"
+  const off = !src ? null : num(src.offset) ? src.offset : num(src.localS) && num(src.utc) ? (src.localS - src.utc) / 3600 : null
+  const utc = at !== null ? at : src && src.utc
+  let t = utcFmt ? utc : at === null && src && num(src.localS) ? src.localS : num(utc) && num(off) ? utc + off * 3600 : null
+  if (!num(t)) t = null
+  const tags = [utcFmt ? "UTC" : "LCL"]
+  if (real) tags.push("IRL")
+  else if (src && !src.running) tags.push("STOP")
+  if (!num(t)) return { text: withSec ? "--:--:--" : "--:--", tag: tags.join(" ") }
+  t = ((Math.floor(t + ahead) % 86400) + 86400) % 86400
+  let h = Math.floor(t / 3600), suffix = ""
+  if (SETTINGS.timeFormat === "lcl12") { suffix = h < 12 ? "a" : "p"; h = h % 12 || 12 }
+  const p2 = x => String(x).padStart(2, "0")
+  return { text: (SETTINGS.timeFormat === "lcl12" ? String(h) : p2(h)) + ":" + p2(Math.floor(t / 60) % 60) + (withSec ? ":" + p2(t % 60) : "") + suffix,
+    tag: tags.join(" ") }
 }
 
 // the versions Lua reports (core.lua versions()), for the SYS page's STATUS
@@ -141,5 +226,7 @@ export function setting(cmd, key, value) {
 }
 // the radar altimeter's zero for this plane: 'set' (parked: the current height becomes 0) or 'clear'
 export function raZero(cmd) { core("raZero", [JSON.stringify(cmd)]) }
+// the timers (UTIL page): beamngFlight_core.timer(cmd, arg) (lua/ge/extensions/beamngFlight/clock.lua)
+export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }

@@ -1,5 +1,6 @@
-<!-- The MFD (docs/feature-specs/nav-unit.md): a page bar on top, the page, five softkeys along the bottom, labelled per
-     page. The scroll wheel is the knob: over the page bar it changes page, over a list it moves the selection, else it
+<!-- The MFD (docs/feature-specs/nav-unit.md): a page bar on top, the data bar under it (four fields picked on SYS
+     SETUP, and the clock: as real units' navigation data bar, docs/references/clock.md), the page, five softkeys along
+     the bottom, labelled per page. The scroll wheel is the knob: over the page bar it changes page, over a list it moves the selection, else it
      scrolls the page. It owns what the pages share: the page, the selected airport, the INFO record.
      `state` is the flight state, `apt` the last 'BeamNGFlightAirports' message (the nearest list). -->
 <template>
@@ -7,6 +8,10 @@
     <div ref="bar" class="bar">
       <span v-for="p in PAGES" :key="p" class="tab" :class="{ on: page === p }" @click="setPage(p)">{{ p }}</span>
       <span class="status" :class="{ warn: !!msg }">{{ msg || apt.reason || "" }}</span>
+    </div>
+    <div class="data">
+      <span v-for="(d, i) in dataBar" :key="i" class="field" :title="d.desc"><span class="dl">{{ d.label }}</span><b>{{ d.text }}</b></span>
+      <span class="clock" :title="clockTitle"><b>{{ clock.text }}</b><span class="dl">{{ clock.tag }}</span></span>
     </div>
     <div ref="body" class="body" :class="{ full: page === 'MAP' }">
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
@@ -17,6 +22,7 @@
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
+      <MfdUtil v-else-if="page === 'UTIL'" :state="state" />
       <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :state="state" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
       <MfdHelp v-else-if="page === 'HELP'" />
     </div>
@@ -30,7 +36,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch, reactive } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, USER_SETTINGS, arr, distance, airport, fpl, setting, wheelStepper } from "../shared/common.js"
+import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper } from "../shared/common.js"
 import MfdNrst from "./nrst.vue"
 import MfdDto from "./dto.vue"
 import MfdInfo from "./info.vue"
@@ -38,6 +44,7 @@ import MfdMap from "./map.vue"
 import MfdFpl from "./fpl.vue"
 import MfdPlans from "./plans.vue"
 import MfdSys from "./sys.vue"
+import MfdUtil from "./util.vue"
 import MfdHelp from "./help.vue"
 
 const props = defineProps({
@@ -46,7 +53,7 @@ const props = defineProps({
   theme: { type: String, default: "night" },
 })
 
-const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "SYS", "HELP"]
+const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "UTIL", "SYS", "HELP"]
 const events = useEvents()
 const page = ref("MAP")
 
@@ -75,6 +82,15 @@ const sel = ref(null)
 const selected = computed(() => sel.value && list.value.some(a => a.ident === sel.value) ? sel.value : (list.value[0] || {}).ident)
 
 function directTo(code) { if (code) airport("dto", code) }
+
+// the data bar: SETTINGS.dataField1..4 (an unknown name shows as ---) and the clock
+const dataBar = computed(() => [1, 2, 3, 4].map(n => {
+  const k = SETTINGS["dataField" + n], d = DATA_FIELDS[k]
+  return { label: k, desc: d ? d.desc : "", text: d ? d.text(props.state, plan.value) : "---" }
+}))
+const clock = computed(() => clockText(props.state, { withSec: true }))
+const clockTitle = computed(() => (SETTINGS.clockReal ? "real time" : "game time") +
+  (clock.value.tag.includes("STOP") ? ": the game's clock is stopped" : "") + " (SYS SETUP: format, game / real time)")
 
 // the flight plan ('BeamNGFlightPlan', nav.lua) and the FPL page's cursor (0-based; = the length: the end row)
 const plan = shallowRef(null)
@@ -293,6 +309,16 @@ const softkeys = computed(() => {
       { label: "▶", title: "next value", act: cur && (() => sysPage.value && sysPage.value.step(1)) },
       { label: "DEFAULT", title: "put this setting back to its default", act: cur && (() => setting("set", cur.key, null)) },
     ]
+  } else if (page.value === "UTIL") {
+    const t = (props.state && props.state.clock && props.state.clock.timer) || {}
+    keys = [
+      { label: t.running ? "STOP" : "START", title: "start / stop the generic timer", on: !!t.running, act: () => timer("startStop") },
+      { label: "RESET", title: "stop the timer, back to zero (counting down: to its set time; press again to clear that to 0)", act: () => timer("reset") },
+      { label: t.mode === "down" ? "DOWN" : "UP", title: "count up, or down from a set time (wheel); while stopped",
+        on: t.mode === "down", act: !t.running && (() => timer("mode")) },
+      { label: "RST FLT", title: "reset the flight timer to zero", act: () => timer("resetFlight") },
+      { label: "RST DEP", title: "reset the departure time (now when airborne, else the next lift-off)", act: () => timer("resetDep") },
+    ]
   } else if (page.value === "INFO") {
     const i = info.value
     keys = [
@@ -322,6 +348,13 @@ function wheel(e) {
   if (!onBar && page.value === "SYS") {
     const n = notches(e), l = (USER_SETTINGS[sysView.value] || []).length
     if (n && l) sysCur.value = Math.max(0, Math.min(l - 1, sysCur.value + n))
+    return
+  }
+  if (!onBar && page.value === "UTIL") {   // the countdown's set time: the hours, minutes or seconds under the
+    // pointer (util.vue's data-unit), while stopped (Lua refuses it running); wheel up: more
+    const n = notches(e), t = props.state && props.state.clock && props.state.clock.timer
+    const unit = e.target && e.target.closest && e.target.closest("[data-unit]")
+    if (n && unit && t && !t.running) timer("set", Math.max(0, (t.set || 0) - n * Number(unit.dataset.unit)))
     return
   }
   if (!onBar && page.value === "FPL") {   // move the cursor (the last row is the empty "end of plan" one)
@@ -354,6 +387,12 @@ function wheel(e) {
 .tab.on { color: var(--bnf-text); background: var(--bnf-sel); box-shadow: inset 0 -2px 0 var(--bnf-bug); }
 .status { flex: 1; text-align: right; font-size: 11px; color: var(--bnf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status.warn { color: var(--bnf-warn); }
+.data { display: flex; align-items: baseline; gap: 10px; padding: 2px 8px; border-bottom: 1px solid var(--bnf-line); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.field { flex: 1; min-width: 0; overflow: hidden; }
+.field b, .clock b { font-variant-numeric: tabular-nums; }
+.dl { color: var(--bnf-dim); font-size: 10px; margin-right: 4px; }
+.clock { margin-left: auto; }
+.clock .dl { margin: 0 0 0 4px; }
 .body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 8px; }
 .body.full { padding: 0; }
 .empty { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--bnf-dim); }

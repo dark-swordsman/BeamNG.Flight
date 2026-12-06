@@ -13,6 +13,9 @@ whenever a new value looks like a preference rather than a fact.
 | PFD size (SETUP) | 28 | `SETTINGS.pfdHeightVh` |
 | MFD size (SETUP) | 40 | `SETTINGS.mfdHeightVh` |
 | Repeat flight plan (DEBUG) | off | `SETTINGS.repeatPlan`, read by Lua (`nav.setRepeat`) |
+| Time format (SETUP) | Local 24 h (UTC, local 24 h, local 12 h) | `SETTINGS.timeFormat` |
+| Clock: game time / real time (SETUP) | game time | `SETTINGS.clockReal` (real time is tagged IRL) |
+| MFD data bar fields 1-4 (SETUP) | GS, DTK, TRK, ETE | `SETTINGS.dataField1` .. `dataField4` (choices: `DATA_FIELDS`) |
 | Radar altimeter zero, per plane model (SETUP, ZERO RA / CLEAR) | not set | `raZero_<model>` in settings.json, read by Lua (`core.lua` raZero) |
 
 ## In place (a default in one spot, ready to be overridden)
@@ -38,6 +41,8 @@ whenever a new value looks like a preference rather than a fact.
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
 
+- Flight timer: lift-off above 5 m radar altitude, on the ground below 3 m and 30 kt (`LIFTOFF_M`, `GROUND_M`,
+  `GROUND_MS` in `lua/ge/extensions/beamngFlight/clock.lua`); real units offer "from power-up" as well (LATER there).
 - Terrain shading thresholds (100 / 1000 ft; real units fix them or make the 1000 ft one a setting):
   `RED_FT`, `YELLOW_FT` in `ui/modules/apps/BeamNGFlight/mfd/mapBase.js`.
 - Custom map styles (`docs/feature-specs/nav-unit.md`).

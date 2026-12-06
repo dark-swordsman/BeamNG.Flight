@@ -26,6 +26,8 @@ package.loaded['beamngFlight/nav'] = nil
 local nav = require('beamngFlight/nav')
 package.loaded['beamngFlight/settings'] = nil
 local settings = require('beamngFlight/settings')
+package.loaded['beamngFlight/clock'] = nil
+local clock = require('beamngFlight/clock')
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -80,6 +82,7 @@ local state = nil
 local lastErr = nil
 local lastTerrainErr = nil
 local lastDirectErr = nil
+local lastClockErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -439,6 +442,14 @@ function M.terrain(lat, lon, radius)
   guihooks.trigger(UI_TERRAIN_EVENT, out)
 end
 
+-- the timers from the MFD's UTIL page (beamngFlight/clock.lua): 'startStop', 'reset', 'mode', 'set' seconds,
+-- 'resetFlight', 'resetDep'; a refusal shows in the MFD's message line
+function M.timer(cmd, arg)
+  local ok, err = pcall(clock.command, cmd, arg)
+  if not ok then log('E', 'timer ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
+end
+
 -- from the vehicle-side autopilot (beamngFlight_ap)
 function M.apReport(vehId, kind, msg)
   local ok, err = pcall(autopilot.report, vehId, kind, msg, shared)
@@ -479,6 +490,7 @@ function M.onExtensionLoaded()
   local sok, serr = pcall(applySettings)
   if not sok then log('E', 'settings: ' .. tostring(serr)) end
   direct.init(function(level, msg) log(level, msg) end, airports, nav)
+  clock.init(function(level, msg) log(level, msg) end)
 end
 
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
@@ -494,7 +506,7 @@ function M.onExtensionUnloaded()
   for _, s in ipairs(sources) do call(s, 'stop', s.ctx) end
 end
 
-function M.onUpdate(dtReal)
+function M.onUpdate(dtReal, dtSim)
   local ok, err = pcall(function()
     trackVehicle(dtReal)
     state = buildState(dtReal)
@@ -514,6 +526,12 @@ function M.onUpdate(dtReal)
   end
   if state then
     state.light = light ~= 'error' and light or nil
+    local cok, cerr = pcall(function()
+      clock.update(dtReal, dtSim, state.fields, shared.paused)
+      state.clock = clock.ui()
+    end)
+    if not cok and tostring(cerr) ~= lastClockErr then log('E', 'clock: ' .. tostring(cerr)) end   -- (once)
+    lastClockErr = not cok and tostring(cerr) or nil
     state.airports = airports.status()
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()

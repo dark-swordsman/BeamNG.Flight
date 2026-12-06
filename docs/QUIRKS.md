@@ -5,6 +5,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 
 ## BeamNG.drive: mods, Lua, UI
 
+- (2026-12-06) The game's clock: `core_environment.getTimeOfDay()` gives the LOCAL civil time (`time`, a day fraction
+  with 0 = noon: local seconds = `((time + 0.5) % 1) * 86400`) and the local date (`year`, `month`, `day`).
+  `core_solarTimeOfDay.getCivilOffsetHours(tod)` gives the UTC offset (`utcOffset` when set, else a guess from the
+  longitude with a DST rule); UTC = local minus it, which can cross midnight. `play` false means the clock stands
+  still: BeamNG.Earth's manual time mode (its sky.lua) leaves it off, its real mode writes `utcOffset` and plays at
+  real speed. GE's `onUpdate(dtReal, dtSim, dtRaw)`: `dtSim` is 0 while paused and scaled in slow motion.
 - (2026-12-04, darks-tweaks) The mod manager mounts every `*.zip` anywhere under `mods/` as its own mod, including
   inside an unpacked (or symlinked) mod's folder. A release zip left in the dev repo got mounted and its older files
   shadowed the live ones. Build release zips outside the repo; watch the log for unexpected `mountEntry` lines.

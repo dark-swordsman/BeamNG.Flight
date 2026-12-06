@@ -56,6 +56,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   real units generally do it and follow that, in generic terms (no product names or one maker's exact layout). Note
   where we deliberately differ, and why. Check it against real documentation (pilot's guides, flight manual
   supplements, FAA handbooks, rules), not memory, and list what you used in `docs/references/` (below).
+- The sim is the world: anything worked out from the flight (ETA, timers, departure time, later fuel and logs) uses
+  game time and the game's clock, which can be stopped, paused, slowed or set anywhere. Real time is only a display
+  option. Same for place: "local" means the sim's place and time zone, not the computer's.
 - Keep it small. Prefer the simplest thing that works; don't add settings, options or abstractions until a second
   user needs them.
 
