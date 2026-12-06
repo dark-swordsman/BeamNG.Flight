@@ -2,3 +2,4 @@
 -- loads every 'manual' extension right after the modScripts.
 setExtensionUnloadMode('beamngFlightDev_remote', 'manual')
 setExtensionUnloadMode('beamngFlightDev_tools', 'manual')
+setExtensionUnloadMode('beamngFlightDev_web', 'manual')

@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- BeamNG.Flight debug page (development only), served by beamngFlightDev_web (web.lua next to this file). Polls
+     /state.json and shows it as a tree: objects fold (the open ones stay open), values that just changed flash. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BeamNG.Flight debug</title>
+<style>
+  :root { color-scheme: dark; --bg: #101216; --text: #e6e9ee; --dim: #8b93a1; --key: #7fc8ff; --num: #b5e48c;
+    --str: #ffd38a; --bool: #e0a3ff; --flash: rgba(255, 210, 90, .35); --err: #ff7b7b; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  header { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 16px;
+    background: #181b21; border-bottom: 1px solid #2a2f38; }
+  header b { font-size: 14px; }
+  button, select, input { font: inherit; color: var(--text); background: #232831; border: 1px solid #39404c; border-radius: 3px; padding: 2px 8px; }
+  button.on { background: #2e7d32; border-color: #66bb6a; }
+  #status { color: var(--dim); }
+  #status.err { color: var(--err); }
+  main { padding: 8px 16px 40px; }
+  details { margin-left: 14px; }
+  details > summary { margin-left: -14px; cursor: pointer; color: var(--key); }
+  summary .n { color: var(--dim); }
+  .row { white-space: pre; }
+  .k { color: var(--key); }
+  .num { color: var(--num); } .str { color: var(--str); } .bool { color: var(--bool); } .nil { color: var(--dim); }
+  .flash { background: var(--flash); transition: background 0s; }
+  .fade { transition: background .8s; }
+</style>
+</head>
+<body>
+<header>
+  <b>BeamNG.Flight debug</b>
+  <button id="pause">Pause</button>
+  <label>every <select id="rate"><option>100</option><option selected>250</option><option>500</option><option>1000</option></select> ms</label>
+  <label>filter <input id="filter" size="16" placeholder="key name"></label>
+  <span id="status">connecting…</span>
+</header>
+<main id="tree"></main>
+<script>
+"use strict"
+const tree = document.getElementById("tree"), statusEl = document.getElementById("status")
+const pauseBtn = document.getElementById("pause"), rateSel = document.getElementById("rate"), filterIn = document.getElementById("filter")
+// which objects are folded open, by path; open at the start: the top level, the flight state and its fields
+const open = new Set(["", "state", "state.fields", "state.ap", "state.nav", "tools"])
+let last = {}, paused = false, timer = null
+
+function fmt(v) {
+  if (v === null || v === undefined) return ["nil", "nil"]
+  if (typeof v === "number") return ["num", Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 10 ? 4 : 2)]
+  if (typeof v === "boolean") return ["bool", String(v)]
+  return ["str", JSON.stringify(v)]
+}
+function matches(path) { const f = filterIn.value.trim().toLowerCase(); return !f || path.toLowerCase().includes(f) }
+function hasMatch(v, path) {
+  if (matches(path)) return true
+  return v && typeof v === "object" && Object.keys(v).some(k => hasMatch(v[k], path ? path + "." + k : k))
+}
+// Lua arrays come as JSON arrays, its tables as objects: both shown with sorted keys (arrays in order)
+function render(v, path, out, flashes) {
+  const keys = Array.isArray(v) ? v.map((_, i) => i) : Object.keys(v).sort()
+  for (const k of keys) {
+    const p = path ? path + "." + k : String(k), x = v[k]
+    if (!hasMatch(x, p)) continue
+    if (x && typeof x === "object") {
+      const d = document.createElement("details")
+      d.open = open.has(p) || !!filterIn.value.trim()
+      d.addEventListener("toggle", () => { if (!filterIn.value.trim()) d.open ? open.add(p) : open.delete(p) })
+      const s = document.createElement("summary")
+      s.innerHTML = `${k} <span class="n">${Array.isArray(x) ? "[" + x.length + "]" : "{" + Object.keys(x).length + "}"}</span>`
+      d.appendChild(s)
+      render(x, p, d, flashes)
+      out.appendChild(d)
+    } else {
+      const [cls, text] = fmt(x)
+      const row = document.createElement("div")
+      row.className = "row"
+      row.innerHTML = `<span class="k">${k}</span>: <span class="${cls}"></span>`
+      row.lastChild.textContent = text
+      if (p in last && last[p] !== text) flashes.push(row)
+      last[p] = text
+      out.appendChild(row)
+    }
+  }
+}
+
+async function poll() {
+  timer = null
+  if (paused) return
+  try {
+    const r = await fetch("/state.json", { cache: "no-store" })
+    if (!r.ok) throw new Error(r.status + " " + (await r.text()))
+    const data = await r.json()
+    const frag = document.createDocumentFragment(), flashes = []
+    render(data, "", frag, flashes)
+    tree.replaceChildren(frag)
+    for (const el of flashes) { el.classList.add("flash"); requestAnimationFrame(() => { el.classList.add("fade"); el.classList.remove("flash") }) }
+    statusEl.textContent = "game time " + data.time + (data.coreLoaded ? "" : " · beamngFlight_core not loaded")
+    statusEl.className = ""
+  } catch (e) {
+    statusEl.textContent = "no answer from the game (" + e.message + "): is it running, with the dev mod?"
+    statusEl.className = "err"
+  }
+  if (!paused) timer = setTimeout(poll, Number(rateSel.value))
+}
+pauseBtn.onclick = () => {
+  paused = !paused
+  pauseBtn.textContent = paused ? "Resume" : "Pause"
+  pauseBtn.classList.toggle("on", paused)
+  if (!paused && !timer) poll()
+}
+poll()
+</script>
+</body>
+</html>
