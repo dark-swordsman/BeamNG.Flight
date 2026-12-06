@@ -121,6 +121,23 @@ either side)
 5 / 3 times in 5 seconds for high / medium / low, on for 15 minutes. Needs radios (#48); until then our lights are
 on from dusk to dawn.
 
+## How far lights are seen
+
+**[RVR]** FAA, *FAA-E-2772B, Runway Visual Range (RVR) System* (specification), 2006-08-22, 3.2.1.3.4 and Table 3-1.
+Primary. https://www.faa.gov/sites/faa.gov/files/about/office_org/headquarters_offices/ato/FAA-E-2772B.pdf
+- Allard's law: a light of I candela is seen at distance R while E = (I / R^2) e^(-sigma R) stays above the eye's
+  threshold Et (lux); sigma the air's extinction (Koschmieder: sigma = 3 / visibility). Et = 10^(-5.7 + 0.64 log B)
+  by the background luminance B, at least 6.8e-6 lux (the night limit). This is the threshold for seeing a light
+  well enough to use it (RVR), not for just noticing it.
+- HIRL edge light intensity by step: 15 / 120 / 500 / 2,500 / 10,000 cd (steps 1-5); centre line lights half.
+- [ATC] TBL 3-4-9 / 3-4-10: at night with more than 5 miles visibility HIRL run at step 1, MIRL at step 1 (more
+  than 3 miles); higher steps as the visibility drops. TBL 3-4-5: approach lights at night step 1 above 3 miles.
+- Detection (just noticing a point of light) needs far less: marine aids to navigation use 2e-7 lux at night
+  (IALA Recommendation E-200-2; not read, secondary: cited in a ResearchGate paper).
+- Worked out (ours, 2026-12-06): one 15 cd edge light (step 1) is usable to ~1.4 km and noticeable to ~5-7 km on a
+  clear night; 500 cd (step 3) to 5-7 / 13-22 km; 10,000 cd (step 5) to 12-19 / 23-44 km. [AIM] 2-1-2: a PAPI up to
+  20 miles at night.
+
 ## Visual references
 
 **[LAX25L]** Night landing on runway 25L at Los Angeles (LAX), cockpit video by High Pressure Aviation Films,

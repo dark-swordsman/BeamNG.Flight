@@ -879,6 +879,56 @@ function M.dimMaterials(prefix, base, b, colour)
     m:flush(); m:reload()
   end
 end
+-- per-level brightness from Allard's law (docs/references/airport-lighting.md): level k is drawn over a band of
+-- distances (by its size on screen, tools/halo_dae.py's curve: real size to 12 px, then ^0.25, at least 5 px, steps
+-- of 1.41); its brightness is log(E / Et) relative to that at d0, E = I e^(-3 d / vis) / d^2, so it fades to nothing
+-- at the light's detection range. I candela, Et lux (2e-7: detection at night), vis m, halo m (the object's scale).
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.physMaterials("bnfTest_dimD", 0.08, 15)'
+local STEP, NEAR_PX, EXP, MIN_PX = math.sqrt(2), 12, 0.25, 5
+local function aimPx(u) if u >= NEAR_PX then return u end return math.max(MIN_PX, NEAR_PX * (u / NEAR_PX) ^ EXP) end
+local function switchU(k)   -- below this u, level k+1 (bisection, bounded)
+  local lo, hi = 1e-6, 1e6
+  for _ = 1, 200 do
+    local mid = math.sqrt(lo * hi)
+    if STEP ^ (k + 0.5) * mid < aimPx(mid) then lo = mid else hi = mid end
+  end
+  return hi
+end
+function M.physMaterials(prefix, base, I, Et, vis, halo, d0, colour)
+  I, Et, vis, halo, d0 = I or 15, Et or 2e-7, vis or 40000, halo or 1.6, d0 or 200
+  local vm = GFXDevice.getVideoMode()
+  local f = vm.height / 2 / math.tan(core_camera.getFovRad() / 2)   -- (vertical FOV: pixels per unit at 1 m)
+  local function E(d) return I * math.exp(-3 * d / vis) / (d * d) end
+  local ref = math.log10(E(d0) / Et)
+  local r, g, bl = (colour or '1 0.85 0.6'):match('([%d.]+) ([%d.]+) ([%d.]+)')
+  local out = {}
+  for k = 0, 12 do
+    local hiU = k == 0 and halo * f / 50 or switchU(k - 1)
+    local loU = k == 12 and hiU / 2 or switchU(k)
+    local d = halo * f / math.sqrt(hiU * loU)
+    local fac = math.max(0, math.min(1, math.log10(math.max(E(d), 1e-30) / Et) / ref))
+    out[#out + 1] = string.format('L%d %.1f km %.2f', k, d / 1000, fac)
+    local name = prefix .. '_L' .. k
+    local m = scenetree.findObject(name)
+    if not m then
+      m = createObject('Material')
+      m:setField('mapTo', 0, name)
+      m.canSave = false
+      m:registerObject(name)
+    end
+    local c = base * fac
+    m:setField('diffuseMap', 0, HALO)
+    m:setField('diffuseColor', 0, string.format('%g %g %g 1', r * c, g * c, bl * c))
+    m:setField('emissive', 0, '1')
+    m:setField('translucent', 0, '1')
+    m:setField('translucentBlendOp', 0, 'AddAlpha')
+    m:setField('translucentZWrite', 0, '0')
+    m:setField('castShadows', 0, '0')
+    m:setField('doubleSided', 0, '1')
+    m:flush(); m:reload()
+  end
+  return out
+end
 function M.rowHide() for _, o in ipairs(rowObjs) do o.hidden = true end end
 function M.airHide() for _, o in ipairs(airObjs) do o.hidden = true end end
 function M.lodHide() for _, o in ipairs(lodObjs) do o.hidden = true end end
