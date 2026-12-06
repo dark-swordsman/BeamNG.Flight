@@ -153,6 +153,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   `api.fromOldFrame` / `fromOldFrameDir` to carry kept game coordinates across the last rebase. Their `has()` names
   are `groundHeight` and `frameChange` (not `fromOldFrame`). `onBeamNGEarthRebased` now also gives `distance` (m
   between the origins). Checked in game: `pose().z - groundHeight(pose().x, pose().y)` = height above ground.
+- (2026-12-06) `api.groundHeight` past the loaded terrain block comes from a 16 m grid of heights fetched from
+  BeamNG.Earth's server (`ground.lua` `M.CELL`): each new cell returns nil for a few frames until answered. In flight
+  that's several gaps a second (a radar altitude flickered at ~50 m/s; ~1/3 of calls waited). Asking for a point ahead
+  of the plane each frame gets the cells fetched in time; we also hold the last height up to 1 s (`sources/earth.lua`).
 - (2026-12-05) BeamNG.Earth 1.11's per-model wind scaling (`trafficwind.lua`) only touches the game's
   `simple_traffic` cars (`factorFor` returns 1 for every other jbeam): planes get the full wind. Its weather "Off"
   mode is `weatherMode = 'manual'`: BeamNG.Earth stops writing the wind and the game's own Time & Weather settings

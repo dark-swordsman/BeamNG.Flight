@@ -6,15 +6,26 @@ local M = { id = 'earth', name = 'BeamNG.Earth' }
 local API_MAJOR = 1
 local R = 6371008.8          -- m, as geo.lua
 local TRACK_MIN_GS = 2.5   -- m/s (~5 kt): slower than this the track is noise; left out (readers use the heading)
+-- The ground's height: past the loaded terrain block BeamNG.Earth answers from a 16 m grid it fetches from its server,
+-- nil for a few frames each time the plane enters a new cell (docs/QUIRKS.md), several times a second in flight. So
+-- each frame we also ask for the point GROUND_AHEAD_S ahead (the answer ignored: it gets the cells there fetched before
+-- we arrive), and hold the last ground height up to GROUND_HOLD_S over a gap, as a real radar altimeter coasts over a
+-- brief loss of signal before it flags.
+local GROUND_AHEAD_S = 1
+local GROUND_HOLD_S = 1
 
-function M.read()
+local clock = 0
+local groundZ, groundAt = nil, -math.huge   -- the last ground height under the plane (game z) and when
+
+function M.read(ctx, dt)
+  clock = clock + (dt or 0)
   local api = rawget(_G, 'beamngEarth_api')
   if not api then return nil, 'not loaded' end
   local major = api.version()
   if major ~= API_MAJOR then return nil, 'API version ' .. tostring(major) .. ' not supported' end
   if not api.inWorld() then return nil, 'not in the BeamNG.Earth level' end
   -- (mid-rebase the vehicle is in the new frame and pose() still in the old one: skip that frame)
-  if api.has('rebase') and api.rebasing() then return nil, 'rebasing' end
+  if api.has('rebase') and api.rebasing() then groundZ = nil; return nil, 'rebasing' end   -- (a held z is the old frame's)
   local p = api.pose()
   if not p then return nil, 'no position yet' end
   if p.camera then return nil, 'following the camera (map open?)' end
@@ -34,7 +45,9 @@ function M.read()
   local agl
   if p.x and p.y and p.z and api.has('groundHeight') then
     local gz = api.groundHeight(p.x, p.y)
-    if type(gz) == 'number' then agl = p.z - gz end
+    if type(gz) == 'number' then groundZ, groundAt = gz, clock end
+    if p.ve and p.vn then api.groundHeight(p.x + p.ve * GROUND_AHEAD_S, p.y + p.vn * GROUND_AHEAD_S) end   -- (fetch ahead)
+    if groundZ and clock - groundAt <= GROUND_HOLD_S then agl = p.z - groundZ end
   end
   return { lat = p.lat, lon = p.lon, alt = p.alt, heading = p.heading, vs = (p.vu or 0) + vsCurv, vsCurv = vsCurv,
     track = track, agl = agl }
