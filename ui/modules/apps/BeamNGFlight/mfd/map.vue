@@ -410,7 +410,7 @@ function layerText(F) {
 // imagery's sources for the area (BeamNG.Earth's own names, full: as many as fit, then "(N more; click)"). A click on them
 // (creditBox) shows every source, one a line (long ones wrapped). Each line on a black box around its text, as closed
 // captions (the box half clear, the text at 75%: mapStyle.js).
-// LATER: short names, if BeamNG.Earth's credits get a short form (docs/EARTH-API-WISHLIST.md "Map"), so more fit
+// LATER: short names, if BeamNG.Earth's credits get a short form (docs/earth-api-wishlist/imagery-credits.md), so more fit
 let creditsOpen = false
 let creditBox = null   // where the credits were drawn: { x0, y0, x1, y1 }
 function creditLines(F, y) {

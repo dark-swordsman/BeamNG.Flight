@@ -15,7 +15,7 @@
 -- LATER: keep the samples on disk (the user folder, a file per 1 degree block): ground doesn't change, so a second
 -- flight over an area would fill at once.
 -- LATER: a coarse height grid in BeamNG.Earth's API (from its elevation data at a matching zoom) would fill at once
--- and leave its 16 m lattice alone (docs/EARTH-API-WISHLIST.md "Ground").
+-- and leave its 16 m lattice alone (docs/earth-api-wishlist/ground-grid.md).
 
 local M = {}
 

@@ -2,8 +2,8 @@
 -- writes them as files into the game's temp folder on request (the game's UI browser can't fetch http, not even from
 -- 127.0.0.1: docs/QUIRKS.md); the UI draws them from those files.
 --
--- INTERNAL: there is no API call for map tiles yet (docs/EARTH-API-WISHLIST.md "Map"), so this uses BeamNG.Earth's own
--- beamngEarth_settings.mapTiles(list) and mapTilePath(layer, z, x, y) (lua/ge/extensions/beamngEarth/settings.lua),
+-- INTERNAL: there is no API call for map tiles yet (docs/earth-api-wishlist/map-tiles.md), so this uses
+-- BeamNG.Earth's own beamngEarth_settings.mapTiles(list) and mapTilePath(layer, z, x, y) (lua/ge/extensions/beamngEarth/settings.lua),
 -- checked before every use. Tiles are slippy-map (web mercator) z / x / y; layers 'map' (terrain light: hillshade,
 -- water, roads) and 'sat' (imagery). A 'sat' tile can come back as its stand-in ('satp': a lesser source shown until
 -- the real one is built), which is still asked for.
@@ -57,7 +57,7 @@ end
 -- The imagery's credits for the lat / lon box s, w, n, e: the names of BeamNG.Earth's imagery sources whose area meets
 -- it (and those without an area), as a list (empty when unknown). INTERNAL: beamngEarth_core.creditsByArea()
 -- ({ imagery = { {name, w, s, e, n} or {name} }, other }), what its own world map shows; checked before use.
--- LATER: from the API once BeamNG.Earth has one (docs/EARTH-API-WISHLIST.md "Map").
+-- LATER: from the API once BeamNG.Earth has one (docs/earth-api-wishlist/imagery-credits.md).
 function M.credits(s, w, n, e)
   local core = rawget(_G, 'beamngEarth_core')
   if not (core and type(core.creditsByArea) == 'function') then return {} end
