@@ -113,6 +113,7 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
 - No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
-  without waiting to be asked; push and release only when dark says so.
+  without waiting to be asked. Push after finishing an issue (dark, 2026-12-06: until the repo goes public and
+  pushing needs more thought); release only when dark says so.
 - Release with `tools/release.sh X.Y.Z` (try `--dry-run` first): it checks syntax and personal info, builds
   `beamng-flight.zip` outside the repo from the game folders, tags `vX.Y.Z` and publishes the GitHub release.
