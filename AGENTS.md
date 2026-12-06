@@ -29,6 +29,14 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - Talk to BeamNG.Earth through its modding API, `beamngEarth_api` (versioned, `api.version()` / `api.has(name)`), not
   its internals. Reach for an internal only when the API lacks something, name the exact function in a comment, and
   check it exists before use.
+- When BeamNG.Earth lacks something we need, does it in a way that doesn't suit flying, or does something we don't
+  want, pick one of four routes and note it on the issue (label `beamng-earth`):
+  1. Do it ourselves: hook an internal (as above) or work around it. Fine as a stopgap; breaks when they change it.
+  2. Fix it in BeamNG.Earth with a pull request upstream (TecnaGamer/BeamNG.Earth). Never by editing its files here.
+  3. Ask them to put something they already have into the API.
+  4. Ask them for a feature they don't have.
+  Rule of thumb: the world (terrain, weather, traffic, airports' data) is theirs, so it should end up in 2-4, with 1
+  meanwhile; flying and avionics are ours.
 - Plane-agnostic: read what every BeamNG plane has (the vehicle object, `airplaneSurfaces`' electrics) before anything
   one plane mod adds. Where a plane differs (control signs, its own electrics), keep that in a per-plane profile, not
   scattered through the code.
