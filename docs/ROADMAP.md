@@ -22,7 +22,8 @@ feels like it makes sense (dark decides). Status: 1, 2 and 3b done (2026-12-04),
 5. **Approaches.** A synthetic 3° glide path to any runway end; approach mode; maybe autoland.
 6. **Later.** Settings panel (`docs/SETTINGS.md` lists what goes in it); editable instrument layout (move / resize the PFD and
    panels inside the full-screen app); Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units. Long term: a radio layer
-   (COM / NAV radios, VOR / ILS / NDB reception, #48), ATC and voice (#49), more from other sims (#50).
+   (COM / NAV radios, VOR / ILS / NDB reception, #48), ATC and voice (#49), more from other sims (#50), avionics themes and logic per aircraft with GA / airliner /
+   other defaults (#51).
 
 Throughout: keep systems swappable (`docs/ARCHITECTURE.md`), so a change in BeamNG, BeamNG.Earth or a plane mod, or a
 better way of getting a value, touches one module.
