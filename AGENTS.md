@@ -74,6 +74,10 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   line to `docs/QUIRKS.md`; about one plane mod, to `lua/ge/extensions/beamngFlight/planes/<model>.md` (next to its
   profile, kept out of the release zip).
 - Comments explain why, especially where behavior depends on someone else's code.
+- Every feature explains itself in the code, for someone who has never read the specs: a short plain comment where it
+  lives saying what it does and how it behaves (e.g. how a mode arms, captures and hands over to the next), in plain
+  words with terms spelled out once, and where it follows real units, the `docs/references/` file it comes from. Add
+  it when writing the feature, and fill it in when touching older code that lacks one.
 - An improvement that isn't worth an issue yet (a better way, a known limit, an automatic version of something
   manual) goes in a `-- LATER:` (`// LATER:` in JS) comment where it would change the code. Grep `LATER:` to find
   them; promote one to an issue when it becomes real work.
