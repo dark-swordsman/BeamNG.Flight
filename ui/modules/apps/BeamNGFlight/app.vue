@@ -8,9 +8,11 @@
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
-     feet and ft/min. The theme (Day / Night) is a class on the root that sets the --bnf-* colours. -->
+     feet and ft/min. The theme (Day / Night) is a class on the root that sets the --bnf-* colours.
+     Hide / show: the input action beamngFlight_uiToggle (Alt+0) sends 'BeamNGFlightToggleUi' and the instruments go
+     away until it comes again (or the UI reloads); everything keeps running underneath. -->
 <template>
-  <div ref="root" class="bnf-root" :class="'bnf-' + theme">
+  <div ref="root" v-show="!hidden" class="bnf-root" :class="'bnf-' + theme">
     <Pfd :state="state" class="bnf-place" :style="LAYOUT.pfd" />
     <Autopilot :ap="state && state.ap" class="bnf-place" :style="LAYOUT.ap" />
     <Mfd :state="state" :apt="apt" :theme="theme" class="bnf-place" :style="LAYOUT.mfd" />
@@ -50,6 +52,8 @@ events.on("BeamNGFlightState", data => {
 })
 events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
 events.on("BeamNGFlightSettings", applySettings)
+const hidden = ref(false)
+events.on("BeamNGFlightToggleUi", () => { hidden.value = !hidden.value })
 
 // "day" or "night": SETTINGS.theme, or with "auto" the game's lighting (state.light, from core_environment); night
 // while it's unknown

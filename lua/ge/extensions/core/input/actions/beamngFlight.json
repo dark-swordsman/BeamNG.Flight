@@ -1,4 +1,12 @@
 {
+ "beamngFlight_uiToggle": {
+  "cat": "gameplay",
+  "order": 199,
+  "ctx": "tlua",
+  "onDown": "guihooks.trigger('BeamNGFlightToggleUi')",
+  "title": "BeamNG.Flight: Hide / show the instruments",
+  "desc": "Hides or shows BeamNG.Flight's instruments (PFD, autopilot panel, MFD), e.g. for screenshots. The game's own Toggle UI (Alt+U) hides everything."
+ },
  "beamngFlight_apToggle": {
   "cat": "gameplay",
   "order": 200,

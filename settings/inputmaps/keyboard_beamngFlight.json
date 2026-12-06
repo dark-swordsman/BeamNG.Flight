@@ -2,6 +2,10 @@
  "displayName": "Keyboard",
  "bindings": [
   {
+   "control": "alt 0",
+   "action": "beamngFlight_uiToggle"
+  },
+  {
    "control": "alt 1",
    "action": "beamngFlight_apToggle"
   },
