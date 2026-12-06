@@ -37,7 +37,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   3. Ask them to put something they already have into the API.
   4. Ask them for a feature they don't have.
   Rule of thumb: the world (terrain, weather, traffic, airports' data) is theirs, so it should end up in 2-4, with 1
-  meanwhile; flying and avionics are ours.
+  meanwhile; flying and avionics are ours. Routes 3 and 4 don't go upstream one by one: add the wish (or a tally line
+  to an existing one) in `docs/EARTH-API-WISHLIST.md`, which says when a theme is ready to become one request (a hook
+  breaking, a wish coming back). dark decides when to file.
 - Plane-agnostic: read what every BeamNG plane has (the vehicle object, `airplaneSurfaces`' electrics) before anything
   one plane mod adds. Where a plane differs (control signs, its own electrics), keep that in a per-plane profile, not
   scattered through the code.
