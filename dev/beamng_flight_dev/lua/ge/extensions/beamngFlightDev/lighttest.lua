@@ -803,6 +803,58 @@ function M.airLine(shapes, below, size)
   end
   return k .. ' halos'
 end
+-- brightness row: 7 halos left to right `dist` m ahead (at the camera's height minus `below`), halo_b1..7 with
+-- materials bnfTest_haloB1..7: the corona material with its colour times mult[i] (default 0.25 .. 16)
+--   python3 dev/remote.py lua 'return beamngFlightDev_lighttest.brightRow(200)'
+local rowObjs = {}
+local ROW_MULT = { 0.25, 0.5, 1, 2, 4, 8, 16 }
+function M.brightRow(dist, below, mults, colour)
+  dist, below, mults = tonumber(dist) or 200, tonumber(below) or 30, mults or ROW_MULT
+  local r, g, b = (colour or '1 0.85 0.6'):match('([%d.]+) ([%d.]+) ([%d.]+)')
+  local p, f = core_camera.getPosition(), core_camera.getForward()
+  local h = math.sqrt(f.x * f.x + f.y * f.y)
+  local fx, fy = f.x / h, f.y / h
+  local gap = dist * 0.06
+  for i = 1, 7 do
+    local name = 'bnfTest_haloB' .. i
+    local m = scenetree.findObject(name)
+    if not m then
+      m = createObject('Material')
+      m:setField('mapTo', 0, name)
+      m.canSave = false
+      m:registerObject(name)
+    end
+    local k = mults[i] or 1
+    m:setField('diffuseMap', 0, HALO)
+    m:setField('diffuseColor', 0, string.format('%g %g %g 1', r * k, g * k, b * k))
+    m:setField('emissive', 0, '1')
+    m:setField('translucent', 0, '1')
+    m:setField('translucentBlendOp', 0, 'AddAlpha')
+    m:setField('translucentZWrite', 0, '0')
+    m:setField('castShadows', 0, '0')
+    m:setField('doubleSided', 0, '1')
+    m:flush(); m:reload()
+    local side = (i - 4) * gap
+    local pos = vec3(p.x + fx * dist + fy * side, p.y + fy * dist - fx * side, p.z - below)
+    local o = rowObjs[i]
+    if not o then
+      o = createObject('TSStatic')
+      o:setField('shapeName', 0, '/art/shapes/bnf_test/halo_b' .. i .. '.dae')
+      o:setField('collisionType', 0, 'None')
+      o.canSave = false
+      o:setPosition(pos)
+      o:registerObject('')
+      scenetree.MissionGroup:addObject(o.obj)
+      rowObjs[i] = o
+    end
+    o:setPosition(pos)
+    o.scale = vec3(1.6, 1.6, 1.6)
+    o.hidden = false
+  end
+  return 'row at ' .. dist .. ' m: ' .. table.concat(mults, ' ')
+end
+function M.rowHide() for _, o in ipairs(rowObjs) do o.hidden = true end end
+function M.airHide() for _, o in ipairs(airObjs) do o.hidden = true end end
 function M.lodHide() for _, o in ipairs(lodObjs) do o.hidden = true end end
 
 function M.probeResult() return probe and { left = probe.left, flips = probe.flips, us = probe.flipUs / math.max(1, probe.flips) } end

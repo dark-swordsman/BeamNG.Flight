@@ -279,6 +279,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     halos at a few pixels from 1 km to 25 km, where the one-level halo was gone past ~500 m. `TSStatic.forceDetail`
     exists (-1 = automatic). `ShapePreview():setObjectModel(path)` then `:getTSShapeInfo().details` lists a shape's
     levels (name, size) without placing it.
+  - Halo brightness (the corona material's `diffuseColor` times a factor, night, 200 m, tested 2026-12-06,
+    `lighttest.brightRow`): colours above 1 are taken, but at night 0.25x already clipped the centre to white; the
+    factor then only widens the glow. Peaks (0-255) for 0.005 / 0.01 / 0.02 / 0.04 / 0.08 / 0.16 / 0.32: white 48 / 75 /
+    114 / 151 / 207 / 244 / clipped; green kept its colour to 0.16 and turned whitish at 0.32. A warm white tint
+    (1 0.85 0.6) came out nearly neutral.
   - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
     under the user folder a few frames later; the folder names come out lower-cased. The free camera:
     `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,
