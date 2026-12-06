@@ -88,7 +88,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - Stream goals: while OBS is running, keep the goal list on dark's stream current with `dev/goals.py` (its docstring
   has the commands; it does nothing when OBS isn't running). Set the goals when starting a piece of work, `split` as
   each goal is done, reword or add goals as the plan changes. Short goals with the issue number. The title stays
-  "BeamNG.Flight", and the timer (start / stop / reset) is dark's. The API's address is in the gitignored
+  "BeamNG.Flight", and the timer (start / stop / reset) is dark's. `set` clears the timer: once it runs, change the
+  list with `add` / `insert` / `edit` / `remove`. The API's address is in the gitignored
   `dev/goals.url`.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
