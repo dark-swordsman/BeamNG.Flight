@@ -72,6 +72,8 @@ local prof, profModel = nil, nil
 -- What the current plane's profile allows, looked up once per plane model (not only on engaging), so the panel can
 -- say before the pilot presses anything that a plane has no vertical modes or no SPD (#66). model = false: not looked
 -- up yet.
+-- LATER: this is the seed of one capability record for any aircraft (detected, then class default, then the plane's
+-- profile), owned by the core so the PFD, MFD and alerts read it too; the UI reads flags, never plane names (#51)
 local look = { model = false }
 local prevModel   -- the model the message line was last about (see M.update)
 local sendIn = 0
