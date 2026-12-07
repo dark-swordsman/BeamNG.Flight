@@ -9,10 +9,13 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #59 approach lights, REIL, sequenced flashers
-2. #60 beacon
-3. #61 ATIS (first radio function)
-4. #4 rudder / yaw damper
+1. Onboarding milestone (making the mod usable by others, 2026-12-06): player guide #63, README #64, MFD HELP
+   page #65, on-screen hints #66, CONTRIBUTING #67, issue templates #68, app icon #10, test off BeamNG.Earth #12;
+   then the movable layout #9 (edit mode inside our app). Later: wiki mirror #69, Discussions #70.
+2. #59 approach lights, REIL, sequenced flashers
+3. #60 beacon
+4. #61 ATIS (first radio function)
+5. #4 rudder / yaw damper
 
 No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
 feels like it makes sense (dark decides). Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
