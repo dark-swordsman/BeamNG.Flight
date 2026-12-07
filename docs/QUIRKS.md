@@ -123,6 +123,26 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   app, mostly 1000x560); `app2.png` and `app3.png` add more previews, and `mockdata/snapshot.json` gives an app sample
   data (game `lua/ge/extensions/ui/apps.lua` `getAvailableAppList`). A new `app.png` showed at once in the picker's
   list but as "MISSING PREVIEW" in its big grid until a restart.
+- (2026-12-07, #9) `position: fixed` inside a UI app isn't fixed to the window: an ancestor in the game's apps overlay
+  (`.overlay-item`) has a CSS transform, so fixed is relative to the overlay's frame, which is inset from the window
+  by the UI safe zone (19 px on each side at 1967 x 1054). A full-screen app that sets its host to
+  `fixed; left: 0; top: 0` ends up that far off and short; measure the host's `getBoundingClientRect()` and shift it
+  back (app.vue `cover`). Read by walking the ancestors through `be:executeJS`. The safe zone is a player setting
+  (`Engine.UI.safeAreaNormalized()`), set by the game's `ui-vue/src/App.vue` as `--safezone` (px) on the document's
+  root and used as padding on every side; wide screens are counted as 16:9 for it. We let instruments go past it
+  and offer its edges as snap lines (layout.js `readScreen`).
+- (2026-12-07, #9) An interactive app's frame takes every click inside its box, empty parts included, and the apps
+  stack in the layout's order (`.overlay-item`s, all `z-index: 1`), so a later app's empty box hides an earlier
+  app's controls. An Angular app's element sits in a `.ui-angular-app-slot` inside the host, which takes clicks too:
+  set `pointer-events: none` on each wrapper up to `.ui-app-host` and `auto` on the parts that should click (Mod Dev
+  Tools' app.js). Ours goes above the others (`z-index` on its `.overlay-item`) while editing the layout.
+- (2026-12-07, #9) To read something from the UI page in a test, have the JS hand it back to Lua:
+  `be:executeJS([[bngApi.engineLua('probe=' + JSON.stringify(JSON.stringify(x)))]])`, then read `probe` with a
+  second Lua call. `console.log` from executeJS does reach `beamng.log`, but the log is written in bursts and can lag
+  by a minute or more.
+- (2026-12-07, #9) Edited input action files (`lua/ge/extensions/core/input/actions/*.json`) and the mod's
+  `settings/inputmaps/*.json` were picked up while the game ran: a new action and its default key showed up in
+  `core_input_actions.getActiveActions()` and `core_input_bindings.bindings` without a restart.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

@@ -1,10 +1,14 @@
 <!-- BeamNG.Flight: all flight instruments in one app that covers the screen (transparent; only the instruments take
-     clicks). Each instrument is its own component, placed by LAYOUT:
+     clicks). Each instrument is its own component:
        PFD        pfd/pfd.vue              the flight state on a canvas
        autopilot  autopilot/autopilot.vue  the AP panel
        MFD        mfd/mfd.vue              pages (mfd/map.vue, fpl.vue, ...: MAP, FPL, PLANS, NRST, DTO, INFO, SYS, HELP)
                                            and softkeys
-     shared/: settings, units, formatting and calls into Lua (common.js), the map's styles (mapStyle.js).
+     shared/: settings, units, formatting and calls into Lua (common.js), the map's styles (mapStyle.js), the layout.
+     Layout (#9): each instrument sits in a Placed box (shared/placed.vue) at the place and size the player gave it
+     (shared/layout.js, kept in settings.json). The dock (shared/dock.vue), our small icon, opens a taskbar: a tab per
+     instrument to show / minimize it, and EDIT LAYOUT. In edit mode every box gets move and resize handles and the bar
+     on top has RESET and DONE.
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
@@ -13,32 +17,47 @@
      away until it comes again (or the UI reloads); everything keeps running underneath. -->
 <template>
   <div ref="root" v-show="!hidden" class="bnf-root" :class="'bnf-' + theme">
-    <Pfd :state="state" class="bnf-place" :style="LAYOUT.pfd" />
-    <Autopilot :ap="state && state.ap" class="bnf-place" :style="LAYOUT.ap" />
-    <Mfd :state="state" :apt="apt" :theme="theme" class="bnf-place" :style="LAYOUT.mfd" />
+    <Placed id="pfd" label="PFD" :aspect="500 / 360" :min-vh="16"><Pfd :state="state" /></Placed>
+    <Placed id="ap" label="AUTOPILOT" :natural="330" :min-vh="16"><Autopilot :ap="state && state.ap" /></Placed>
+    <Placed id="mfd" label="MFD" :aspect="4 / 3" :min-vh="24"><Mfd :state="state" :apt="apt" :theme="theme" /></Placed>
+    <Placed id="dock" :aspect="1" :min-vh="2"><Dock :parts="PARTS" /></Placed>
+    <template v-if="LAYOUT.editing">
+      <div v-for="(b, i) in LAYOUT.blockers" :key="'b' + i" class="blocker"
+        :style="{ left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }">
+        <span>{{ b.name }}: takes the clicks here</span>
+      </div>
+      <div v-for="(g, i) in LAYOUT.guides" :key="i" class="guide" :class="g.x !== undefined ? 'gx' : 'gy'"
+        :style="g.x !== undefined ? { left: g.x + 'px' } : { top: g.y + 'px' }" />
+      <div class="bnf-box editbar">
+        <b>EDIT LAYOUT</b>
+        <span class="hint">drag to move · corners to resize · Shift: no snapping</span>
+        <span class="bnf-btn" :class="{ sure: resetArmed }" title="every instrument back to its default place and size (press twice)"
+          @click="reset">{{ resetArmed ? "SURE?" : "RESET" }}</span>
+        <span class="bnf-btn done" @click="LAYOUT.editing = false">DONE</span>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from "vue"
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
 import { BUILD, SETTINGS, hello, setting, applySettings, SYS } from "./shared/common.js"
+import { LAYOUT, applyLayout, resetLayout, readScreen, findBlockers } from "./shared/layout.js"
+import Placed from "./shared/placed.vue"
+import Dock from "./shared/dock.vue"
 import Pfd from "./pfd/pfd.vue"
 import Autopilot from "./autopilot/autopilot.vue"
 import Mfd from "./mfd/mfd.vue"
 
 defineOptions({ inheritAttrs: false })
 
-// where each instrument sits on the screen (CSS); the PFD keeps its 500:360 shape. Follows the SYS page's sizes.
-const LAYOUT = computed(() => {
-  const PFD_H = SETTINGS.pfdHeightVh + "vh", PFD_W = "calc(" + PFD_H + " * 500 / 360)"
-  const MFD_H = SETTINGS.mfdHeightVh + "vh"
-  return {
-    pfd: { left: "50%", bottom: "1vh", height: PFD_H, width: PFD_W, transform: "translateX(-50%)" },
-    ap: { bottom: "1vh", right: "calc(50% + " + PFD_W + " / 2 + 12px)", width: "330px" },
-    mfd: { top: "1vh", right: "1vh", height: MFD_H, width: "calc(" + MFD_H + " * 4 / 3)" },
-  }
-})
+// the instruments on the dock's taskbar (dock.vue), in its order; each is placed by the layout (shared/layout.js)
+const PARTS = [
+  { id: "pfd", label: "PFD", name: "primary flight display" },
+  { id: "ap", label: "AP", name: "autopilot panel" },
+  { id: "mfd", label: "MFD", name: "multi-function display" },
+]
 
 // shallow: a new object arrives with every message, nothing inside it changes on its own
 const state = shallowRef(null)
@@ -51,9 +70,34 @@ events.on("BeamNGFlightState", data => {
   if (!logged) { logged = true; console.log("beamngFlight " + BUILD + ": first state (vue)") }
 })
 events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
-events.on("BeamNGFlightSettings", applySettings)
+events.on("BeamNGFlightSettings", msg => { applySettings(msg); applyLayout((msg && msg.values) || {}) })
 const hidden = ref(false)
-events.on("BeamNGFlightToggleUi", () => { hidden.value = !hidden.value })
+events.on("BeamNGFlightToggleUi", () => { hidden.value = !hidden.value; if (hidden.value) LAYOUT.editing = false })
+// edit mode from the input action beamngFlight_layoutEdit (Alt+9); also from the dock and the SYS page
+events.on("BeamNGFlightEditLayout", () => { LAYOUT.editing = !LAYOUT.editing; if (LAYOUT.editing) hidden.value = false })
+
+// RESET in edit mode asks for a second press within a few seconds (as the MFD's CLR)
+const resetArmed = ref(false)
+let resetTimer = null
+function reset() {
+  if (!resetArmed.value) { resetArmed.value = true; resetTimer = setTimeout(() => { resetArmed.value = false }, 3000); return }
+  clearTimeout(resetTimer); resetArmed.value = false
+  resetLayout()
+}
+
+// In edit mode our app goes above the other UI apps: an interactive app's frame takes every click in its box, empty
+// parts included, so one placed after ours could hide an instrument's handles. Back to the game's order on DONE.
+// The other apps' click-taking frames over ours (layout.js findBlockers) are found when edit mode starts and every
+// 2 s while it lasts, and shown as zones.
+watch(() => LAYOUT.editing, on => {
+  const item = root.value && root.value.closest(".overlay-item")
+  if (item) item.style.zIndex = on ? "1000" : ""
+  LAYOUT.blockers = on ? findBlockers(root.value) : []
+})
+
+// the layout is in vh of this window: follow its size (and the game's safe zone, a snap line; also checked every 2 s,
+// as the player can change it in the options)
+function onResize() { readScreen() }
 
 // "day" or "night": SETTINGS.theme, or with "auto" the game's lighting (state.light, from core_environment); night
 // while it's unknown
@@ -68,26 +112,53 @@ function cover() {
   const host = root.value && root.value.closest(".ui-app-host")
   if (!host) return
   const st = host.style
-  st.position = "fixed"; st.left = "0"; st.top = "0"; st.width = "100vw"; st.height = "100vh"
+  st.position = "fixed"; st.width = "100vw"; st.height = "100vh"
   st.overflow = "visible"; st.pointerEvents = "none"
+  // fixed isn't fixed to the window here: an ancestor in the game's apps overlay has a transform, which makes fixed
+  // relative to the overlay's frame (inset some px from the window's edges). Shift by what's left over.
+  const r = host.getBoundingClientRect()
+  if (Math.abs(r.x) > 0.5 || Math.abs(r.y) > 0.5) {
+    st.left = (parseFloat(st.left) || 0) - r.x + "px"; st.top = (parseFloat(st.top) || 0) - r.y + "px"
+  }
 }
 
 let again = null
 onMounted(() => {
+  window.addEventListener("resize", onResize)
+  onResize()
   cover()
   hello(true)
   setting("get")
   again = setInterval(() => {
-    hello(true); cover()   // (a GE Lua reload forgets the app is open)
+    hello(true); cover(); readScreen()   // (a GE Lua reload forgets the app is open)
+    if (LAYOUT.editing) LAYOUT.blockers = findBlockers(root.value)
     if (!SYS.versions.game) setting("get")   // (asked before Lua was loaded)
   }, 2000)
 })
-onBeforeUnmount(() => { clearInterval(again); hello(false) })
+onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.removeEventListener("resize", onResize); LAYOUT.editing = false; hello(false) })
 </script>
 
 <style scoped>
-.bnf-root { position: fixed; inset: 0; pointer-events: none; background: transparent; }
-.bnf-place { position: absolute; }
+.bnf-root { position: absolute; inset: 0; pointer-events: none; background: transparent; }
+.blocker {
+  position: absolute; z-index: 5; box-sizing: border-box; border: 1px solid var(--bnf-warn);
+  background: repeating-linear-gradient(45deg, rgba(255, 179, 0, 0.16) 0 8px, transparent 8px 16px);
+}
+.blocker span {
+  position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 3px; font: bold 12px sans-serif;
+  background: var(--bnf-panel); color: var(--bnf-warn);
+}
+.guide { position: absolute; background: var(--bnf-bug); opacity: .7; z-index: 20; }
+.guide.gx { top: 0; bottom: 0; width: 1px; }
+.guide.gy { left: 0; right: 0; height: 1px; }
+.editbar {
+  position: absolute; top: 1vh; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: flex; align-items: center; gap: 10px; white-space: nowrap; border: 1px solid var(--bnf-bug-line);
+}
+.editbar .hint { color: var(--bnf-dim); font-size: 12px; }
+.editbar .bnf-btn { font-weight: bold; padding: 2px 10px; }
+.editbar .done { background: var(--bnf-on); border-color: var(--bnf-on-line); color: var(--bnf-on-text); }
+.editbar .sure { background: var(--bnf-pending); color: var(--bnf-on-text); }
 </style>
 
 <!-- shared by the instruments (not scoped); every class starts with bnf- so nothing of the game's matches -->

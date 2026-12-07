@@ -7,6 +7,14 @@
   "title": "BeamNG.Flight: Hide / show the instruments",
   "desc": "Hides or shows BeamNG.Flight's instruments (PFD, autopilot panel, MFD), e.g. for screenshots. The game's own Toggle UI (Alt+U) hides everything."
  },
+ "beamngFlight_layoutEdit": {
+  "cat": "gameplay",
+  "order": 199.5,
+  "ctx": "tlua",
+  "onDown": "guihooks.trigger('BeamNGFlightEditLayout')",
+  "title": "BeamNG.Flight: Edit the instrument layout",
+  "desc": "Starts or ends the edit mode of BeamNG.Flight's instruments: move and resize the PFD, autopilot panel, MFD and the BeamNG.Flight icon."
+ },
  "beamngFlight_apToggle": {
   "cat": "gameplay",
   "order": 200,

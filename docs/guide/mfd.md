@@ -118,9 +118,9 @@ Timers. They count game time, so they stop while the game is paused.
 Three views, picked with the first three softkeys:
 
 - **SETUP**: your settings, kept across restarts. Click a row (or scroll) to pick one, then click its value or use
-  **◀ ▶** to change it. **DEFAULT** puts it back. Changed values show in cyan. Covers the theme, the PFD and MFD
-  sizes, the time format (UTC, local 24 h or 12 h), game or real-time clock, and the data bar's four fields.
+  **◀ ▶** to change it. **DEFAULT** puts it back. Changed values show in cyan. Covers the theme, the time format (UTC, local 24 h or 12 h), game or real-time clock, and the data bar's four fields.
   - The **radar altimeter** section is also here: **ZERO RA** and **CLEAR** (see [Planes](planes.md#the-radar-altimeter)).
+  - **EDIT LAYOUT** moves and resizes the instruments (see [Moving the instruments](getting-started.md#moving-the-instruments)).
 - **STATUS**: the versions of the game, BeamNG.Earth and this mod. Useful in a bug report.
 - **DEBUG**: switches for testing that real units don't have.
 

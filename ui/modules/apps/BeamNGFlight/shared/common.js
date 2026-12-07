@@ -2,13 +2,11 @@
 import { reactive } from "vue"
 import { useBridge } from "@/bridge"
 
-export const BUILD = "flight 22"
+export const BUILD = "flight 23"
 
 // Values a user should be able to change (docs/SETTINGS.md lists them all). Reactive: the SYS page's choices
 // (USER_SETTINGS, stored by Lua) are applied over these defaults.
 export const SETTINGS = reactive({
-  pfdHeightVh: 28,                 // PFD height, % of the screen's height (bottom middle)
-  mfdHeightVh: 40,                 // MFD height, % of the screen's height (top right); 4:3
   theme: "auto",                   // "auto" (day / night by the game's time of day), "day" or "night"
   mapRangesNm: [1, 2, 5, 10, 20, 50, 100, 200],   // the map's range steps (plane to the nearer edge)
   mapRangeNm: 20,                  // the map's range at start, one of mapRangesNm
@@ -66,13 +64,10 @@ export const DATA_FIELDS = {
 
 // What the SYS page offers, in its order: SETUP (as a real unit's setup page) and DEBUG (ours only). Each takes one
 // of `values` (shown through `text`); the knob / arrows step through them.
-const range = (a, b, step) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step)
 export const USER_SETTINGS = {
   SETUP: [
     { key: "theme", label: "Display theme", values: ["auto", "day", "night"],
       text: v => ({ auto: "AUTO (time of day)", day: "DAY", night: "NIGHT" })[v] },
-    { key: "pfdHeightVh", label: "PFD size", values: range(16, 50, 2), text: v => v + "% of screen height" },
-    { key: "mfdHeightVh", label: "MFD size", values: range(24, 70, 2), text: v => v + "% of screen height" },
     { key: "timeFormat", label: "Time format", values: ["utc", "lcl24", "lcl12"],
       text: v => ({ utc: "UTC", lcl24: "LOCAL 24H", lcl12: "LOCAL 12H" })[v] },
     { key: "clockReal", label: "Clock", values: [false, true], text: v => v ? "REAL TIME (IRL)" : "GAME TIME",
@@ -221,8 +216,13 @@ export function terrain(lat, lon, radius) { core("terrain", [lat, lon, radius].m
 // settings: 'get', or 'set' key value (the default: value null); answered with 'BeamNGFlightSettings'. A set shows at
 // once, before Lua's answer.
 export function setting(cmd, key, value) {
-  if (cmd === "set") SETTINGS[key] = value === null ? DEFAULTS[key] : value
-  core("settings", [JSON.stringify(cmd)].concat(key !== undefined ? [JSON.stringify(key), value === null || value === DEFAULTS[key] ? "nil" : JSON.stringify(value)] : []))
+  if (cmd === "set") { SETTINGS[key] = value === null ? DEFAULTS[key] : value; storeSetting(key, value === DEFAULTS[key] ? null : value); return }
+  core("settings", [JSON.stringify(cmd)])
+}
+// store a value in settings.json as it is (null: remove it), without SETTINGS: for what isn't one of USER_SETTINGS
+// (the layout, layout.js) and for dropping old keys
+export function storeSetting(key, value) {
+  core("settings", ['"set"', JSON.stringify(key), value === null || value === undefined ? "nil" : JSON.stringify(value)])
 }
 // the radar altimeter's zero for this plane: 'set' (parked: the current height becomes 0) or 'clear'
 export function raZero(cmd) { core("raZero", [JSON.stringify(cmd)]) }

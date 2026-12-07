@@ -8,6 +8,7 @@ The default keyboard bindings. To change them, go to the game's **Options > Cont
 | Key | Action |
 |---|---|
 | Alt+0 | Hide / show the instruments (PFD, autopilot panel, MFD) |
+| Alt+9 | Edit the layout: move and resize the instruments ([more](getting-started.md#moving-the-instruments)) |
 | Alt+1 | Autopilot on / off |
 | Alt+2 | HDG: turn to and hold the heading bug |
 | Alt+3 | ALT: hold the current altitude |

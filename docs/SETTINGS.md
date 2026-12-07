@@ -10,21 +10,30 @@ whenever a new value looks like a preference rather than a fact.
 | setting | default | where |
 |---|---|---|
 | Display theme (SETUP) | Auto | `SETTINGS.theme` |
-| PFD size (SETUP) | 28 | `SETTINGS.pfdHeightVh` |
-| MFD size (SETUP) | 40 | `SETTINGS.mfdHeightVh` |
 | Repeat flight plan (DEBUG) | off | `SETTINGS.repeatPlan`, read by Lua (`nav.setRepeat`) |
 | Time format (SETUP) | Local 24 h (UTC, local 24 h, local 12 h) | `SETTINGS.timeFormat` |
 | Clock: game time / real time (SETUP) | game time | `SETTINGS.clockReal` (real time is tagged IRL) |
 | MFD data bar fields 1-4 (SETUP) | GS, DTK, TRK, ETE | `SETTINGS.dataField1` .. `dataField4` (choices: `DATA_FIELDS`) |
 | Radar altimeter zero, per plane model (SETUP, ZERO RA / CLEAR) | not set | `raZero_<model>` in settings.json, read by Lua (`core.lua` raZero) |
 
+## The layout (edit mode, #9)
+
+Set by dragging in edit mode (the dock icon's EDIT LAYOUT, SYS SETUP's EDIT LAYOUT, Alt+9) and the dock's tabs, not
+on the SYS page; stored as `layout` in settings.json (one JSON string; before #9 the SYS page's `pfdHeightVh` /
+`mfdHeightVh`, carried over once).
+
+| setting | default | where |
+|---|---|---|
+| Each instrument's place, size, minimized (PFD, autopilot, MFD, the dock icon) | PFD bottom middle, AP left of it, MFD top right, the icon left of the AP | `LAYOUT_DEFAULTS`, `ui/modules/apps/BeamNGFlight/shared/layout.js` |
+| Snap distance while dragging (px) | 8 | `SNAP_PX`, same file |
+| Gap offered by snapping (screen edges, between instruments; % of screen height) | 1 | `GAP_VH`, same file |
+| Smallest width per instrument (% of screen height) | PFD 16, AP 16, MFD 24, icon 2 | `min-vh` on each `Placed`, `ui/modules/apps/BeamNGFlight/app.vue` |
+
 ## In place (a default in one spot, ready to be overridden)
 
 | setting | default | where |
 |---|---|---|
-| PFD size (% of screen height) | 28 | `SETTINGS.pfdHeightVh`, `ui/modules/apps/BeamNGFlight/shared/common.js` |
-| MFD size (% of screen height, 4:3) | 40 | `SETTINGS.mfdHeightVh`, same file |
-| Theme | Auto (Day / Night by the game's lighting) | `SETTINGS.theme` (`"auto"`, `"day"`, `"night"`), same file |
+| Theme | Auto (Day / Night by the game's lighting) | `SETTINGS.theme` (`"auto"`, `"day"`, `"night"`), `ui/modules/apps/BeamNGFlight/shared/common.js` |
 | Map range steps (nm) | 1, 2, 5, 10, 20, 50, 100, 200 | `SETTINGS.mapRangesNm`, same file |
 | Map range at start (nm) | 20 | `SETTINGS.mapRangeNm`, same file |
 | Map orientation at start | track up (the TRK UP / NORTH UP softkey switches) | `SETTINGS.mapTrackUp`, same file |
@@ -48,8 +57,6 @@ whenever a new value looks like a preference rather than a fact.
 - Custom map styles (`docs/feature-specs/nav-unit.md`).
 
 - Units: knots / km/h / mph, feet / metres, ft/min / m/s (roadmap: later).
-- Instrument layout: position and size of each instrument in the full-screen app (`LAYOUT`), show / hide each one
-  (roadmap: editable layout).
 - Autopilot panel size / scale.
 - Autopilot key bindings: already settable in the game's Controls (BeamNG.Flight actions); the panel could link
   there.

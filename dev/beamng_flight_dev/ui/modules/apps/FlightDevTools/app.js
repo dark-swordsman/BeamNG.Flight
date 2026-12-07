@@ -5,11 +5,11 @@
 angular.module('beamng.apps')
 .directive('flightDevTools', [function () {
   var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
-  var BOX = 'background:rgba(10,12,16,0.85);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.35;'
+  var BOX = 'background:rgba(10,12,16,0.85);color:#eef1f4;border-radius:4px;font-size:13px;line-height:1.35;pointer-events:auto;'
   var BTN = 'cursor:pointer;padding:1px 8px;border-radius:3px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);font-size:12px;'
   return {
     template:
-      '<div class="bngApp" style="width:100%;height:100%;background:transparent;box-shadow:none;overflow:visible;">' +
+      '<div class="bngApp" style="width:100%;height:100%;background:transparent;box-shadow:none;overflow:visible;pointer-events:none;">' +
         '<div ng-click="open = !open" style="' + BOX + 'display:inline-flex;gap:8px;padding:4px 10px;cursor:pointer;user-select:none;">' +
           '<span>Mod Dev Tools</span><span style="opacity:.6;">{{ open ? "▾" : "▸" }}</span></div>' +
         '<div ng-show="open" style="' + BOX + 'margin-top:4px;padding:6px 8px;width:100%;box-sizing:border-box;max-height:70vh;overflow-y:auto;">' +
@@ -59,8 +59,19 @@ angular.module('beamng.apps')
       scope.cap = null    // dev/cpucap.py's answer, { helper = false } while it doesn't answer
 
       // the game's app frame clips its content: let the open list hang below it
-      var host = element[0].closest ? element[0].closest('.ui-app-host') : null
-      if (host) host.style.overflow = 'visible'
+      // and takes every click inside its box (an interactive app's), which covered other apps' parts under its empty
+      // space (found with #9): only the button and the list take clicks (BOX). At link time the element may not be in
+      // the page yet, so done again a moment later.
+      function unblock () {
+        var host = element[0].closest ? element[0].closest('.ui-app-host') : null
+        if (!host) return
+        host.style.overflow = 'visible'
+        for (var el = element[0], i = 0; el && i < 6; el = el.parentElement, i++) {   // (the game's wrappers up to the host)
+          el.style.pointerEvents = 'none'
+          if (el === host) break
+        }
+      }
+      unblock(); setTimeout(unblock, 0); setTimeout(unblock, 1000)
 
       function arr (x) { return !x ? [] : Array.isArray(x) ? x : Object.keys(x).map(function (k) { return x[k] }) }
       function ours (n) { return PREFIXES.some(function (p) { return n.indexOf(p) === 0 }) }

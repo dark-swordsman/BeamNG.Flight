@@ -51,6 +51,7 @@ import { GUIDE_URL } from "../shared/common.js"
 // the default bindings (settings/inputmaps/keyboard_beamngFlight.json)
 const KEYS = [
   ["Alt+0", "hide / show the instruments"],
+  ["Alt+9", "edit the layout (also: the plane icon, SYS)"],
   ["Alt+1", "autopilot on / off"],
   ["Alt+2 3 4 5", "HDG, ALT, VS, FLC"],
   ["Alt+H / J", "heading bug −5° / +5°"],

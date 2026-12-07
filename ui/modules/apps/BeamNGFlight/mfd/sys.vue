@@ -1,7 +1,8 @@
 <!-- MFD page SYS, as a real unit's system pages: SETUP (the user's settings), STATUS (each part's version), and DEBUG
      (ours only: switches for testing that real units don't have). `view` picks one (the softkeys, mfd.vue). On SETUP
      and DEBUG a cursor (click a row, or the wheel) picks a setting and the ◀ ▶ softkeys or a click on its value change
-     it, as a real setup page's cursor and knob. Settings are stored by Lua (settings.lua) and kept across restarts. -->
+     it, as a real setup page's cursor and knob. Settings are stored by Lua (settings.lua) and kept across restarts.
+     SETUP also opens the screen layout's edit mode (shared/layout.js; not on real units: their screens don't move). -->
 <template>
   <div class="sys">
     <h3>{{ view === "STATUS" ? "SYSTEM STATUS" : view === "DEBUG" ? "DEBUG" : "SYSTEM SETUP" }}</h3>
@@ -24,6 +25,11 @@
           <span class="bnf-btn" :class="{ off: !num(zero) }" title="forget this plane's zero" @click="num(zero) && raZero('clear')">CLEAR</span>
         </div>
         <p class="note">Park the plane on level ground, then ZERO RA: the radar altitude reads 0 on the wheels. Kept per plane model.</p>
+        <h3 class="sub">SCREEN LAYOUT</h3>
+        <div class="row stat">
+          <span class="bnf-btn" title="move and resize the instruments" @click="LAYOUT.editing = true">EDIT LAYOUT</span>
+        </div>
+        <p class="note">Move and resize the PFD, autopilot panel and MFD. Also from the BeamNG.Flight icon (its bar minimizes an instrument), or Alt+9.</p>
       </template>
       <p v-if="rows[cursor] && rows[cursor].note" class="note">{{ rows[cursor].note }}</p>
       <p class="note">{{ view === "DEBUG" ? "For testing; not on real units." : "Changed values (in cyan) are kept across restarts; DEFAULT puts one back." }}</p>
@@ -34,6 +40,7 @@
 <script setup>
 import { computed } from "vue"
 import { SETTINGS, USER_SETTINGS, SYS, BUILD, FT, num, isDefault, setting, raZero } from "../shared/common.js"
+import { LAYOUT } from "../shared/layout.js"
 
 const props = defineProps({
   state: { type: Object, default: null },

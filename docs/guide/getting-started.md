@@ -40,9 +40,26 @@ What you should see:
 
 Press **Alt+0** to hide or show all three (for screenshots, say). The game's own **Alt+U** hides the whole UI.
 
-The PFD says "Waiting for beamngFlight_core…" until the mod's game-side code is running. The
-[SYS page](mfd.md#sys) changes the size of the PFD and MFD. Moving the instruments around is coming
-([#9](https://github.com/dark-swordsman/BeamNG.Flight/issues/9)).
+The PFD says "Waiting for beamngFlight_core…" until the mod's game-side code is running.
+
+### Moving the instruments
+
+The small plane icon left of the autopilot panel is BeamNG.Flight's own. Click it to open a bar beside it:
+
+- **PFD**, **AP**, **MFD**: one tab per instrument. A lit tab is shown; click it to minimize that instrument and
+  again to bring it back.
+- **EDIT LAYOUT**: move and resize everything. Drag an instrument to move it, drag a corner to resize it (it keeps its
+  shape). Edges snap to the screen's edges and centre lines and to the other instruments; hold **Shift** to place
+  freely. The icon can be moved too. **RESET** (press twice) puts everything back; **DONE** ends it.
+
+Some other UI apps take every click inside their box, even where it's empty. In edit mode, those that sit above
+BeamNG.Flight show as orange hatched zones with the app's name, and an instrument placed under one says so on its
+label: once you press DONE, that app gets the clicks there. Move the instrument, or move or remove the other app in the
+game's UI apps editor.
+
+Edit mode also opens with **Alt+9**, or **EDIT LAYOUT** on the MFD's [SYS page](mfd.md#sys). The layout is kept
+across restarts. Sizes and places are in proportion to the screen's height, so on another screen the instruments keep
+their corners and sizes.
 
 ## First flight
 

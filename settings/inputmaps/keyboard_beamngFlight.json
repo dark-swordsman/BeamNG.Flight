@@ -6,6 +6,10 @@
    "action": "beamngFlight_uiToggle"
   },
   {
+   "control": "alt 9",
+   "action": "beamngFlight_layoutEdit"
+  },
+  {
    "control": "alt 1",
    "action": "beamngFlight_apToggle"
   },

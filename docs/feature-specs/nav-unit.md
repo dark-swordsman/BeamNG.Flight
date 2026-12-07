@@ -15,8 +15,8 @@ Agreed with dark (2026-12-04): separate displays, the way integrated cockpits do
 - **MFD**: the nav unit below. Pages, map, softkeys.
 - **AP controller**: mode buttons and bug knobs, always one click away. (Exists as the AP panel.)
 
-Each is its own component inside the one full-screen BeamNG.Flight app, placed by `LAYOUT` (moving and resizing them:
-#9).
+Each is its own component inside the one full-screen BeamNG.Flight app, placed by the player's layout
+(`shared/layout.js`, `shared/placed.vue`; moved and resized in edit mode, #9).
 
 Generic, standard avionics words only (PFD, MFD, NRST, FPL, direct-to, CDI, OBS, waypoint, active leg, softkey, range,
 track-up). No product names, no branded feature names, and no page-for-page copy of any one maker's unit.
