@@ -5,8 +5,8 @@
 #   tools/release.sh 0.1.0 --dry-run    checks and build only (zip in a temp folder), nothing pushed
 #   tools/release.sh 0.1.0 --notes-file notes.md   release notes from a file (default: commits since the last tag)
 #
-# The zip holds only the game folders (art/, lua/, scripts/, ui/) at its top, no wrapping folder: BeamNG.Earth's Add-ons
-# page needs that, and installs the newest non-prerelease release that has this asset.
+# The zip holds only the game folders (art/, lua/, scripts/, ui/) and LICENSE (MIT asks for it in every copy) at its
+# top, no wrapping folder: BeamNG.Earth's Add-ons page needs that, and installs the newest non-prerelease release that has this asset.
 set -euo pipefail
 
 ASSET=beamng-flight.zip
@@ -64,7 +64,7 @@ python3 tools/build_airports.py || die "tools/build_airports.py failed"
 out=$(mktemp -d)
 zip_path="$out/$ASSET"
 # (docs kept next to code, e.g. planes/<model>.md, stay out: ':!*.md')
-{ git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md'; printf '%s\0' "$AIRPORTS"; } | python3 -c '
+{ git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md'; printf '%s\0' "$AIRPORTS" LICENSE; } | python3 -c '
 import sys, zipfile
 files = [f for f in sys.stdin.buffer.read().decode().split("\0") if f]
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
@@ -78,9 +78,9 @@ python3 - "$zip_path" "${GAME_DIRS[@]}" <<'EOF'
 import sys, zipfile
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 allowed = tuple(d + "/" for d in sys.argv[2:])
-bad = [n for n in names if not n.startswith(allowed)]
-if bad or not any(n.startswith("scripts/") and n.endswith("modScript.lua") for n in names):
-    sys.exit(f"release: zip layout wrong: {bad or 'no scripts/*/modScript.lua'}")
+bad = [n for n in names if not n.startswith(allowed) and n != "LICENSE"]
+if bad or "LICENSE" not in names or not any(n.startswith("scripts/") and n.endswith("modScript.lua") for n in names):
+    sys.exit(f"release: zip layout wrong: {bad or 'no LICENSE or no scripts/*/modScript.lua'}")
 EOF
 
 if [ $dry = 1 ]; then
