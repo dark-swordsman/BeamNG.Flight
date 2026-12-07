@@ -22,13 +22,13 @@ BeamNG's own physics flies the plane; this mod adds what's around it.
 
 ## Status
 
-No release yet: the first one comes once it's usable. What's in the development copy:
+Early: the first release is out, and much is still to come. What works so far:
 
 | Area | State | What works |
 |---|---|---|
 | Instruments (PFD) | ✅ Works | Attitude, airspeed, altitude, vertical speed, heading, AoA, g, radar altitude, course deviation |
 | Autopilot | ✅ Basic | ROL, HDG, NAV, PIT, VS, ALT, SPD (auto-throttle); low speed protection; per-plane profiles |
-| Airports | 🟡 Mostly | Nearest airports, direct-to, airport info (OurAirports); runway markers in the world still to come |
+| Airports | ✅ Works | Nearest airports, direct-to, airport info (OurAirports); runway, approach and PAPI lights in the world |
 | Nav unit (MFD) | ✅ Works | Moving map, flight plan, saved plans, nearest, direct-to, info, system setup; day / night themes |
 | Navigation | ✅ Works | Flight plans along great-circle legs, NAV coupling, CDI |
 | Real autopilot modes | ⏳ Next | NAV armed / capture, ALT hold with preselect capture, FLC |
@@ -38,6 +38,12 @@ Planes: flown mostly in the Strato HMX-105 and the CL-215; autopilot profiles al
 Other planes with the game's `airplaneSurfaces` controller get the instruments and the autopilot's lateral modes; the
 vertical modes need a profile for the plane. Open work is tracked in
 [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Install
+
+Either from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the
+[latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in
+`<user folder>/mods/` (BeamNG's user folder, where `mods/` and `settings/` live). Don't unpack it.
 
 **Have an idea? [Submit it!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)**
 
