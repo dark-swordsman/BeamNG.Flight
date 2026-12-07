@@ -2,12 +2,13 @@
      `s` is the autopilot's part of the flight state (state.ap). A plane whose profile lacks the vertical modes (no
      profile: lateral only) or SPD (no throttle mapping) shows those buttons dimmed and says so in a line under the
      rows, pointing at the HELP page, before the pilot presses anything (#66; s.plane). The buttons still answer, with
-     the reason in the message line. -->
+     the reason in the message line. A vehicle that isn't a plane to the mod gets every mode dimmed and a line saying
+     so (s.plane.notPlane). -->
 <template>
   <div class="bnf-box bnf-ap">
     <div class="head">
-      <span class="bnf-btn mode ap" :class="s.engaged ? 'on' : s.pending ? 'pending' : ''" @click="ap('toggle')">AP</span>
-      <span class="bnf-btn mode" :class="{ on: on('NAV'), armed: armed('NAV') }"
+      <span class="bnf-btn mode ap" :class="[s.engaged ? 'on' : s.pending ? 'pending' : '', { na: na('AP') }]" @click="ap('toggle')">AP</span>
+      <span class="bnf-btn mode" :class="{ on: on('NAV'), armed: armed('NAV'), na: na('NAV') }"
         title="follow the active leg (direct-to or flight plan); far from it, arms and takes over as the plane reaches it"
         @click="ap('nav')">NAV</span>
       <span class="profile">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off" + (plane && plane.name ? " · " + plane.name : "")) }}</span>
@@ -49,15 +50,17 @@ const plane = computed(() => s.value.plane || null)
 const VERTICAL = ["ALT", "VS", "FLC"]
 function na(mode) {
   const p = plane.value
-  return !!p && ((VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd))
+  return !!p && (!!p.notPlane || (VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd))
 }
 function naTitle(mode) {
+  if (plane.value && plane.value.notPlane) return "not a plane to the mod: the autopilot can't fly it"
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
     : "no vertical modes for this plane: it has no profile of its own"
 }
 const hint = computed(() => {
   const p = plane.value
   if (!p) return ""
+  if (p.notPlane) return p.model + " isn't a plane to the mod (no airplaneSurfaces, no profile): no autopilot."
   if (!p.vertical) return "No profile for " + p.model + ": HDG and NAV only, no ALT, VS or FLC" + (p.spd ? "." : " (nor SPD).")
   if (!p.spd) return "No throttle mapping for " + p.model + ": no SPD."
   return ""

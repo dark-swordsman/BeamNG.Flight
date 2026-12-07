@@ -504,9 +504,11 @@ function M.ui()
     latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr, atAlert = ap.atAlert ~= nil or nil,
     flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
-    -- the plane's profile before engaging (look): its name, and whether it has the vertical modes and SPD
-    plane = look.isPlane and look.model and { model = look.model, name = look.name, generic = look.generic, vertical = look.vertical,
-                             spd = look.spd } or nil,
+    -- the plane's profile before engaging (look): its name, and whether it has the vertical modes and SPD; a vehicle
+    -- that said it isn't a plane (isPlane false, not just unknown yet) gets notPlane, so the panel can say so
+    plane = look.model and (look.isPlane and { model = look.model, name = look.name, generic = look.generic,
+                                               vertical = look.vertical, spd = look.spd }
+                            or look.isPlane == false and { model = look.model, notPlane = true }) or nil,
   }
 end
 
