@@ -83,7 +83,8 @@ mod.
 
 - One change per pull request, linked to its issue.
 - Say what you tested in game and how. There are no automated tests: the game is the test.
-- Update the player guide (`docs/guide/`) when you change something a player sees.
+- Update the player guide (`docs/guide/`) when you change something a player sees, then run `python3 tools/guide.py`
+  to rebuild its in-game copy (the MFD's HELP page) and commit both.
 
 ## Keep personal information out
 

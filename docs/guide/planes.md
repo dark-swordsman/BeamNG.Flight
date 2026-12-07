@@ -29,7 +29,7 @@ The instruments and the MFD work, and the autopilot flies the lateral modes (ROL
 `airplaneSurfaces` controls. Its profile shows as "generic (lateral only)".
 
 The vertical modes stay off. Planes disagree on which way "elevator up" goes, and a wrong guess would dive when it
-should climb. Pressing ALT, VS or FLC says "vertical modes need a profile for <vehicle>". SPD needs to know where the
+should climb. Pressing ALT, VS or FLC says `vertical modes need a profile for <vehicle>`. SPD needs to know where the
 plane keeps its throttle, so it's off too. The autopilot panel shows this as soon as you're in the plane: the buttons
 it can't use are dimmed, and a line under them says why.
 

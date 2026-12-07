@@ -371,8 +371,11 @@ function wheel(e) {
     if (n) cursor.value = Math.max(0, Math.min(planLen.value, cursor.value + n))
     return
   }
-  if (!onBar && page.value !== "NRST") {   // scroll the page
-    if (body.value) body.value.scrollTop += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY
+  if (!onBar && page.value !== "NRST") {   // scroll the page, or the part of it under the pointer that scrolls on
+    // its own (data-scroll: HELP's text and menu)
+    const own = e.target && e.target.closest && e.target.closest("[data-scroll]")
+    const el = own || body.value
+    if (el) el.scrollTop += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY
     return
   }
   const n = notches(e)

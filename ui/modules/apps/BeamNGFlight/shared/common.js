@@ -231,8 +231,6 @@ export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
 
-// The player guide (docs/guide/ on GitHub), shown as plain text (HELP page) for the player to type or copy: the game
-// won't open it (openWebBrowser only opens BeamNG's own domains), and copying to the clipboard didn't reach the system
-// clipboard on the native Linux build (docs/QUIRKS.md).
-// LATER: a link the game can open (#75).
-export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/tree/main/docs/guide"
+// The HELP page's place (mfd/help.vue), kept here so it survives switching MFD pages: the chapter shown ("quick" =
+// the quick reference), whether its menu is open, and how far each chapter is scrolled (px).
+export const HELP = reactive({ chapter: "quick", menu: false, top: {} })

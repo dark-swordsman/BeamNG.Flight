@@ -126,5 +126,8 @@ Three views, picked with the first three softkeys:
 
 ## HELP
 
-A short reference in the unit: the default keys, a line per page and per autopilot mode, and first-time setup. Each
-The address of this guide is at the top. (The game only opens BeamNG's own websites, so it can't be a link.)
+This guide, inside the unit. It opens on a **quick reference**: the default keys, a line per page and per autopilot
+mode, and first-time setup. The button with three bars at the top left opens the chapters, and under the one you're
+reading its sections; click one to go there. **‹** and **›** step through the chapters. Links to other parts of the
+guide jump there; links to websites show their address when you hover over them (the game only opens BeamNG's own
+websites). The scroll wheel scrolls the text. HELP remembers where you were when you switch pages.

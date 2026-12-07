@@ -48,6 +48,8 @@ echo "checking JS syntax"
 while IFS= read -r f; do node --check "$f" || die "JS syntax error in $f"; done < <(git ls-files '*.js')
 echo "checking JSON"
 while IFS= read -r f; do python3 -m json.tool "$f" >/dev/null || die "bad JSON in $f"; done < <(git ls-files '*.json')
+echo "checking the in-game guide is up to date (tools/guide.py)"
+python3 tools/guide.py --check || die "run python3 tools/guide.py and commit ui/.../mfd/guide.js"
 echo "checking for personal info"
 if git grep -nIE '/home/|(^|[^A-Za-z0-9_.-])/data/|Documents/github' -- ':!tools/release.sh'; then  # (/data/ only as a path's start: beamngFlight/data/ is ours)
   die "machine-specific paths in tracked files (see CLAUDE.local.md)"
