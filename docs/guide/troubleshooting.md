@@ -47,11 +47,13 @@ More in [The autopilot](autopilot.md#protection-and-disconnects).
 The mod is made for BeamNG.Earth. On other maps it uses the map's own coordinates: altitude is height in the map and
 north is the map's +Y. So:
 
-- The PFD and the autopilot work.
-- Positions don't match real places, so the nearest airports, the moving map and flight plans don't mean much.
+- The PFD and the autopilot work. The PFD marks this with `(world)` under the altitude tape and `WORLD` next to the
+  heading, both amber, and the status line shows BeamNG.Earth amber: "not in the BeamNG.Earth level".
+- There's no real position, so the moving map and the nearest airports say "no position: needs BeamNG.Earth", and
+  the navigator shows "no position" instead of guiding along a flight plan.
 - There's no radar altitude, no base map and no airport lights.
-
-This hasn't been fully tested yet ([#12](https://github.com/dark-swordsman/BeamNG.Flight/issues/12)).
+- The mod's screen layout belongs to the BeamNG.Earth level, so on another map add the app yourself (see
+  [Getting started](getting-started.md#put-the-instruments-on-screen)).
 
 ## The log
 
