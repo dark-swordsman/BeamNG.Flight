@@ -2,8 +2,9 @@
      page and per autopilot mode, the first-time setup), as real units carry one, written by hand here; the other
      chapters are the whole player guide, docs/guide/, converted by tools/guide.py into guide.js (#75: the game can't
      open the guide on GitHub, docs/QUIRKS.md).
-     The menu button (three bars) at the top left opens a menu over the text: the chapters, and under the one shown its sections; a
-     click goes there and closes the menu. ‹ › step through the chapters. Links between chapters jump in place; links
+     The menu button (three bars) at the top left opens the menu: the chapters, and under the one shown its sections;
+     a click goes there. When the page is wide enough (SETTINGS.helpMenuDockEm) the menu is a column beside the text
+     and stays open until the button closes it; narrower, it opens over the text and closes after a click. ‹ › step through the chapters. Links between chapters jump in place; links
      out of the guide (GitHub, BeamNG.Earth) show their address on hover, since the game won't open them. The wheel
      scrolls the text or the menu, whichever is under the pointer (mfd.vue, data-scroll). The place (chapter, menu,
      how far each chapter is scrolled) is kept across page switches (HELP in common.js).
@@ -17,8 +18,8 @@
       <span class="step" :class="{ off: at <= 0 }" title="previous chapter" @click="step(-1)">‹</span>
       <span class="step" :class="{ off: at >= CHAPTERS.length - 1 }" title="next chapter" @click="step(1)">›</span>
     </div>
-    <div class="main">
-      <div ref="text" class="text" :class="{ under: HELP.menu }" data-scroll @scroll="saveTop" @click="click">
+    <div ref="main" class="main" :class="{ docked }">
+      <div ref="text" class="text" :class="{ under: HELP.menu && !docked, beside: HELP.menu && docked }" data-scroll @scroll="saveTop" @click="click">
         <div v-if="HELP.chapter === 'quick'" class="quick">
           <section>
             <h3>FIRST TIME</h3>
@@ -73,8 +74,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from "vue"
-import { HELP } from "../shared/common.js"
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue"
+import { HELP, SETTINGS } from "../shared/common.js"
 import { GUIDE } from "./guide.js"
 
 const CHAPTERS = [{ id: "quick", title: "Quick reference" }].concat(GUIDE)
@@ -90,7 +91,7 @@ function go(target) {
   const [cid, anchor] = target.split("#")
   if (!CHAPTERS.some(c => c.id === cid)) return
   HELP.chapter = cid
-  HELP.menu = false
+  if (!docked.value) HELP.menu = false
   nextTick(() => {
     const el = text.value
     if (!el) return
@@ -108,7 +109,20 @@ function click(e) {
   const a = e.target && e.target.closest && e.target.closest("a.go")
   if (a) go(a.dataset.go)
 }
-onMounted(() => { if (text.value) text.value.scrollTop = HELP.top[HELP.chapter] || 0 })
+// wide enough for the menu beside the text: the page's width in em of its own font, kept current as the MFD is resized
+const main = ref(null), docked = ref(false)
+let ro = null
+function measure() {
+  const el = main.value
+  if (el) docked.value = el.clientWidth / (parseFloat(getComputedStyle(el).fontSize) || 12) >= SETTINGS.helpMenuDockEm
+}
+onMounted(() => {
+  if (text.value) text.value.scrollTop = HELP.top[HELP.chapter] || 0
+  measure()
+  ro = new ResizeObserver(measure)
+  if (main.value) ro.observe(main.value)
+})
+onBeforeUnmount(() => { if (ro) ro.disconnect() })
 
 // the default bindings (settings/inputmaps/keyboard_beamngFlight.json)
 const KEYS = [
@@ -159,7 +173,12 @@ const MODES = [
 .text { position: absolute; inset: 0; overflow: hidden; padding-right: 4px; }
 .text.under { opacity: .25; }
 .menu { position: absolute; top: 0; left: 0; bottom: 0; width: min(65%, 17em); overflow: hidden; padding: 2px 0;
-  background: var(--bnf-panel); border: 1px solid var(--bnf-line); border-radius: 3px; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+  /* the panel colour twice over: it's see-through, and the text under the menu showed through */
+  background: linear-gradient(var(--bnf-panel), var(--bnf-panel)), var(--bnf-panel);
+  border: 1px solid var(--bnf-line); border-radius: 3px; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+/* docked: the menu is a column on the left, the text beside it */
+.docked .menu { width: 14em; background: none; box-shadow: none; border-width: 0 1px 0 0; border-radius: 0; }
+.text.beside { left: calc(14em + 8px); }
 .item { cursor: pointer; padding: 3px 8px; font-weight: bold; }
 .item:hover { background: var(--bnf-sel); }
 .item.on { box-shadow: inset 3px 0 0 var(--bnf-bug); }

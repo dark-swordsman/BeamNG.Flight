@@ -38,6 +38,7 @@ on the SYS page; stored as `layout` in settings.json (one JSON string; before #9
 | Map range at start (nm) | 20 | `SETTINGS.mapRangeNm`, same file |
 | Map orientation at start | track up (the TRK UP / NORTH UP softkey switches) | `SETTINGS.mapTrackUp`, same file |
 | Map: click distance that picks a waypoint / airport (px) | 12 | `SETTINGS.mapPickPx`, same file |
+| HELP: page width from which the chapter menu sits beside the text and stays open (em) | 44 | `SETTINGS.helpMenuDockEm`, same file |
 | Map: picked label flash (ms each way) | 750 | `SETTINGS.mapPickFlashMs`, same file |
 | Map: base map at start (MAP → TOPO / SAT) | off | `SETTINGS.mapBase` (`"off"`, `"map"`, `"sat"`), same file |
 | Map: terrain shading at start (MAP → TERRAIN) | off | `SETTINGS.mapTerrain`, same file |

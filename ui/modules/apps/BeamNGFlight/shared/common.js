@@ -27,6 +27,7 @@ export const SETTINGS = reactive({
   dataField4: "ETE",
   timeFormat: "lcl24",             // the clock: "utc", "lcl24" (local, 24 h) or "lcl12" (local, 12 h)
   clockReal: false,                // the clock shows real time (tagged IRL) instead of the game's
+  helpMenuDockEm: 44,              // HELP's chapter menu sits beside the text (and stays open) when the page is this wide, em; narrower, it opens over the text
 })
 const DEFAULTS = { ...SETTINGS }
 

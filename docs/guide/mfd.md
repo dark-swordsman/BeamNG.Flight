@@ -130,4 +130,5 @@ This guide, inside the unit. It opens on a **quick reference**: the default keys
 mode, and first-time setup. The button with three bars at the top left opens the chapters, and under the one you're
 reading its sections; click one to go there. **‹** and **›** step through the chapters. Links to other parts of the
 guide jump there; links to websites show their address when you hover over them (the game only opens BeamNG's own
-websites). The scroll wheel scrolls the text. HELP remembers where you were when you switch pages.
+websites). When the MFD is wide enough, the menu sits beside the text and stays open until you close it with the same
+button. The scroll wheel scrolls the text. HELP remembers where you were when you switch pages.
