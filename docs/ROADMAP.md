@@ -9,9 +9,8 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. Onboarding milestone (making the mod usable by others, 2026-12-06): the movable layout #9
-   (edit mode inside our app). Later: guide links from the game #75, the guide in the game #76, wiki mirror #69,
-   Discussions #70.
+1. Onboarding milestone (making the mod usable by others, 2026-12-06): guide links from the game #75, the guide in
+   the game #76, wiki mirror #69, Discussions #70. (#9 movable layout done 2026-12-07.)
 2. #59 approach lights, REIL, sequenced flashers
 3. #60 beacon
 4. #61 ATIS (first radio function)
