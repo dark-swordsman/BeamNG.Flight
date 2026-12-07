@@ -231,39 +231,8 @@ export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
 
-// The player guide (docs/guide/ on GitHub): its address goes to the clipboard, and NOTICE says so for a while (the MFD
-// shows it in its status line, the AP panel under its rows). The game can't open it: its openWebBrowser only opens
-// allowed domains (BeamNG's own), and refuses github.com (docs/QUIRKS.md). page: a guide file without .md ("mfd"), an
-// optional #anchor; none: the guide's index.
-// LATER: if the guide gets a home on an allowed domain (a beamng.com mod page or forum thread), open that instead.
-export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/"
-export const GUIDE_SHORT = "github.com/dark-swordsman/BeamNG.Flight (docs/guide)"   // easy to type
-export const NOTICE = reactive({ text: "", n: 0 })   // n: bumped each time, so the same text shows again
-export function openGuide(page) {
-  const [file, anchor] = (page || "README").split("#")
-  const url = GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")
-  copyText(url).then(ok => {
-    // (ok can be true and still nothing reach the system clipboard: the native Linux build, 2026-12-06; so the short
-    // address goes along either way)
-    NOTICE.text = (ok ? "Guide link copied. " : "") + "Guide: " + GUIDE_SHORT
-    NOTICE.n++
-  })
-}
-// Text to the system clipboard; resolves true if any way worked. The UI's own ways first (navigator.clipboard, then a
-// selected textarea and execCommand("copy"), as the game's ui-vue MultiplayerSessionIdentifiers.vue does), then the
-// game's setClipboard, which answers false on the native Linux build (2026-12-06, docs/QUIRKS.md).
-async function copyText(text) {
-  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true } } catch (e) { /* next */ }
-  try {
-    const t = document.createElement("textarea")
-    t.value = text; t.style.position = "fixed"; t.style.opacity = "0"
-    document.body.appendChild(t); t.select()
-    const ok = document.execCommand("copy")
-    document.body.removeChild(t)
-    if (ok) return true
-  } catch (e) { /* next */ }
-  return new Promise(resolve => {
-    try { useBridge().api.engineLua("setClipboard(" + JSON.stringify(text) + ")", r => resolve(r === true)) } catch (e) { resolve(false) }
-    setTimeout(() => resolve(false), 1000)   // (no answer: not copied)
-  })
-}
+// The player guide (docs/guide/ on GitHub), shown as plain text (HELP page) for the player to type or copy: the game
+// won't open it (openWebBrowser only opens BeamNG's own domains), and copying to the clipboard didn't reach the system
+// clipboard on the native Linux build (docs/QUIRKS.md).
+// LATER: a link the game can open (#75).
+export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/tree/main/docs/guide"

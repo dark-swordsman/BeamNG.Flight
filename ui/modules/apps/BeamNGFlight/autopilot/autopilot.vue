@@ -1,7 +1,7 @@
 <!-- The AP panel: buttons for beamngFlight_core.ap(cmd, arg) (lua/ge/extensions/beamngFlight/autopilot.lua).
      `s` is the autopilot's part of the flight state (state.ap). A plane whose profile lacks the vertical modes (no
      profile: lateral only) or SPD (no throttle mapping) shows those buttons dimmed and says so in a line under the
-     rows, with a link to the guide, before the pilot presses anything (#66; s.plane). The buttons still answer, with
+     rows, pointing at the HELP page, before the pilot presses anything (#66; s.plane). The buttons still answer, with
      the reason in the message line. -->
 <template>
   <div class="bnf-box bnf-ap">
@@ -32,15 +32,14 @@
         @click="ap(r.extra.cmd)">{{ r.extra.label }}</span>
       <span v-else class="mode" />
     </div>
-    <div v-if="hint" class="hint">{{ hint }} <a @click="openGuide(plane.vertical ? 'planes#which-planes-work' : 'planes#what-a-plane-without-a-profile-gets')">Why?</a></div>
-    <div v-if="copied" class="msg">{{ NOTICE.text }}</div>
+    <div v-if="hint" class="hint">{{ hint }} More: MFD HELP page.</div>
     <div v-if="s.msg" class="msg">{{ s.msg }}</div>
   </div>
 </template>
 
 <script setup>
-import { reactive, computed, ref, watch } from "vue"
-import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper, openGuide, NOTICE } from "../shared/common.js"
+import { reactive, computed } from "vue"
+import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper } from "../shared/common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})
@@ -56,10 +55,6 @@ function naTitle(mode) {
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
     : "no vertical modes for this plane: it has no profile of its own"
 }
-// "Why?" copied the guide's address: say so here for a while (the MFD says it too)
-const copied = ref(false)
-let copiedTimer = null
-watch(() => NOTICE.n, () => { copied.value = true; clearTimeout(copiedTimer); copiedTimer = setTimeout(() => { copied.value = false }, SETTINGS.messageMs) })
 const hint = computed(() => {
   const p = plane.value
   if (!p) return ""
@@ -140,5 +135,4 @@ function wheel(e, r) {
 .msg { margin-top: 6px; font-size: 11px; opacity: .8; }
 .mode.na { opacity: .45; }
 .hint { margin-top: 6px; font-size: 11px; color: var(--bnf-warn); white-space: normal; }
-.hint a { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
 </style>

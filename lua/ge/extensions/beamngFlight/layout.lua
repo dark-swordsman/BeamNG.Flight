@@ -6,8 +6,8 @@
 -- Once the file exists it's the player's: never changed, and never chosen again (switching back to another layout
 -- sticks). No BeamNG.Earth layout (BeamNG.Earth not installed): nothing happens.
 -- Through the game's layout module, ui_appLayouts (lua/ge/extensions/ui/appLayouts.lua: getAvailableLayouts,
--- duplicateLayout, addApp, setLayoutForType, setUsedLayout); BeamNG.Earth asks for its layout by that type
--- (beamngEarth/core.lua M.APP_LAYOUT, setGameState('freeroam', 'beamngEarth', ...)).
+-- duplicateLayout, addApp, setLayoutForType); BeamNG.Earth asks for its layout by that type (beamngEarth/core.lua
+-- M.APP_LAYOUT, setGameState('freeroam', 'beamngEarth', ...)), and core_gamestate.requestGameState sends it again.
 -- LATER: the copy doesn't follow later changes to BeamNG.Earth's own layout (new apps in a BeamNG.Earth update).
 
 local M = {}
@@ -62,9 +62,12 @@ local function setUp(L)
   end
   if not hasApp(src) and not L.addApp(file, APP) then return finish('error', 'addApp failed for ' .. file) end
   L.setLayoutForType(EARTH_TYPE, file)
-  local cur = L.getCurrentLayout and L.getCurrentLayout()
-  local now = cur and cur.type == EARTH_TYPE
-  if now then L.setUsedLayout(file) end
+  -- On BeamNG.Earth now: have the game send its state again. The UI takes its layout from that event
+  -- (GameStateUpdate -> appLayoutsStore useLayout('beamngEarth')), which the type map now turns into ours; setting the
+  -- layout module's current layout alone didn't change the screen (2026-12-06).
+  local gs = core_gamestate and core_gamestate.getGameState and core_gamestate.getGameState()
+  local now = gs and gs.appLayout == EARTH_TYPE and core_gamestate.requestGameState ~= nil
+  if now then core_gamestate.requestGameState() end
   finish('ok', 'made ' .. file .. ' from ' .. tostring(src.filename) .. (now and ', in use now' or ', used from the next BeamNG.Earth start'))
   if ui_message then
     ui_message('BeamNG.Flight: new UI layout "' .. TITLE .. '" (your BeamNG.Earth layout plus the flight instruments)' ..
@@ -82,7 +85,7 @@ function M.update(dt)
   tryIn = TRY_S
   tries = tries + 1
   local L = ui_appLayouts
-  if not (L and L.getAvailableLayouts and L.duplicateLayout and L.addApp and L.setLayoutForType and L.setUsedLayout) then
+  if not (L and L.getAvailableLayouts and L.duplicateLayout and L.addApp and L.setLayoutForType) then
     status = { state = 'inactive', reason = 'the game\'s layout module (ui_appLayouts) isn\'t loaded' }
     if tries >= MAX_TRIES then finish('error', 'gave up: ui_appLayouts never loaded (or lacks a function we use)') end
     return

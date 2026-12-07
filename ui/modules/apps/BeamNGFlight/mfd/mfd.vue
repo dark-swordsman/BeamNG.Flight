@@ -36,7 +36,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch, reactive } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper, openGuide, NOTICE } from "../shared/common.js"
+import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper } from "../shared/common.js"
 import MfdNrst from "./nrst.vue"
 import MfdDto from "./dto.vue"
 import MfdInfo from "./info.vue"
@@ -212,7 +212,6 @@ watch(() => props.apt, a => {
   clearTimeout(msgTimer)
   msgTimer = setTimeout(() => { msg.value = "" }, SETTINGS.messageMs)
 })
-watch(() => NOTICE.n, () => { msg.value = NOTICE.text; clearTimeout(msgTimer); msgTimer = setTimeout(() => { msg.value = "" }, SETTINGS.messageMs) })
 watch(info, i => { if (i && i.error) { msg.value = i.error; clearTimeout(msgTimer); msgTimer = setTimeout(() => { msg.value = "" }, SETTINGS.messageMs) } })
 
 // softkeys: five slots, labelled per page; a key without act is blank / dim
@@ -319,10 +318,6 @@ const softkeys = computed(() => {
         on: t.mode === "down", act: !t.running && (() => timer("mode")) },
       { label: "RST FLT", title: "reset the flight timer to zero", act: () => timer("resetFlight") },
       { label: "RST DEP", title: "reset the departure time (now when airborne, else the next lift-off)", act: () => timer("resetDep") },
-    ]
-  } else if (page.value === "HELP") {
-    keys = [
-      { label: "GUIDE", title: "copy the player guide's web address, to paste into your browser", act: () => openGuide() },
     ]
   } else if (page.value === "INFO") {
     const i = info.value

@@ -127,5 +127,4 @@ Three views, picked with the first three softkeys:
 ## HELP
 
 A short reference in the unit: the default keys, a line per page and per autopilot mode, and first-time setup. Each
-section's **guide** link, and the **GUIDE** softkey, try to copy the address of this guide's matching page and show a
-short address to type. (The game only opens BeamNG's own websites, and copying doesn't work on every system.)
+The address of this guide is at the top. (The game only opens BeamNG's own websites, so it can't be a link.)

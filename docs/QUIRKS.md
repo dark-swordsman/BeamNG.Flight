@@ -108,7 +108,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   allowed domains: github.com is refused, logged as `E|openWebBrowser| unable to open webpage due to domain filter:
   <url>`. The binary's strings suggest BeamNG's own domains (`beamng.com`, `github.com/BeamNG/`). A mod can't open its
   own docs on GitHub that way. `setClipboard(text)` (GE Lua) returns false and leaves the clipboard alone on the native
-  Linux build (untested on Windows); the UI's `navigator.clipboard` / `execCommand('copy')` is tried first (common.js copyText).
+  Linux build (untested on Windows), and the UI's `navigator.clipboard` / `execCommand('copy')` didn't reach the system
+  clipboard either (dark's test). So we show the address as text.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
