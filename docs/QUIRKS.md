@@ -119,6 +119,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   Materials, Forests, TSForestItemData) dies with it: calling a method on one after a level change errors "Attempted to
   call a function on an object that no longer exists". Drop held objects in `onClientEndMission` and make them again
   after `onClientStartMission` (lights.lua `levelEnded` / `levelStarted`).
+- (2026-12-07, #10) The UI app picker's image is `app.png` next to `app.json` (the game's own are screenshots of the
+  app, mostly 1000x560); `app2.png` and `app3.png` add more previews, and `mockdata/snapshot.json` gives an app sample
+  data (game `lua/ge/extensions/ui/apps.lua` `getAvailableAppList`). A new `app.png` showed at once in the picker's
+  list but as "MISSING PREVIEW" in its big grid until a restart.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
