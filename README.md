@@ -1,4 +1,10 @@
-# BeamNG.Flight
+<h1 align="center">BeamNG.Flight</h1>
+
+<p align="center">
+  <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?include_prereleases&label=version" alt="Version"></a>
+  <a href="https://ko-fi.com/darkswordsman"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
+  <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
+</p>
 
 A BeamNG.drive mod that adds a flight-sim experience to plane mods: instruments first, then autopilot, navigation,
 airports and flight plans. Made for flying over [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)'s
