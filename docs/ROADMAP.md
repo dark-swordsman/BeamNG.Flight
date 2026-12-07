@@ -9,8 +9,8 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. Onboarding milestone (making the mod usable by others, 2026-12-06): on-screen hints #66 (waiting on dark's
-   check), app icon #10, test off BeamNG.Earth #12, profile from another mod folder #73; then the movable layout #9
+1. Onboarding milestone (making the mod usable by others, 2026-12-06): profile from another mod folder #73, test
+   off BeamNG.Earth #12, app icon #10; then the movable layout #9
    (edit mode inside our app). Later: guide links from the game #75, the guide in the game #76, wiki mirror #69,
    Discussions #70.
 2. #59 approach lights, REIL, sequenced flashers
