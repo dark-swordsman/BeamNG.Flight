@@ -7,6 +7,7 @@
 //          "c" its centre x vh right of the screen's centre (negative: left)
 //   ay, y  the same vertically: "t" top, "b" bottom, "c" centre (positive: down)
 //   min    minimized: not drawn; its tab on the dock (dock.vue) brings it back
+//   fold   folded to its top bars (the MFD's own button: page bar and data bar stay, the page and softkeys go)
 // Positions are in vh too, so parts placed side by side stay side by side whatever the screen's shape. A drag ends
 // with the part anchored to the third of the screen it's in (fromRect), so on a different screen it keeps its corner.
 // Edit mode (LAYOUT.editing) shows handles on every part; the dock, the SYS page and the beamngFlight_layoutEdit
@@ -86,7 +87,7 @@ export function applyLayout(vals) {
   try { saved = vals.layout ? JSON.parse(vals.layout) : null } catch (e) { console.warn("beamngFlight: bad stored layout, using the default", e) }
   for (const id of Object.keys(LAYOUT_DEFAULTS)) {
     const e = saved && saved[id]
-    LAYOUT.items[id] = valid(e) ? { w: e.w, ax: e.ax, x: e.x, ay: e.ay, y: e.y, min: !!e.min } : clone(LAYOUT_DEFAULTS[id])
+    LAYOUT.items[id] = valid(e) ? { w: e.w, ax: e.ax, x: e.x, ay: e.ay, y: e.y, min: !!e.min, fold: !!e.fold } : clone(LAYOUT_DEFAULTS[id])
   }
   if (!saved && (num(vals.pfdHeightVh) || num(vals.mfdHeightVh))) {
     if (num(vals.pfdHeightVh)) {

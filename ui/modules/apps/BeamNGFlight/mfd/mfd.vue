@@ -8,13 +8,13 @@
     <div ref="bar" class="bar">
       <span v-for="p in PAGES" :key="p" class="tab" :class="{ on: page === p }" @click="setPage(p)">{{ p }}</span>
       <span class="status" :class="{ warn: !!msg }">{{ msg || apt.reason || "" }}</span>
-      <span class="minimize" title="minimize the MFD (its tab on the BeamNG.Flight icon's bar brings it back)" @click="minimize">–</span>
+      <span class="minimize" :title="folded ? 'unfold: show the page and softkeys' : 'fold: keep only the page bar and data bar'" @click="fold(!folded)">{{ folded ? "+" : "–" }}</span>
     </div>
     <div class="data">
       <span v-for="(d, i) in dataBar" :key="i" class="field" :title="d.desc"><span class="dl">{{ d.label }}</span><b>{{ d.text }}</b></span>
       <span class="clock" :title="clockTitle"><b>{{ clock.text }}</b><span class="dl">{{ clock.tag }}</span></span>
     </div>
-    <div ref="body" class="body" :class="{ full: page === 'MAP' }">
+    <div v-show="!folded" ref="body" class="body" :class="{ full: page === 'MAP' }">
       <MfdMap v-if="page === 'MAP'" :state="state" :range="SETTINGS.mapRangesNm[rangeAt]" :track-up="trackUp" :theme="theme"
         :show-all="!!apt.showAll" :plan="plan" :pick="pick" :layers="layers" @pick="setPick" />
       <MfdFpl v-else-if="page === 'FPL'" :plan="plan" :cursor="cursor" @cursor="cursor = $event" />
@@ -27,7 +27,7 @@
       <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :state="state" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
       <MfdHelp v-else-if="page === 'HELP'" />
     </div>
-    <div class="softkeys">
+    <div v-show="!folded" class="softkeys">
       <span v-for="(k, i) in softkeys" :key="i" class="bnf-btn softkey" :class="{ on: k.on, off: !k.act }"
         :title="k.title || ''" @click="k.act && k.act()">{{ k.label || "" }}</span>
     </div>
@@ -55,9 +55,11 @@ const props = defineProps({
   theme: { type: String, default: "night" },
 })
 
-// the minimize button at the bar's right end (ours, not a real unit's: less on screen when the MFD isn't needed);
-// the dock's MFD tab (shared/dock.vue) brings it back
-function minimize() { LAYOUT.items.mfd.min = true; saveLayout() }
+// Folding (ours, not a real unit's: less on screen when the MFD isn't needed): the button at the page bar's right end
+// folds the MFD to its page bar and data bar, the page and softkeys go (the map keeps its state underneath); + or a
+// click on a page tab unfolds it. Kept in the layout (shared/layout.js, fold). Hiding it completely: the dock's MFD tab.
+const folded = computed(() => !!(LAYOUT.items.mfd && LAYOUT.items.mfd.fold))
+function fold(on) { LAYOUT.items.mfd.fold = on; saveLayout() }
 
 const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "UTIL", "SYS", "HELP"]
 const events = useEvents()
@@ -205,6 +207,7 @@ watch([page, infoCode], ([p, code]) => {
 }, { immediate: true })
 
 function setPage(p) {
+  if (folded.value) fold(false)
   if (p === "INFO") infoCode.value = null   // (the page picks: direct-to target, else the selection)
   page.value = p
 }

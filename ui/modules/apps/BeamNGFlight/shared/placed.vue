@@ -6,13 +6,15 @@
        aspect   (the PFD, MFD) the content fills the box, which keeps this width : height
        natural  (the autopilot) the content is laid out this many px wide and scaled as a whole to the box's width;
                 its height follows the content's (an extra line under the AP panel makes the box taller)
+     A folded part (item.fold: the MFD folded to its top bars by its own button) keeps its width and takes its
+     content's height instead of the shape's.
      A minimized part (its tab on the dock) isn't drawn, except faintly in edit mode so it can still be placed.
      A part under another app's click-taking frame (layout.js findBlockers) says so on its label in edit mode: that
      app gets the clicks there once edit mode ends. -->
 <template>
   <div v-if="!item.min || LAYOUT.editing" class="bnf-placed" :class="{ editing: LAYOUT.editing, minimized: item.min }" :style="boxStyle">
     <div v-if="natural" ref="inner" class="inner" :style="innerStyle"><slot /></div>
-    <div v-else class="fill"><slot /></div>
+    <div v-else ref="fill" class="fill" :class="{ folded: item.fold }"><slot /></div>
     <div v-if="LAYOUT.editing" class="edit" @pointerdown="start($event, 'move')">
       <span v-if="label || under.length" class="label" :class="{ warn: under.length }">{{ label }}{{ item.min ? " (minimized)" : "" }}{{
         under.length ? (label ? " · " : "") + "under " + under.join(", ") + ": no clicks there" : "" }}</span>
@@ -36,19 +38,24 @@ const props = defineProps({
 const item = computed(() => LAYOUT.items[props.id])
 const CORNERS = ["tl", "tr", "bl", "br"]
 
-// the natural content's own height (px, unscaled), followed as it changes
+// the natural content's own height (px, unscaled), or a folded part's content height, followed as it changes
 const inner = ref(null)
+const fill = ref(null)
 const innerH = ref(100)
+const foldH = ref(40)
 let ro = null
 onMounted(() => {
-  if (!props.natural) return
-  ro = new ResizeObserver(() => { if (inner.value) innerH.value = inner.value.offsetHeight })
+  ro = new ResizeObserver(() => {
+    if (inner.value) innerH.value = inner.value.offsetHeight
+    if (fill.value && fill.value.firstElementChild) foldH.value = fill.value.firstElementChild.offsetHeight
+  })
   if (inner.value) { ro.observe(inner.value); innerH.value = inner.value.offsetHeight }
+  if (fill.value && fill.value.firstElementChild) ro.observe(fill.value.firstElementChild)
 })
 onBeforeUnmount(() => { if (ro) ro.disconnect(); delete RECTS[props.id] })
 
 // height (px) for a width (px)
-const hOf = w => props.natural ? innerH.value * w / props.natural : w / props.aspect
+const hOf = w => props.natural ? innerH.value * w / props.natural : item.value.fold ? foldH.value : w / props.aspect
 const rect = computed(() => rectOf(props.id, hOf))
 watchEffect(() => { RECTS[props.id] = rect.value })
 
@@ -60,7 +67,7 @@ const under = computed(() => {
 
 const boxStyle = computed(() => {
   const r = rect.value
-  return { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }
+  return { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: item.value.fold ? "auto" : r.h + "px" }
 })
 const innerStyle = computed(() => ({
   width: props.natural + "px", transform: "scale(" + rect.value.w / props.natural + ")",
@@ -95,10 +102,13 @@ function move(e) {
     r.x = Math.max(0, Math.min(W - r.w, r.x)); r.y = Math.max(0, Math.min(H - r.h, r.y))
   } else {
     // the corner follows the pointer; the box keeps its shape, so the width comes from whichever way the pointer
-    // went further; the opposite corner stays put
+    // went further; the opposite corner stays put. A folded part sizes by its width alone (its height is its bars'),
+    // still kept to where its full shape would fit.
     const left = drag.what[1] === "l", top = drag.what[0] === "t"
-    const ratio = r0.w / r0.h
-    let w = Math.max(r0.w + (left ? -dx : dx), (r0.h + (top ? -dy : dy)) * ratio)
+    const folded = !!(props.aspect && item.value.fold)
+    const ratio = props.aspect || r0.w / r0.h
+    let w = r0.w + (left ? -dx : dx)
+    if (!folded) w = Math.max(w, (r0.h + (top ? -dy : dy)) * ratio)
     if (!free) {   // snap the moving side edge
       const edge = left ? r0.x + r0.w - w : r0.x + w
       const s = snap([edge], snapTargets(props.id, "x"))
@@ -107,7 +117,7 @@ function move(e) {
     const vh = H / 100
     const maxW = Math.min(left ? r0.x + r0.w : W - r0.x, (top ? r0.y + r0.h : H - r0.y) * ratio)
     w = Math.max(props.minVh * vh, Math.min(maxW, w))
-    const h = w / ratio
+    const h = folded ? r0.h : w / ratio
     r = { x: left ? r0.x + r0.w - w : r0.x, y: top ? r0.y + r0.h - h : r0.y, w, h }
   }
   LAYOUT.guides = guides
@@ -128,6 +138,8 @@ function end() {
 .bnf-placed { position: absolute; }
 .fill { width: 100%; height: 100%; }
 .fill > :deep(*) { width: 100%; height: 100%; }
+.fill.folded { height: auto; }
+.fill.folded > :deep(*) { height: auto; }
 .inner { transform-origin: 0 0; }
 .inner > :deep(*) { width: 100%; }
 .minimized { opacity: .35; }
