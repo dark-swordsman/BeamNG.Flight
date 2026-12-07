@@ -126,4 +126,5 @@ Three views, picked with the first three softkeys:
 
 ## HELP
 
-A short reference in the unit, with a link to this guide.
+A short reference in the unit: the default keys, a line per page and per autopilot mode, and first-time setup. Each
+section's **guide** link, and the **GUIDE** softkey, open this guide in your web browser.

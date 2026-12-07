@@ -203,6 +203,7 @@ function groundBand(ft, groundFt) {
 // feet high on the ground.
 const RA_HYST_FT = 50
 let raShown = false
+const RA_HINT_M = 10, RA_HINT_GS = 0.5   // as core.lua's RA_ZERO_MAX_M / RA_ZERO_MAX_SPEED
 function radarAlt(f, zeroed) {
   if (!num(f.ra)) { raShown = false; return }
   const ft = f.ra * FT
@@ -213,6 +214,15 @@ function radarAlt(f, zeroed) {
   ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(x, y - h / 2, w, h)
   text("RA", x + 5, y, 11, zeroed ? C.dim : C.inactive, "left")
   text(String(Math.round(ft / step) * step), x + w - 5, y, 16, C.text, "right")
+  // not zeroed, on the ground and stopped (where ZERO RA works: core.lua RA_ZERO_MAX_M): say how, once it can be done
+  // (#66); gone once zeroed. (The amber "RA" alone didn't tell a new pilot what was wrong.)
+  if (!zeroed && f.ra < RA_HINT_M && !(f.gs > RA_HINT_GS)) {
+    const str = "ZERO RA: MFD SYS", hy = y - h / 2 - 9
+    ctx.font = "bold 11px sans-serif"
+    const tw = ctx.measureText(str).width + 10
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(x + w - tw, hy - 8, tw, 16)
+    text(str, x + w - 5, hy, 11, C.inactive, "right")
+  }
 }
 
 // non-linear: 60 % of the half-height reaches 1000 ft/min, the rest up to 3000

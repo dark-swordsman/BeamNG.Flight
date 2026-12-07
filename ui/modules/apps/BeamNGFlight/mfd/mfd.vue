@@ -36,7 +36,7 @@
 <script setup>
 import { ref, shallowRef, computed, watch, reactive } from "vue"
 import { useEvents } from "@/services/events"
-import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper } from "../shared/common.js"
+import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper, openGuide } from "../shared/common.js"
 import MfdNrst from "./nrst.vue"
 import MfdDto from "./dto.vue"
 import MfdInfo from "./info.vue"
@@ -318,6 +318,10 @@ const softkeys = computed(() => {
         on: t.mode === "down", act: !t.running && (() => timer("mode")) },
       { label: "RST FLT", title: "reset the flight timer to zero", act: () => timer("resetFlight") },
       { label: "RST DEP", title: "reset the departure time (now when airborne, else the next lift-off)", act: () => timer("resetDep") },
+    ]
+  } else if (page.value === "HELP") {
+    keys = [
+      { label: "GUIDE", title: "the player guide, in your web browser", act: () => openGuide() },
     ]
   } else if (page.value === "INFO") {
     const i = info.value

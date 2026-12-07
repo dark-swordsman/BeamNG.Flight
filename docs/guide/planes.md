@@ -30,7 +30,8 @@ The instruments and the MFD work, and the autopilot flies the lateral modes (ROL
 
 The vertical modes stay off. Planes disagree on which way "elevator up" goes, and a wrong guess would dive when it
 should climb. Pressing ALT, VS or FLC says "vertical modes need a profile for <vehicle>". SPD needs to know where the
-plane keeps its throttle, so it's off too.
+plane keeps its throttle, so it's off too. The autopilot panel shows this as soon as you're in the plane: the buttons
+it can't use are dimmed, and a line under them says why.
 
 **To get a plane supported,** [open a plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)
 with the plane mod's name and where to get it.
@@ -63,7 +64,7 @@ plane model:**
 2. On the MFD, open **SYS** (SETUP view) and press **ZERO RA**.
 
 From then on it reads 0 on the wheels. The zero is kept per plane model, across restarts. Until it's set, the `RA`
-label is amber and SYS shows "not set". **CLEAR** forgets it. ZERO RA only works close to the ground and stopped.
+label is amber, SYS shows "not set", and on the ground the PFD shows `ZERO RA: MFD SYS` above it. **CLEAR** forgets it. ZERO RA only works close to the ground and stopped.
 
 The flight timer and departure time (UTIL page) use the radar altitude to tell when you've lifted off, so zeroing it
 makes them more accurate.

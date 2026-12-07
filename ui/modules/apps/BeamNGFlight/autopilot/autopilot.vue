@@ -1,5 +1,8 @@
 <!-- The AP panel: buttons for beamngFlight_core.ap(cmd, arg) (lua/ge/extensions/beamngFlight/autopilot.lua).
-     `s` is the autopilot's part of the flight state (state.ap). -->
+     `s` is the autopilot's part of the flight state (state.ap). A plane whose profile lacks the vertical modes (no
+     profile: lateral only) or SPD (no throttle mapping) shows those buttons dimmed and says so in a line under the
+     rows, with a link to the guide, before the pilot presses anything (#66; s.plane). The buttons still answer, with
+     the reason in the message line. -->
 <template>
   <div class="bnf-box bnf-ap">
     <div class="head">
@@ -7,13 +10,14 @@
       <span class="bnf-btn mode" :class="{ on: on('NAV'), armed: armed('NAV') }"
         title="follow the active leg (direct-to or flight plan); far from it, arms and takes over as the plane reaches it"
         @click="ap('nav')">NAV</span>
-      <span class="profile">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off") }}</span>
+      <span class="profile">{{ s.engaged ? (s.profile || "") : (s.pending ? "engaging…" : "off" + (plane && plane.name ? " · " + plane.name : "")) }}</span>
     </div>
     <!-- one row: mode button, the bug in a pill (scroll wheel), the step button (one button split in two: the left half
          flips + / −, the right half steps the bug by its value; scroll on it to pick the step size), SYNC (or a gap
          the size of it), a second mode button that uses this bug (FLC on the SPD row; or a gap) -->
     <div v-for="r in ROWS" :key="r.label" class="row">
-      <span class="bnf-btn mode" :class="{ on: on(r.label) }" @click="ap(r.cmd)">{{ r.label }}</span>
+      <span class="bnf-btn mode" :class="{ on: on(r.label), na: na(r.label) }" :title="na(r.label) ? naTitle(r.label) : ''"
+        @click="ap(r.cmd)">{{ r.label }}</span>
       <span class="pill" title="scroll to change by the step button's size (Shift: the biggest)"
         @wheel.prevent.stop="wheel($event, r)">{{ r.text() }}</span>
       <span class="stepper">
@@ -23,20 +27,41 @@
       </span>
       <span v-if="r.sync" class="bnf-btn sync" title="set to the current value" @click="ap(r.sync)">SYNC</span>
       <span v-else class="sync" />
-      <span v-if="r.extra" class="bnf-btn mode" :class="{ on: on(r.extra.label) }" :title="r.extra.title"
+      <span v-if="r.extra" class="bnf-btn mode" :class="{ on: on(r.extra.label), na: na(r.extra.label) }"
+        :title="na(r.extra.label) ? naTitle(r.extra.label) : r.extra.title"
         @click="ap(r.extra.cmd)">{{ r.extra.label }}</span>
       <span v-else class="mode" />
     </div>
+    <div v-if="hint" class="hint">{{ hint }} <a @click="openGuide(plane.vertical ? 'planes#which-planes-work' : 'planes#what-a-plane-without-a-profile-gets')">Why?</a></div>
     <div v-if="s.msg" class="msg">{{ s.msg }}</div>
   </div>
 </template>
 
 <script setup>
 import { reactive, computed } from "vue"
-import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper } from "../shared/common.js"
+import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper, openGuide } from "../shared/common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})
+
+// what the plane's profile allows (autopilot.lua's look), known before engaging; null until the vehicle is a plane
+const plane = computed(() => s.value.plane || null)
+const VERTICAL = ["ALT", "VS", "FLC"]
+function na(mode) {
+  const p = plane.value
+  return !!p && ((VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd))
+}
+function naTitle(mode) {
+  return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
+    : "no vertical modes for this plane: it has no profile of its own"
+}
+const hint = computed(() => {
+  const p = plane.value
+  if (!p) return ""
+  if (!p.vertical) return "No profile for " + p.model + ": HDG and NAV only, no ALT, VS or FLC" + (p.spd ? "." : " (nor SPD).")
+  if (!p.spd) return "No throttle mapping for " + p.model + ": no SPD."
+  return ""
+})
 
 const ROWS = [
   { label: "SPD", cmd: "spd", bug: "spdBug", sync: "spdSync", steps: SETTINGS.buttonSteps.spd,
@@ -108,4 +133,7 @@ function wheel(e, r) {
 .stepper .step { width: 48px; box-sizing: border-box; border-radius: 0 3px 3px 0; border-left: none; }
 .sync { display: inline-block; width: 46px; box-sizing: border-box; }
 .msg { margin-top: 6px; font-size: 11px; opacity: .8; }
+.mode.na { opacity: .45; }
+.hint { margin-top: 6px; font-size: 11px; color: var(--bnf-warn); white-space: normal; }
+.hint a { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
 </style>

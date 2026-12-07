@@ -230,3 +230,11 @@ export function raZero(cmd) { core("raZero", [JSON.stringify(cmd)]) }
 export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
+
+// The player guide (docs/guide/ on GitHub) in the player's web browser: the game's openWebBrowser, as its own links do
+// (ui-vue OptionsLink.vue). page: a guide file without .md ("mfd"), an optional #anchor; none: the guide's index.
+export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/"
+export function openGuide(page) {
+  const [file, anchor] = (page || "README").split("#")
+  useBridge().api.engineLua("openWebBrowser(" + JSON.stringify(GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")) + ")")
+}

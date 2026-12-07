@@ -69,6 +69,10 @@ local ap = {
   msg = nil,
 }
 local prof, profModel = nil, nil
+-- What the current plane's profile allows, looked up once per plane model (not only on engaging), so the panel can
+-- say before the pilot presses anything that a plane has no vertical modes or no SPD (#66). model = false: not looked
+-- up yet.
+local look = { model = false }
 local sendIn = 0
 local saveIn = 0
 local resume, resumeWait = nil, 0   -- the snapshot to restore after a reload
@@ -396,6 +400,13 @@ local function updateVertical(f)
 end
 
 function M.update(dt, ctx, flight)
+  if ctx.model ~= look.model or ctx.plane ~= look.isPlane then   -- (once per change: loadProfile reads the file; the
+    -- vehicle says whether it's a plane after its model is known)
+    local p, name = nil, nil
+    if ctx.plane and ctx.model then p, name = loadProfile(ctx.model) end
+    look = { model = ctx.model, isPlane = ctx.plane, name = p and p.name, generic = name == 'default',
+             vertical = p ~= nil and p.pitchSign ~= nil, spd = p ~= nil and p.throttle ~= nil }
+  end
   if resume then tryResume(dt, ctx, flight) end
   saveIn = saveIn - dt
   if saveIn <= 0 and not resume then saveIn = SAVE_S; save(ctx) end
@@ -493,7 +504,9 @@ function M.ui()
     latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr, atAlert = ap.atAlert ~= nil or nil,
     flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
-    vertical = prof == nil or prof.pitchSign ~= nil,
+    -- the plane's profile before engaging (look): its name, and whether it has the vertical modes and SPD
+    plane = look.isPlane and look.model and { model = look.model, name = look.name, generic = look.generic, vertical = look.vertical,
+                             spd = look.spd } or nil,
   }
 end
 
