@@ -8,6 +8,7 @@
     <div ref="bar" class="bar">
       <span v-for="p in PAGES" :key="p" class="tab" :class="{ on: page === p }" @click="setPage(p)">{{ p }}</span>
       <span class="status" :class="{ warn: !!msg }">{{ msg || apt.reason || "" }}</span>
+      <span class="minimize" title="minimize the MFD (its tab on the BeamNG.Flight icon's bar brings it back)" @click="minimize">–</span>
     </div>
     <div class="data">
       <span v-for="(d, i) in dataBar" :key="i" class="field" :title="d.desc"><span class="dl">{{ d.label }}</span><b>{{ d.text }}</b></span>
@@ -37,6 +38,7 @@
 import { ref, shallowRef, computed, watch, reactive } from "vue"
 import { useEvents } from "@/services/events"
 import { SETTINGS, USER_SETTINGS, DATA_FIELDS, arr, distance, airport, fpl, setting, timer, clockText, wheelStepper } from "../shared/common.js"
+import { LAYOUT, saveLayout } from "../shared/layout.js"
 import MfdNrst from "./nrst.vue"
 import MfdDto from "./dto.vue"
 import MfdInfo from "./info.vue"
@@ -52,6 +54,10 @@ const props = defineProps({
   apt: { type: Object, default: () => ({}) },
   theme: { type: String, default: "night" },
 })
+
+// the minimize button at the bar's right end (ours, not a real unit's: less on screen when the MFD isn't needed);
+// the dock's MFD tab (shared/dock.vue) brings it back
+function minimize() { LAYOUT.items.mfd.min = true; saveLayout() }
 
 const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "UTIL", "SYS", "HELP"]
 const events = useEvents()
@@ -387,6 +393,11 @@ function wheel(e) {
 .tab.on { color: var(--bnf-text); background: var(--bnf-sel); box-shadow: inset 0 -2px 0 var(--bnf-bug); }
 .status { flex: 1; text-align: right; font-size: 11px; color: var(--bnf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status.warn { color: var(--bnf-warn); }
+.minimize {
+  cursor: pointer; user-select: none; margin-left: 4px; padding: 0 7px; border-radius: 3px; font-weight: bold;
+  color: var(--bnf-dim); line-height: 1.3;
+}
+.minimize:hover { color: var(--bnf-text); background: var(--bnf-sel); }
 .data { display: flex; align-items: baseline; gap: 10px; padding: 2px 8px; border-bottom: 1px solid var(--bnf-line); font-size: 12px; white-space: nowrap; overflow: hidden; }
 .field { flex: 1; min-width: 0; overflow: hidden; }
 .field b, .clock b { font-variant-numeric: tabular-nums; }

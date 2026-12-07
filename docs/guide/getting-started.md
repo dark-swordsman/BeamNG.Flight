@@ -47,7 +47,7 @@ The PFD says "Waiting for beamngFlight_core…" until the mod's game-side code i
 The small plane icon left of the autopilot panel is BeamNG.Flight's own. Click it to open a bar beside it:
 
 - **PFD**, **AP**, **MFD**: one tab per instrument. A lit tab is shown; click it to minimize that instrument and
-  again to bring it back.
+  again to bring it back. The MFD also has its own **–** button at the right end of its page bar.
 - **EDIT LAYOUT**: move and resize everything. Drag an instrument to move it, drag a corner to resize it (it keeps its
   shape). Edges snap to the screen's edges and centre lines and to the other instruments; hold **Shift** to place
   freely. The icon can be moved too. **RESET** (press twice) puts everything back; **DONE** ends it.
