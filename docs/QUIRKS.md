@@ -294,6 +294,14 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   - The sun's elevation (degrees): the ScatterSky `sunsky`'s `elevation` field, e.g. +5.2 at TimeOfDay 0.33, -4.4 at
     0.37, -25 at midnight (KDEN, June); the game's street lamps (`getLightState().nightLightsActive`) came on between
     0.35 and 0.37 (sun ~0 to -4 deg).
+  - A colour per object on a shared material (2026-12-06, PAPI test, #58): the material's `instanceDiffuse` on, then
+    each TSStatic's `instanceColor` multiplies its colour, brightness included (values below 1 dim it). Works with
+    the corona-style halo material. A change after placing shows only after `obj:updateInstanceRenderData()` (~1 µs;
+    the game's night lights in core/environment.lua do the same); the field alone changed nothing on screen.
+  - A large time-of-day jump (`core_environment.setTimeOfDay({ time = 0.33 })` from 0.1, our lights loaded) crashed
+    the game once (2026-12-06, SIGSEGV through BeamNG.Earth's `libbngearth_gcpatch.so`, crash-reports/); the jump
+    before it was fine. Stepping the time (0.002-0.005 every 0.5 s) from +30 deg sun to -1.4 deg and back went fine.
+    Step it in tests until the cause is known.
   - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
     under the user folder a few frames later; the folder names come out lower-cased. The free camera:
     `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,

@@ -76,6 +76,22 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   brighter lights and higher steps carry further. Each light type is its intensity by step, its colour and its step
   rule; PAPI, approach lights and the beacon get theirs in #58-#60. Written at most once a second (the distances move
   with the field of view), only when a value changed.
+- **Brightness between lights** (#58, dark agreed 2026-12-06): near brightness = the sun's base × (I / 15 cd)^0.5,
+  Stevens' power law for a point source, so each type's candela sets how bright it looks with no hand tuning (a
+  1,500 cd PAPI at night 10× a step-1 edge light); the Allard fade then runs against each light's own near value.
+  The game's exposure only leaves a narrow range before a halo's centre clips (QUIRKS), so real ratios are squeezed
+  by this rule.
+- **PAPI** (#58, tested at KDEN 2026-12-06, night, dusk, day over snow): 4 boxes (2 on small runways) on the left,
+  inboard 50 ft from the edge (30 ft for 2 boxes), 30 ft apart, at D = TCH × cot(lowest on-path aim) past the landing
+  threshold (TCH 50 ft for 4 boxes: 1010 ft; 40 ft for 2: 833 ft; at most a third of the landing length), aims round
+  3° per AC Tables 7-2 / 7-3. Each box one TSStatic with its own colour (`instanceColor`, QUIRKS), set each frame
+  from the camera's angle above its beam plane: red to white through pink across the 3′ transition, dimmed by the
+  isocandela figure (AC 150/5345-28H Figure 3-1) toward ±10° across / ±4° up or down, dark from behind. Always on:
+  30,000 cd by day, 5 % at night, switched by the sun (night below +1°, day above +3°: the photocell); the eye's
+  threshold follows the sun from our night value to the RVR formula's by day (~7 km). Deliberate differences: one
+  night setting (real: 5 % or 20 % by the surroundings), no 45-75 s switching delay, no glide slope / TCH data per
+  runway yet (#39). By day, over snow, added light tops out: readable to ~4 km; an opaque daytime dot is the fallback
+  if grass shows the same (LATER).
 - **Brightness by the sun** (tested at night, dusk, day): the game's auto exposure can't be read, so the base
   brightness follows the sun's elevation (`sunsky.elevation`): 0.16x at night (dark: 0.08x looked half as bright;
   green keeps its colour to ~0.16x), ~1x with

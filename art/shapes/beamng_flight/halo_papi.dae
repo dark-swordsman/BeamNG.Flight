@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/halo_dae.py (--near-px 12 --exp 0.25 --min-px 5 --step 1.414 --max 64 --level-materials): a halo billboard for airport lights in 13 detail levels (#15).
+     Material bnfLight_papi_L<k> is made at runtime. -->
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
+  <library_materials>
+    <material id="bnfLight_papi_L0" name="bnfLight_papi_L0"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L1" name="bnfLight_papi_L1"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L10" name="bnfLight_papi_L10"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L11" name="bnfLight_papi_L11"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L12" name="bnfLight_papi_L12"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L2" name="bnfLight_papi_L2"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L3" name="bnfLight_papi_L3"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L4" name="bnfLight_papi_L4"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L5" name="bnfLight_papi_L5"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L6" name="bnfLight_papi_L6"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L7" name="bnfLight_papi_L7"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L8" name="bnfLight_papi_L8"><instance_effect url="#fx"/></material>
+    <material id="bnfLight_papi_L9" name="bnfLight_papi_L9"><instance_effect url="#fx"/></material>
+  </library_materials>
+  <library_effects>
+    <effect id="fx"><profile_COMMON><technique sid="common"><lambert><diffuse><color>1 1 1 1</color></diffuse></lambert></technique></profile_COMMON></effect>
+  </library_effects>
+  <library_geometries>
+    <geometry id="quad0" name="quad0"><mesh>
+      <source id="pos0"><float_array id="posA0" count="12">-0.5000 0 -0.5000  0.5000 0 -0.5000  0.5000 0 0.5000  -0.5000 0 0.5000</float_array>
+        <technique_common><accessor source="#posA0" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm0"><float_array id="nrmA0" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA0" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv0"><float_array id="uvA0" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA0" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx0"><input semantic="POSITION" source="#pos0"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx0" offset="0"/><input semantic="NORMAL" source="#nrm0" offset="1"/><input semantic="TEXCOORD" source="#uv0" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad1" name="quad1"><mesh>
+      <source id="pos1"><float_array id="posA1" count="12">-0.7071 0 -0.7071  0.7071 0 -0.7071  0.7071 0 0.7071  -0.7071 0 0.7071</float_array>
+        <technique_common><accessor source="#posA1" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm1"><float_array id="nrmA1" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA1" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv1"><float_array id="uvA1" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA1" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx1"><input semantic="POSITION" source="#pos1"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx1" offset="0"/><input semantic="NORMAL" source="#nrm1" offset="1"/><input semantic="TEXCOORD" source="#uv1" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad2" name="quad2"><mesh>
+      <source id="pos2"><float_array id="posA2" count="12">-1.0000 0 -1.0000  1.0000 0 -1.0000  1.0000 0 1.0000  -1.0000 0 1.0000</float_array>
+        <technique_common><accessor source="#posA2" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm2"><float_array id="nrmA2" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA2" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv2"><float_array id="uvA2" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA2" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx2"><input semantic="POSITION" source="#pos2"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx2" offset="0"/><input semantic="NORMAL" source="#nrm2" offset="1"/><input semantic="TEXCOORD" source="#uv2" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad3" name="quad3"><mesh>
+      <source id="pos3"><float_array id="posA3" count="12">-1.4142 0 -1.4142  1.4142 0 -1.4142  1.4142 0 1.4142  -1.4142 0 1.4142</float_array>
+        <technique_common><accessor source="#posA3" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm3"><float_array id="nrmA3" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA3" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv3"><float_array id="uvA3" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA3" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx3"><input semantic="POSITION" source="#pos3"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx3" offset="0"/><input semantic="NORMAL" source="#nrm3" offset="1"/><input semantic="TEXCOORD" source="#uv3" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad4" name="quad4"><mesh>
+      <source id="pos4"><float_array id="posA4" count="12">-2.0000 0 -2.0000  2.0000 0 -2.0000  2.0000 0 2.0000  -2.0000 0 2.0000</float_array>
+        <technique_common><accessor source="#posA4" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm4"><float_array id="nrmA4" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA4" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv4"><float_array id="uvA4" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA4" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx4"><input semantic="POSITION" source="#pos4"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx4" offset="0"/><input semantic="NORMAL" source="#nrm4" offset="1"/><input semantic="TEXCOORD" source="#uv4" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad5" name="quad5"><mesh>
+      <source id="pos5"><float_array id="posA5" count="12">-2.8284 0 -2.8284  2.8284 0 -2.8284  2.8284 0 2.8284  -2.8284 0 2.8284</float_array>
+        <technique_common><accessor source="#posA5" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm5"><float_array id="nrmA5" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA5" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv5"><float_array id="uvA5" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA5" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx5"><input semantic="POSITION" source="#pos5"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx5" offset="0"/><input semantic="NORMAL" source="#nrm5" offset="1"/><input semantic="TEXCOORD" source="#uv5" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad6" name="quad6"><mesh>
+      <source id="pos6"><float_array id="posA6" count="12">-4.0000 0 -4.0000  4.0000 0 -4.0000  4.0000 0 4.0000  -4.0000 0 4.0000</float_array>
+        <technique_common><accessor source="#posA6" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm6"><float_array id="nrmA6" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA6" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv6"><float_array id="uvA6" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA6" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx6"><input semantic="POSITION" source="#pos6"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx6" offset="0"/><input semantic="NORMAL" source="#nrm6" offset="1"/><input semantic="TEXCOORD" source="#uv6" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad7" name="quad7"><mesh>
+      <source id="pos7"><float_array id="posA7" count="12">-5.6569 0 -5.6569  5.6569 0 -5.6569  5.6569 0 5.6569  -5.6569 0 5.6569</float_array>
+        <technique_common><accessor source="#posA7" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm7"><float_array id="nrmA7" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA7" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv7"><float_array id="uvA7" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA7" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx7"><input semantic="POSITION" source="#pos7"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx7" offset="0"/><input semantic="NORMAL" source="#nrm7" offset="1"/><input semantic="TEXCOORD" source="#uv7" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad8" name="quad8"><mesh>
+      <source id="pos8"><float_array id="posA8" count="12">-8.0000 0 -8.0000  8.0000 0 -8.0000  8.0000 0 8.0000  -8.0000 0 8.0000</float_array>
+        <technique_common><accessor source="#posA8" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm8"><float_array id="nrmA8" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA8" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv8"><float_array id="uvA8" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA8" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx8"><input semantic="POSITION" source="#pos8"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx8" offset="0"/><input semantic="NORMAL" source="#nrm8" offset="1"/><input semantic="TEXCOORD" source="#uv8" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad9" name="quad9"><mesh>
+      <source id="pos9"><float_array id="posA9" count="12">-11.3137 0 -11.3137  11.3137 0 -11.3137  11.3137 0 11.3137  -11.3137 0 11.3137</float_array>
+        <technique_common><accessor source="#posA9" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm9"><float_array id="nrmA9" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA9" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv9"><float_array id="uvA9" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA9" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx9"><input semantic="POSITION" source="#pos9"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx9" offset="0"/><input semantic="NORMAL" source="#nrm9" offset="1"/><input semantic="TEXCOORD" source="#uv9" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad10" name="quad10"><mesh>
+      <source id="pos10"><float_array id="posA10" count="12">-16.0000 0 -16.0000  16.0000 0 -16.0000  16.0000 0 16.0000  -16.0000 0 16.0000</float_array>
+        <technique_common><accessor source="#posA10" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm10"><float_array id="nrmA10" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA10" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv10"><float_array id="uvA10" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA10" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx10"><input semantic="POSITION" source="#pos10"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx10" offset="0"/><input semantic="NORMAL" source="#nrm10" offset="1"/><input semantic="TEXCOORD" source="#uv10" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad11" name="quad11"><mesh>
+      <source id="pos11"><float_array id="posA11" count="12">-22.6274 0 -22.6274  22.6274 0 -22.6274  22.6274 0 22.6274  -22.6274 0 22.6274</float_array>
+        <technique_common><accessor source="#posA11" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm11"><float_array id="nrmA11" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA11" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv11"><float_array id="uvA11" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA11" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx11"><input semantic="POSITION" source="#pos11"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx11" offset="0"/><input semantic="NORMAL" source="#nrm11" offset="1"/><input semantic="TEXCOORD" source="#uv11" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+    <geometry id="quad12" name="quad12"><mesh>
+      <source id="pos12"><float_array id="posA12" count="12">-32.0000 0 -32.0000  32.0000 0 -32.0000  32.0000 0 32.0000  -32.0000 0 32.0000</float_array>
+        <technique_common><accessor source="#posA12" count="4" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="nrm12"><float_array id="nrmA12" count="3">0 -1 0</float_array>
+        <technique_common><accessor source="#nrmA12" count="1" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+      <source id="uv12"><float_array id="uvA12" count="8">0 0  1 0  1 1  0 1</float_array>
+        <technique_common><accessor source="#uvA12" count="4" stride="2"><param name="S" type="float"/><param name="T" type="float"/></accessor></technique_common></source>
+      <vertices id="vtx12"><input semantic="POSITION" source="#pos12"/></vertices>
+      <triangles material="mat" count="2">
+        <input semantic="VERTEX" source="#vtx12" offset="0"/><input semantic="NORMAL" source="#nrm12" offset="1"/><input semantic="TEXCOORD" source="#uv12" offset="2" set="0"/>
+        <p>0 0 0  1 0 1  2 0 2  0 0 0  2 0 2  3 0 3</p>
+      </triangles>
+    </mesh></geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="scene">
+      <node id="base00" name="base00" type="NODE">
+        <node id="start01" name="start01" type="NODE">
+          <node id="BB::halo_a431" name="BB::halo_a431" type="NODE">
+            <instance_geometry url="#quad0"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L0"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a272" name="BB::halo_a272" type="NODE">
+            <instance_geometry url="#quad1"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L1"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a171" name="BB::halo_a171" type="NODE">
+            <instance_geometry url="#quad2"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L2"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a108" name="BB::halo_a108" type="NODE">
+            <instance_geometry url="#quad3"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L3"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a68" name="BB::halo_a68" type="NODE">
+            <instance_geometry url="#quad4"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L4"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a43" name="BB::halo_a43" type="NODE">
+            <instance_geometry url="#quad5"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L5"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a27" name="BB::halo_a27" type="NODE">
+            <instance_geometry url="#quad6"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L6"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a17" name="BB::halo_a17" type="NODE">
+            <instance_geometry url="#quad7"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L7"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a12" name="BB::halo_a12" type="NODE">
+            <instance_geometry url="#quad8"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L8"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a8" name="BB::halo_a8" type="NODE">
+            <instance_geometry url="#quad9"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L9"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a6" name="BB::halo_a6" type="NODE">
+            <instance_geometry url="#quad10"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L10"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a4" name="BB::halo_a4" type="NODE">
+            <instance_geometry url="#quad11"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L11"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+          <node id="BB::halo_a1" name="BB::halo_a1" type="NODE">
+            <instance_geometry url="#quad12"><bind_material><technique_common>
+              <instance_material symbol="mat" target="#bnfLight_papi_L12"/>
+            </technique_common></bind_material></instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#scene"/></scene>
+</COLLADA>

@@ -107,6 +107,25 @@ function M.final(code, endId, dist, glide)
   return 'no runway end ' .. tostring(endId)
 end
 
+-- papi(code, runwayEnd, distM, deg): the free camera distM in front of that end's PAPI bar, deg above its beam plane
+-- (the units' own height), looking along the runway: exact angles for testing the boxes, e.g. deg = an aim + 1/60
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.papi("KDEN", "16R", 1000, 3)'
+function M.papi(code, endId, dist, deg)
+  local L = package.loaded['beamngFlight/lights']
+  local A = beamngFlight_core and beamngFlight_core.airports()
+  local i = A and A.find(code)
+  if not (L and L.papiBar and i) then return 'no lights module or no airport ' .. tostring(code) end
+  local bar = L.papiBar(A.ident(i), endId)
+  if not bar then return 'no PAPI built for ' .. tostring(code) .. ' ' .. tostring(endId) end
+  dist, deg = dist or 1000, deg or 3
+  local yaw = math.deg(math.atan2(-bar.ax, -bar.ay))
+  local h = dist * math.cos(math.rad(deg))
+  local out = M.cam(bar.x + bar.ax * h, bar.y + bar.ay * h, bar.z + dist * math.sin(math.rad(deg)), yaw, deg)
+  local aims = {}
+  for _, a in ipairs(bar.aims) do aims[#aims + 1] = string.format('%.3f', a) end
+  return out .. ' aims ' .. table.concat(aims, ' ')
+end
+
 local shotN = 0
 function M.shot(name)
   shotN = shotN + 1

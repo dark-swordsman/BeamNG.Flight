@@ -8,12 +8,14 @@
 --   made by tools/halo_dae.py). The shape holds 13 sizes of the quad and the engine picks one by the light's size on
 --   screen: real size near, then shrinking slowly with distance and never under a few pixels, so a runway still reads
 --   as lines from far away. No Lua runs for that.
--- - Brightness: each of those sizes has its own material, set at most once a second (only when a value changed) from
---   the sun's elevation (night ~0.08x, brighter toward sunset, the materials dark by day: lights are on from sunset to
---   sunrise, JO 7110.65 3-4-10) and from Allard's law: a size drawn at distance d gets log(E / Et) relative to near,
---   E = I e^(-3 d / visibility) / d^2 with the light's intensity I for the step set by the visibility (JO 7110.65 TBL
---   3-4-9), Et the night detection threshold. So lights fade out where a real one could no longer be seen (~7 km for a
---   step-1 edge light on a clear night) and carry further in steps 2-5.
+-- - Brightness: each of those sizes has its own material, set at most once a second (only when a value changed), as
+--   base x (I / 15 cd) ^ 0.5 x fade (lightBrightness): the base from the sun's elevation (night 0.16, rising toward
+--   day; runway lights are on from sunset to sunrise, JO 7110.65 3-4-10), the light's intensity I in candela compared
+--   by Stevens' power law (a 1,500 cd PAPI looks 10x a 15 cd edge light), and the fade from Allard's law: log(E / Et)
+--   against the light's own near value, E = I e^(-3 d / visibility) / d^2, Et the eye's threshold. So lights fade
+--   out where a real one could no longer be seen (~15 km for a step-1 edge light on a clear night) and carry further
+--   in steps 2-5. The game's exposure leaves only a narrow range before a halo's centre clips to white, which is why
+--   real ratios are squeezed by a rule rather than shown as they are.
 -- - Steady lights (the white edge lights) are items in a small Forest per airport: cheap by the thousand. Lights that
 --   show a different colour each way (threshold green outward / red inward, the yellow caution zone toward a landing
 --   aircraft, red edge lights before a displaced threshold) are TSStatics in sets: per set, the side facing the camera
@@ -23,6 +25,16 @@
 --   Reloading our code adopts what the last load left (by name) and clears it the same way.
 -- - A rebase (BeamNG.Earth moving the world's origin) moves the TSStatics and remakes the Forest items in a fresh
 --   Forest from the pool (items can't be moved; adding is ~5 us each), the old one emptied in batches.
+--
+-- PAPI (precision approach path indicator, #58; AC 150/5340-30J 7.5.4, AC 150/5345-28H): a row of 4 boxes (2 on small
+-- runways) on the left of each lighted runway end, about 1000 ft (2-box ~830 ft) past the threshold. Each box shows
+-- white when the camera is above its aiming angle and red below; the aims are spread round a 3 deg glide path
+-- (4 boxes: +30', +10', -10', -30', the one nearest the runway highest), so on the path a pilot sees 2 white + 2 red,
+-- more white when high, more red when low. Each box is one TSStatic whose own colour (instanceColor, docs/QUIRKS.md)
+-- is set every frame from the camera's angle: red blending through pink to white across a 3' band (the unit's
+-- transition), dimmed toward the beam's edges as in the spec's isocandela figure (white 30,000 cd in the centre to
+-- 5,000 at +-10 deg across / +-4 deg up or down, red half) and dark from behind. Always on, day and night (JO
+-- 7110.65 3-4-3): full intensity by day, 5 % at night, switched by the sun like the real unit's photocell.
 
 local M = {}
 
@@ -43,14 +55,17 @@ local CFG = {
   nightBase = 0.16,       -- brightness at night (green kept its colour up to ~0.16, QUIRKS; dark: 0.08 half as bright)
 }
 
--- the sun's elevation (deg) -> base brightness; lights on below SUN_ON (sunset). First guesses between the measured
--- points (night 0.08 good; sun +5 deg: 1x). LATER: check at -2 / 0 deg in game.
+-- the sun's elevation (deg) -> base brightness; runway lights on below SUN_ON (sunset)
 local SUN_ON = 0
 local SUN_HYST = 0.3
-local SUN_BRIGHT = { { -90, CFG.nightBase }, { -6, CFG.nightBase }, { -3, 0.3 }, { 0, 0.6 } }
+-- For a 15 cd light (a step-1 edge light); brighter ones scale up from it (lightBrightness). By day only the PAPI is
+-- on: 4 at +15 deg (2026-12-06, KDEN over snow: 1 showed the PAPI at 1 km but not 4 km; 4x more did, 16x little
+-- better, as added light over a white ground tops out). LATER: check -2 / 0 deg in game.
+local SUN_BRIGHT = { { -90, CFG.nightBase }, { -6, CFG.nightBase }, { -3, 0.3 }, { 0, 0.6 }, { 5, 2 }, { 15, 4 } }
 
 -- light colours (the corona material's tint; a warm white came out nearly neutral, so it's warmer than looks right)
 local COLOURS = { white = { 1, 0.8, 0.5 }, yellow = { 1, 0.65, 0.05 }, green = { 0, 1, 0.25 }, red = { 1, 0.03, 0 } }
+local SHAPES = { white = true, yellow = true, green = true, red = true, papi = true }   -- halo_<name>.dae
 
 -- light intensity (cd) by step, HIRL edge lights (FAA-E-2772B Table 3-1). LATER: MIRL and threshold / end lights
 -- have their own figures (AC 150/5345-46); until read, the same.
@@ -66,6 +81,12 @@ end
 -- and the dark-adapted eye's limit for stars (~1e-8). References "How far lights are seen".
 local ET = 2e-8
 local D0 = 200            -- m: the distance brightness is relative to
+-- how bright lights look against each other: Stevens' power law, brightness ~ intensity ^ 0.5 for a point source in
+-- the dark (references "How far lights are seen"); relative to a 15 cd light. The game's exposure leaves only a narrow
+-- range before a halo's centre clips to white (QUIRKS), so real ratios (15 cd to 30,000 cd) can't be shown as they
+-- are: this squeezes them by a rule instead of by hand.
+local REF_CD = 15
+local GAIN_EXP = 0.5
 local VIS_DEFAULT = 40000 -- m, when the weather gives none
 
 -- placement (AC 150/5340-30J 2.3.1, 2.3.2)
@@ -75,6 +96,34 @@ local THR_BEFORE_M = 10 * FT    -- threshold / end lights before the threshold (
 local THR_STEP_M = 10 * FT      -- threshold lights 10 ft apart
 local CAUTION_M = 2000 * FT     -- the yellow caution zone: the last 2000 ft or half the runway
 local INSTRUMENT_FT = 5000      -- ours: medium / large airports' runways this long are instrument runways (spec)
+
+-- PAPI (references: airport-lighting.md "PAPI")
+local PAPI = {
+  glideDeg = 3,                     -- the standard visual glide path (AC 7.5.4.3.4)
+  aims4 = { 30, 10, -10, -30 },     -- arc minutes off the path, from the unit nearest the runway (AC Table 7-2)
+  aims2 = { 15, -15 },              -- (AC Table 7-3)
+  tch4Ft = 50, tch2Ft = 40,         -- threshold crossing height (AC Table 7-1; ours: groups 3 / 1), so D = TCH x
+                                    -- cot(lowest on-path aim): 1010 ft (4-box, next to the 1000 ft aiming point), 833 ft
+  inboard4Ft = 50, inboard2Ft = 30, -- the nearest unit from the runway edge (AC 7.5.4.7.1)
+  spacingFt = 30,                   -- between units (20-30 ft, AC 7.5.4.7.2)
+  fourBoxFt = 6000,                 -- 4 boxes at medium / large airports or on runways this long (spec)
+  maxShare = 1 / 3,                 -- ours: at most this far down the landing length (short runways: near the threshold)
+  bandMin = 3,                      -- the red / white transition, arc minutes (AC 150/5345-28H 3.2.1)
+  dayCd = 30000,                    -- white, the beam's centre, day mode (AC 150/5345-28H Figure 3-1)
+  night = 0.05,                     -- night mode: ~5 % or 20 % (3.3.8); ours one setting
+  redRel = 0.5,                     -- red half the white (Figure 3-1)
+  dayAboveDeg = 3, nightBelowDeg = 1, -- the photocell (50-60 / 25-35 fc) as the sun's elevation: ours, rough
+}
+-- Figure 3-1's isocandela contours: half-width across (deg), half-height relative to the transition (deg), intensity
+-- relative to the centre's. Shapes rounded as superellipses; past the last contour it fades out by FADE x its size.
+local BEAM = { { 2, 2, 1 }, { 4, 2.5, 20 / 30 }, { 6, 3, 14 / 30 }, { 8, 3.5, 8 / 30 }, { 10, 4, 5 / 30 } }
+local BEAM_FADE = 1.25
+-- LATER: by day the halos add light to the scene, which tops out over a bright ground (snow: readable to ~4 km, red
+-- weak). If grass shows the same, an opaque daytime dot for the PAPI (a second material, switched with the photocell).
+-- LATER: night mode 20 % at airports in bright surroundings (AC 150/5345-28H 3.3.8) needs a second material set.
+-- the eye's threshold (lux) by the sun's elevation: our night value, to the RVR formula's by day (FAA-E-2772B
+-- 3.2.1.3.4, background 3000 cd/m^2: a 30,000 cd PAPI to ~7 km, AC 7.3.6.4.1 "about 5 miles by day")
+local PAPI_ET = { { -90, 2e-8 }, { -6, 2e-8 }, { 6, 3.4e-4 } }
 
 -- the halo's size curve: must match tools/halo_dae.py's defaults (the shapes were made with them)
 local CURVE = { near = 12, exp = 0.25, min = 5, step = math.sqrt(2), levels = 13 }
@@ -98,6 +147,8 @@ local groundBudget = 0
 local switchU = {}          -- level k -> the halo's on-screen width (px, at real size) below which level k+1 is drawn
 local written = {}          -- material name -> the last brightness written
 local lightsOn = false
+local papiDay = false
+local papiNow = nil         -- { I, Et, vis }: the PAPI's intensity and the eye's threshold now (updateMaterials)
 local A = nil               -- beamngFlight/airports.lua
 
 local function setStatus(st, reason)
@@ -161,19 +212,21 @@ local function sunElevation()
   return nil
 end
 
-local function sunBase(e)
-  if e <= SUN_BRIGHT[1][1] then return SUN_BRIGHT[1][2] end
-  for i = 2, #SUN_BRIGHT do
-    local a, b = SUN_BRIGHT[i - 1], SUN_BRIGHT[i]
-    if e <= b[1] then   -- (log-linear between the points)
+-- a value by the sun's elevation from a table of { elevation, value } points, log-linear between them
+local function bySun(tbl, e)
+  if e <= tbl[1][1] then return tbl[1][2] end
+  for i = 2, #tbl do
+    local a, b = tbl[i - 1], tbl[i]
+    if e <= b[1] then
       local t = (e - a[1]) / (b[1] - a[1])
       return math.exp(math.log(a[2]) + t * (math.log(b[2]) - math.log(a[2])))
     end
   end
-  return SUN_BRIGHT[#SUN_BRIGHT][2]
+  return tbl[#tbl][2]
 end
+local function sunBase(e) return bySun(SUN_BRIGHT, e) end
 
-local function material(name)
+local function material(name, perObject)
   local m = scenetree.findObject(name)
   if not m then
     m = createObject('Material')
@@ -188,24 +241,40 @@ local function material(name)
     m:setField('translucentZWrite', 0, '0')
     m:setField('castShadows', 0, '0')
     m:setField('doubleSided', 0, '1')
+    -- the PAPI's: each object's instanceColor multiplies the colour (its own colour and brightness, QUIRKS)
+    if perObject then m:setField('instanceDiffuse', 0, '1') end
     m:registerObject(name)
   end
   return m
 end
 
-local function setBrightness(colour, k, b)
-  local name = 'bnfLight_' .. colour .. '_L' .. k
+local function setMaterial(name, c, b, perObject)
   local last = written[name]
   if last and math.abs(b - last) <= 0.02 * math.max(b, last) + 1e-6 then return end
-  local c = COLOURS[colour]
-  local m = material(name)
+  local m = material(name, perObject)
   m:setField('diffuseColor', 0, string.format('%.5f %.5f %.5f 1', c[1] * b, c[2] * b, c[3] * b))
   m:flush()
   m:reload()
   written[name] = b
 end
 
+local function setBrightness(colour, k, b)
+  setMaterial('bnfLight_' .. colour .. '_L' .. k, COLOURS[colour], b)
+end
+local PAPI_WHITE = { 1, 1, 1 }   -- (the colour is the object's own)
+local function setPapiBrightness(k, b) setMaterial('bnfLight_papi_L' .. k, PAPI_WHITE, b, true) end
+
 -- every light's brightness, by the sun, the visibility and the distance its size level is drawn at
+-- a light's brightness near (its intensity I, cd, by the power law) times its fade with distance d (Allard: log(E / Et),
+-- 1 at D0 and nearer, 0 where it could no longer be seen)
+local function lightBrightness(I, d, Et, vis)
+  local function E(x) return I * math.exp(-3 * x / vis) / (x * x) end
+  local near = math.log10(E(D0) / Et)
+  if near <= 0 then return 0 end
+  local fade = math.max(0, math.min(1, math.log10(math.max(E(d), 1e-30) / Et) / near))
+  return (I / REF_CD) ^ GAIN_EXP * fade
+end
+
 local function updateMaterials(api)
   local e = sunElevation()
   if e then lightsOn = lightsOn and e < SUN_ON + SUN_HYST or e < SUN_ON - SUN_HYST end
@@ -213,14 +282,19 @@ local function updateMaterials(api)
   local vis = w and tonumber(w.visibilityM) or VIS_DEFAULT
   vis = math.max(50, vis)
   local I = STEP_CD[nightStep(vis / MI)]
-  local function E(d, cd) return cd * math.exp(-3 * d / vis) / (d * d) end
-  local ref = math.log10(E(D0, STEP_CD[1]) / ET)
   local base = lightsOn and e and sunBase(e) or 0
   local dist = levelDistances()
   for k = 0, CURVE.levels - 1 do
-    local fac = math.max(0, math.min(1.5, math.log10(math.max(E(dist[k], I), 1e-30) / ET) / ref))
-    for colour in pairs(COLOURS) do setBrightness(colour, k, base * fac) end
+    local b = base * lightBrightness(I, dist[k], ET, vis)
+    for colour in pairs(COLOURS) do setBrightness(colour, k, b) end
   end
+  -- the PAPI: always on; day or night mode by the sun (the photocell; night mode when unknown, as when it fails)
+  papiDay = e ~= nil and (papiDay and e > PAPI.nightBelowDeg or e > PAPI.dayAboveDeg)
+  local pI = PAPI.dayCd * (papiDay and 1 or PAPI.night)
+  local pEt = bySun(PAPI_ET, e or -90)
+  local pBase = sunBase(e or -90)
+  for k = 0, CURVE.levels - 1 do setPapiBrightness(k, pBase * lightBrightness(pI, dist[k], pEt, vis)) end
+  papiNow = { I = pI, Et = pEt, vis = vis }
 end
 
 -- ---- objects: pools, adopting what a last load left ---------------------------------------------------------------
@@ -310,7 +384,7 @@ local function adopt()
     local cls = o and o:getClassName()
     if cls == 'TSStatic' then
       local colour = tostring(o:getField('shapeName', 0)):match('halo_(%a+)%.dae')
-      if colour and COLOURS[colour] then releaseStatic(colour, o); statics = statics + 1 end
+      if colour and SHAPES[colour] then releaseStatic(colour, o); statics = statics + 1 end
     elseif cls == 'Forest' then
       local items = {}
       for _, it in pairs(o:getData():getItems() or {}) do items[#items + 1] = it end
@@ -352,7 +426,10 @@ local function layout(apt, api)
   local lights, sets = {}, {}
   local instrumentAirport = apt.kind == 'medium_airport' or apt.kind == 'large_airport'
   local function add(x, y, colour, set, side)
-    if #lights < MAX_LIGHTS_PER_AIRPORT then lights[#lights + 1] = { x = x, y = y, colour = colour, set = set, side = side } end
+    if #lights >= MAX_LIGHTS_PER_AIRPORT then return nil end
+    local l = { x = x, y = y, colour = colour, set = set, side = side }
+    lights[#lights + 1] = l
+    return l
   end
   local function newSet(x, y, nx, ny)
     sets[#sets + 1] = { x = x, y = y, nx = nx, ny = ny }
@@ -375,8 +452,8 @@ local function layout(apt, api)
         local caution = instrument and math.min(CAUTION_M, len / 2) or 0
         -- each end: its pavement end, outward direction, displaced threshold (m)
         local ends = {
-          { x = x1, y = y1, ox = -ux, oy = -uy, disp = (e1.displacedFt or 0) * FT },
-          { x = x2, y = y2, ox = ux, oy = uy, disp = (e2.displacedFt or 0) * FT },
+          { x = x1, y = y1, ox = -ux, oy = -uy, disp = (e1.displacedFt or 0) * FT, ident = e1.ident },
+          { x = x2, y = y2, ox = ux, oy = uy, disp = (e2.displacedFt or 0) * FT, ident = e2.ident },
         }
         for _, e in ipairs(ends) do
           if e.disp >= len / 2 then e.disp = 0 end   -- (bad data)
@@ -416,6 +493,23 @@ local function layout(apt, api)
           end
           if caution > 0 then   -- the zone's start, toward this end: yellow seen from behind it (a landing aircraft)
             e.cautionSet = newSet(e.x - e.ox * caution, e.y - e.oy * caution, e.ox, e.oy)
+          end
+          -- PAPI: on the left of a landing aircraft, a line of units square to the runway, D past the threshold
+          -- (AC 7.4.4, 7.5.4); the beam plane at the centre line's height there (7.5.4.7.4)
+          local four = instrumentAirport or (r.lengthFt or len / FT) >= PAPI.fourBoxFt
+          local aims = four and PAPI.aims4 or PAPI.aims2
+          local lowest = PAPI.glideDeg + aims[four and 3 or 2] / 60       -- the lowest on-path signal
+          local d = (four and PAPI.tch4Ft or PAPI.tch2Ft) * FT / math.tan(math.rad(lowest))
+          d = math.min(d, (len - e.disp) * PAPI.maxShare)
+          local lx, ly = e.oy, -e.ox                                       -- left, flying inward (-ox, -oy)
+          local cx, cy = e.tx - e.ox * d, e.ty - e.oy * d                  -- on the centre line, abeam the bar
+          for j, aim in ipairs(aims) do
+            local off = half + (four and PAPI.inboard4Ft or PAPI.inboard2Ft) * FT + (j - 1) * PAPI.spacingFt * FT
+            local l = add(cx + lx * off, cy + ly * off, 'papi')
+            if l then
+              l.papi = { aim = PAPI.glideDeg + aim / 60, ax = e.ox, ay = e.oy, endId = e.ident }   -- beam: approach
+              l.gx, l.gy = cx, cy
+            end
           end
         end
         -- edge lights: two lines along the pavement, evenly spaced, square across (AC 2.3.1.2.1)
@@ -511,7 +605,7 @@ local function buildStep(api)
     if not l.z then
       if groundBudget >= 1 then
         groundBudget = groundBudget - 1
-        local z = api.groundHeight(l.x, l.y)
+        local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
         if z then l.z = z + CFG.lift else missing = missing + 1 end
       else
         missing = missing + 1
@@ -533,12 +627,13 @@ local function buildStep(api)
   for i = a.next, #a.lights do
     local l = a.lights[i]
     p:set(l.x, l.y, l.z)
-    if l.set then
+    if l.set or l.papi then
       local o = takeStatic(l.colour)
       o:setPosition(p)
       o.scale = vec3(CFG.halo, CFG.halo, CFG.halo)
-      o.hidden = true                     -- (the set's side shows it, next frame)
-      l.obj = o
+      o.hidden = true                     -- (the set's side, or the PAPI's beam, shows it next frame)
+      l.obj, l.shown, l.rgb = o, false, nil
+      if l.papi then a.papis = (a.papis or 0) + 1 end
     else
       mat:setPosition(p)
       a.items[#a.items + 1] = fd:createNewItem(getItemData(l.colour), mat, CFG.halo)
@@ -548,7 +643,8 @@ local function buildStep(api)
   end
   a.built = true
   for _, s in ipairs(a.sets) do s.outside = nil end
-  log('I', string.format('lights: %s built, %d lights (%d steady, %d sets)', a.ident, #a.lights, #a.items, #a.sets))
+  log('I', string.format('lights: %s built, %d lights (%d steady, %d sets, %d PAPI units)', a.ident, #a.lights,
+    #a.items, #a.sets, a.papis or 0))
 end
 
 -- each frame: per set, which side of its line the camera is on; its lights switched only when that changes
@@ -563,7 +659,78 @@ local function switchSides()
       end
       if changed then
         for _, l in ipairs(a.lights) do
-          if l.obj then l.obj.hidden = (l.side == 'out') ~= a.sets[l.set].outside end
+          if l.obj and l.set then l.obj.hidden = (l.side == 'out') ~= a.sets[l.set].outside end
+        end
+      end
+    end
+  end
+end
+
+-- the beam's intensity (relative to its centre) at az deg across and el deg above / below the transition: between
+-- Figure 3-1's contours by where the point lies, 0 past the last one's fade
+local function beamFactor(az, el)
+  local prevS, prevI = nil, nil
+  for i, c in ipairs(BEAM) do
+    local s = ((az / c[1]) ^ 4 + (el / c[2]) ^ 4) ^ 0.25   -- 1 on the contour
+    if s <= 1 then
+      if not prevS then return c[3] end
+      local t = (prevS - 1) / (prevS - s)                  -- 0 on the outer contour, 1 on this one
+      return prevI + t * (c[3] - prevI)
+    end
+    prevS, prevI = s, c[3]
+    if i == #BEAM then
+      return c[3] * math.max(0, 1 - (s - 1) / (BEAM_FADE - 1))
+    end
+  end
+  return 0
+end
+
+-- how bright (0-1, against the beam's centre) the part of the beam with relative intensity rel looks at distance d:
+-- the same rule as the materials (lightBrightness), so the beam's edge both looks dimmer and fades out sooner
+local function seen(rel, d)
+  if rel <= 0 or not papiNow then return 0 end
+  local full = lightBrightness(papiNow.I, d, papiNow.Et, papiNow.vis)
+  if full <= 0 then return 0 end
+  return math.min(1, lightBrightness(papiNow.I * rel, d, papiNow.Et, papiNow.vis) / full)
+end
+
+-- each frame: every PAPI unit's colour and brightness from where the camera is in its beam, written only on a change
+local function updatePapi()
+  local cam = core_camera.getPosition()
+  local w, r = COLOURS.white, COLOURS.red
+  for _, a in pairs(airports) do
+    if a.built and a.papis then
+      for _, l in ipairs(a.lights) do
+        local u = l.papi
+        if u and l.obj then
+          local dx, dy, dz = cam.x - l.x, cam.y - l.y, cam.z - l.z
+          local along = dx * u.ax + dy * u.ay
+          local rgb = nil
+          if along > 0 then                                 -- (in front: the beam points along the approach)
+            local h = math.sqrt(dx * dx + dy * dy)
+            local d = math.max(1, math.sqrt(h * h + dz * dz))
+            local az = math.deg(math.atan2(math.abs(dx * u.ay - dy * u.ax), along))
+            local el = math.deg(math.atan2(dz, h)) - u.aim  -- above (+) or below the transition
+            local beam = beamFactor(az, math.abs(el))
+            if beam > 0 then
+              local t = math.max(0, math.min(1, el * 60 / PAPI.bandMin + 0.5))   -- 0 red .. 1 white
+              local fw = t * seen(beam, d)                                      -- the white part
+              local fr = (1 - t) * seen(beam * PAPI.redRel, d)                   -- the red part
+              rgb = { w[1] * fw + r[1] * fr, w[2] * fw + r[2] * fr, w[3] * fw + r[3] * fr }
+              if rgb[1] + rgb[2] + rgb[3] < 0.003 then rgb = nil end
+            end
+          end
+          if not rgb then
+            if l.shown then l.obj.hidden = true; l.shown = false end
+          else
+            local o = l.rgb
+            if not o or math.abs(o[1] - rgb[1]) + math.abs(o[2] - rgb[2]) + math.abs(o[3] - rgb[3]) > 0.01 then
+              l.obj:setField('instanceColor', 0, string.format('%.4f %.4f %.4f 1', rgb[1], rgb[2], rgb[3]))
+              l.obj:updateInstanceRenderData()   -- (the field alone changes nothing on screen, QUIRKS)
+              l.rgb = rgb
+            end
+            if not l.shown then l.obj.hidden = false; l.shown = true end
+          end
         end
       end
     end
@@ -580,6 +747,7 @@ function M.init(logFn, airportsModule)
   for colour in pairs(COLOURS) do
     for k = 0, CURVE.levels - 1 do written['bnfLight_' .. colour .. '_L' .. k] = nil; setBrightness(colour, k, 0) end
   end
+  for k = 0, CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
   local ok, err = pcall(adopt)
   if not ok then log('E', 'lights: adopting the last load\'s objects: ' .. tostring(err)) end
 end
@@ -600,6 +768,7 @@ function M.update(dtReal)
   if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api) end
   buildStep(api)
   switchSides()
+  updatePapi()
   setStatus('ok', nil)
 end
 
@@ -621,6 +790,10 @@ function M.rebased()
         if not x then dropAirport(a); break end
         l.x, l.y, l.z = x, y, z
         if l.obj then l.obj:setPosition(vec3(x, y, z)) end
+        if l.papi then
+          local ax, ay = api.fromOldFrameDir(l.papi.ax, l.papi.ay, 0)
+          if ax then l.papi.ax, l.papi.ay = ax, ay end
+        end
       end
       if airports[id] then
         for _, s in ipairs(a.sets) do
@@ -634,7 +807,7 @@ function M.rebased()
         local fd = a.forest:getData()
         local mat, p = MatrixF(true), vec3()
         for _, l in ipairs(a.lights) do
-          if not l.set then
+          if not (l.set or l.papi) then
             p:set(l.x, l.y, l.z)
             mat:setPosition(p)
             a.items[#a.items + 1] = fd:createNewItem(getItemData(l.colour), mat, CFG.halo)
@@ -653,9 +826,27 @@ function M.stop()
   for colour in pairs(COLOURS) do
     for k = 0, CURVE.levels - 1 do pcall(setBrightness, colour, k, 0) end
   end
+  for k = 0, CURVE.levels - 1 do pcall(setPapiBrightness, k, 0) end
   for _, a in pairs(airports) do
     for _, l in ipairs(a.lights or {}) do if l.obj then pcall(function() l.obj.hidden = true end) end end
   end
+end
+
+-- a runway end's PAPI bar (for the dev tools' camera): its middle, beam direction (toward the approach) and the units'
+-- aims (deg), from the one nearest the runway; nil when not built
+function M.papiBar(ident, endId)
+  local a = airports[ident]
+  if not (a and a.built) then return nil end
+  local bar = nil
+  for _, l in ipairs(a.lights) do
+    if l.papi and l.papi.endId == endId then
+      bar = bar or { x = 0, y = 0, z = 0, ax = l.papi.ax, ay = l.papi.ay, aims = {} }
+      bar.x, bar.y, bar.z = bar.x + l.x, bar.y + l.y, bar.z + l.z
+      bar.aims[#bar.aims + 1] = l.papi.aim
+    end
+  end
+  if bar then local n = #bar.aims; bar.x, bar.y, bar.z = bar.x / n, bar.y / n, bar.z / n end
+  return bar
 end
 
 function M.status()
@@ -663,7 +854,8 @@ function M.status()
   for _, a in pairs(airports) do
     if a.built then n = n + 1; lights = lights + #(a.lights or {}) end
   end
-  return { state = status.state, reason = status.reason, airports = n, lights = lights, on = lightsOn }
+  return { state = status.state, reason = status.reason, airports = n, lights = lights, on = lightsOn,
+    papiDay = papiDay }
 end
 
 return M

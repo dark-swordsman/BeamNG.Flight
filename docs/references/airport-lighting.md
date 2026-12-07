@@ -39,6 +39,10 @@ https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5340-30J.pdf
 3-4-18. Primary, for controllers: when each light system is on. Read in its current online edition:
 https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_4.html
 
+**[PAPI]** FAA, Advisory Circular AC 150/5345-28H, *Precision Approach Path Indicator (PAPI) Systems*, 2019-07-29.
+Primary, the equipment specification: the light unit's beam, intensities and day / night switching.
+https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5345-28H.pdf
+
 Not read yet: FAA JO 6850.2 *Visual Guidance Lighting Systems* (the FAA-owned approach light systems: ALSF-2, MALSR,
 SSALR layouts in full); AC 150/5345-12 (beacons); FAA NASR data (each US runway end's real approach lights, glide
 slope indicator and REIL: a data source, not a standard; see #39).
@@ -79,7 +83,23 @@ slope indicator and REIL: a data source, not a standard; see #39).
   [AC] 7.5.4.7. Distance from the threshold: D = TCH × cot(lowest on-path signal), e.g. TCH 45 ft at 2°50' gives
   ~909 ft. [AC] 7.5.4.3.1-6. Threshold crossing height by aircraft group: GA 40 ft, B737 class 45 ft, B757 class 50
   ft, widebodies 75 ft. [AC] Table 7-1. On an ILS runway the PAPI's path matches the glide slope's. [AC] 7.5.4.2.
-- Visible about 5 miles by day, up to 20 at night; guidance within ±10° of the centre line to 3.4 NM. [AIM] 2-1-2.
+- Visible about 5 miles by day, up to 20 at night; guidance within ±10° of the centre line to 3.4 NM. [AIM] 2-1-2;
+  [AC] 7.3.6.4.1.
+- More siting ([AC] 7.5.4, read 2026-12-06): left side unless impractical (on the right, inboard still the highest
+  aim) [AC] 7.5.4.1.1, 7.4.4 note; units in a line square to the runway, aimed parallel to the centre line
+  7.5.4.7.3-5; beam centres level within 1 inch, that plane within 1 ft of the centre line's elevation where the
+  path meets the runway 7.5.4.7.4; the 2-box's lowest on-path signal is the outboard unit (−15'), so D1 = TCH ×
+  cot(2°45') 7.5.4.4.4; on an ILS runway the PAPI sits at the glide slope's touchdown point (±30 ft), height group 4
+  another 300 ft further and aims ±35' / ±15' 7.5.4.2, Table 7-2; short runways: as near the threshold as possible
+  7.5.4.7.7. Worked out (ours): at 3°, D1 = 808 / 909 / 1010 / 1515 ft for TCH 40 / 45 / 50 / 75 ft (4-box), 833
+  ft for TCH 40 (2-box).
+- The light unit ([PAPI] 3.2.1, 3.3.6, 3.3.8; Figure 3-1): white in the top sector, red below; the change within
+  3' of arc at the beam centre (5' at its edges), seen from 1000 ft. Intensity (day mode, Figure 3-1, isocandela
+  contours, elevation relative to the red / white transition): white 30,000 cd in the centre (within ±2°), 20,000 /
+  14,000 / 8,000 / 5,000 cd out to ±4° / ±6° / ±8° / ±10° in azimuth and ±2.5° / ±3° / ±3.5° / ±4° in elevation;
+  red half the white at each contour (15,000 to 2,500 cd). Day mode full, night mode about 5 % or 20 % of it (two
+  settings, by the airport's surroundings), switched by a photocell on a north-facing vertical surface: day above
+  50-60 foot-candles, night below 25-35, with a 45-75 s delay; night mode if the photocell fails.
 - VASI (older, 2 or 3 bars of red / white units) and other glide slope indicators exist; PAPI is the current one.
 
 **Approach light systems** ([AIM] 2-1-1; [AC] 7.4.1, 7.4.3)
@@ -134,6 +154,12 @@ Primary. https://www.faa.gov/sites/faa.gov/files/about/office_org/headquarters_o
   than 3 miles); higher steps as the visibility drops. TBL 3-4-5: approach lights at night step 1 above 3 miles.
 - Detection (just noticing a point of light) needs far less: marine aids to navigation use 2e-7 lux at night
   (IALA Recommendation E-200-2; not read, secondary: cited in a ResearchGate paper).
+- How bright lights look against each other: S. S. Stevens, "On the psychophysical law", *Psychological Review*
+  64(3), 1957, pp. 153-181 (primary; not read, its table taken from secondary summaries: Wikipedia "Stevens's power
+  law", https://en.wikipedia.org/wiki/Stevens%27s_power_law, and RIT's vision course page
+  https://www.cis.rit.edu/people/faculty/montag/vandplite/pages/chap_6/ch6p10.html). Perceived brightness ~
+  intensity^a: a = 0.5 for a point source (0.33 for a 5° target in the dark, 1.0 for a briefly flashed point).
+  We use 0.5 between light types (#58).
 - Worked out (ours, 2026-12-06): one 15 cd edge light (step 1) is usable to ~1.4 km and noticeable to ~5-7 km on a
   clear night; 500 cd (step 3) to 5-7 / 13-22 km; 10,000 cd (step 5) to 12-19 / 23-44 km. [AIM] 2-1-2: a PAPI up to
   20 miles at night.
