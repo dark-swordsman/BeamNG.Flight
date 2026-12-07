@@ -1,0 +1,61 @@
+# Getting started
+
+## What you need
+
+- **BeamNG.drive.**
+- **A plane mod.** Any plane mod that uses the game's `airplaneSurfaces` controller gets the instruments. The ones
+  flown most with this mod are the Strato HMX-105 and the Canadair CL-215. See [Planes](planes.md).
+- **[BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)** (recommended). The mod is built for flying over its
+  real-world terrain. Airports, the moving map, navigation, the radar altimeter and airport lights all need it. On
+  other maps you get the instruments and the autopilot, but positions don't match real places (see
+  [Troubleshooting](troubleshooting.md#not-on-beamngearth)).
+
+## Install
+
+Install it from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the
+[latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in your BeamNG user
+folder's `mods/` folder (the one next to `settings/`). Don't unpack the zip.
+
+## Put the instruments on screen
+
+The mod is one UI app, and the game doesn't add it to your screen by itself. You add it once:
+
+1. In the game, open the UI apps editor (the menu's **UI Apps**, then **Edit apps**).
+2. Click **Add app** and pick **BeamNG.Flight**.
+3. Save.
+
+The size and position of the app's box in the editor don't matter: the app covers the whole screen and places its
+instruments itself. Only the instruments take mouse clicks; everything else goes through to the game.
+
+What you should see:
+
+- **PFD** (primary flight display), bottom middle: attitude, speed, altitude, vertical speed, heading.
+- **Autopilot panel**, left of the PFD.
+- **MFD** (multi-function display), top right: moving map and the other pages.
+
+Press **Alt+0** to hide or show all three (for screenshots, say). The game's own **Alt+U** hides the whole UI.
+
+The PFD says "Waiting for beamngFlight_core…" until the mod's game-side code is running. The
+[SYS page](mfd.md#sys) changes the size of the PFD and MFD. Moving the instruments around is coming
+([#9](https://github.com/dark-swordsman/BeamNG.Flight/issues/9)).
+
+## First flight
+
+1. Spawn a plane on a runway (on BeamNG.Earth, near an airport).
+2. **Zero the radar altimeter**, once per plane model: parked on level ground, open the MFD's **SYS** page and press
+   **ZERO RA**. Until you do, the radar altitude's "RA" label on the PFD is amber and it doesn't read 0 on the
+   wheels. See [Planes](planes.md#the-radar-altimeter).
+3. Take off and climb away by hand.
+4. Engage the autopilot with **Alt+1** or the panel's **AP** button. It holds the wings level and the current pitch.
+5. Set the heading bug (Alt+H / Alt+J, or scroll on the HDG row) and press **HDG** (Alt+2) to turn to it.
+6. Set the altitude bug (Alt+Page Up / Page Down) and press **VS** (Alt+4) or **FLC** (Alt+5) to climb or descend to it.
+   It levels off at the bug by itself.
+7. To fly to an airport: on the MFD's **NRST** page, double-click an airport (direct-to), then press **NAV** on the
+   autopilot panel.
+
+Any firm stick input disconnects the autopilot, as in a real plane.
+
+Some planes only get part of the autopilot: without a profile for the plane, steps 4 to 6 give you the heading modes
+but not the altitude ones. See [Planes](planes.md#what-a-plane-without-a-profile-gets).
+
+Next: [Controls](controls.md), [the MFD](mfd.md), [the autopilot](autopilot.md).

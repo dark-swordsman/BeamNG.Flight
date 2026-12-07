@@ -1,0 +1,69 @@
+# Planes
+
+BeamNG's own physics flies the plane, from the plane mod's own aerodynamics; this mod only adds instruments,
+autopilot and navigation. How much works depends on the plane.
+
+## Which planes work
+
+The mod counts a vehicle as a plane if it uses the game's `airplaneSurfaces` controller (most plane mods do), or if
+the mod has a **profile** for it. A profile is a small file describing how that plane's controls work, so the
+autopilot can fly it.
+
+| Plane (vehicle name) | Instruments | Autopilot lateral (ROL, HDG, NAV) | Vertical (PIT, ALT, VS, FLC) | SPD |
+|---|---|---|---|---|
+| Strato HMX-105 (`aerobatic`) | ✅ | ✅ | ✅ | ✅ |
+| Canadair CL-215 (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) |
+| Avro Arrow (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ |
+| Spitfire (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ |
+| Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) |
+
+The Strato and the CL-215 are the planes flown most; the others have had less testing. The autopilot panel shows which
+profile is in use next to the NAV button once it's engaged.
+
+Each plane mod has its own controls (throttle, flaps, gear, engine start). The CL-215, for example, spawns with its
+engines off and ships no gamepad bindings.
+
+## What a plane without a profile gets
+
+The instruments and the MFD work, and the autopilot flies the lateral modes (ROL, HDG, NAV) through the stock
+`airplaneSurfaces` controls. Its profile shows as "generic (lateral only)".
+
+The vertical modes stay off. Planes disagree on which way "elevator up" goes, and a wrong guess would dive when it
+should climb. Pressing ALT, VS or FLC says "vertical modes need a profile for <vehicle>". SPD needs to know where the
+plane keeps its throttle, so it's off too.
+
+**To get a plane supported,** [open a plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)
+with the plane mod's name and where to get it.
+
+### Writing a profile yourself
+
+A profile is a Lua file named after the plane's vehicle name (its jbeam folder, e.g. `aerobatic`). It lives at
+`lua/ge/extensions/beamngFlight/planes/<vehicle>.lua`. `default.lua` in that folder documents every field, and the
+other files there are examples. The important fields are:
+
+- `pitchSign`: which way the plane's pitch input raises the nose (`1` or `-1`). Setting it turns the vertical modes on.
+- `rollSign`: which way its roll input rolls right.
+- `throttle`: where it keeps its throttle lever, for SPD.
+- `controls`: only for planes that don't use `airplaneSurfaces` (see `arrow.lua`, `jgbspitfire.lua`).
+- `gains` and `limits`: how hard the autopilot works the controls. Start from a similar plane's.
+
+The game loads files from every mod folder into one file system, so you can try a profile without touching the mod.
+Put it under `mods/unpacked/<any folder name>/` at that same path, then re-enter the plane. If it works, please send it
+in, as an issue or a pull request.
+
+## The radar altimeter
+
+The PFD shows the height above the ground (`RA`, lower right of the attitude display) when you're below 2,500 ft.
+It needs BeamNG.Earth. Like a real one, it reads the bare terrain, not buildings or trees.
+
+It measures from a point inside the plane, so out of the box it reads a few feet on the ground. **Zero it once per
+plane model:**
+
+1. Park on level ground and stop.
+2. On the MFD, open **SYS** (SETUP view) and press **ZERO RA**.
+
+From then on it reads 0 on the wheels. The zero is kept per plane model, across restarts. Until it's set, the `RA`
+label is amber and SYS shows "not set". **CLEAR** forgets it. ZERO RA only works close to the ground and stopped.
+
+The flight timer and departure time (UTIL page) use the radar altitude to tell when you've lifted off, so zeroing it
+makes them more accurate.

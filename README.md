@@ -45,7 +45,38 @@ Either from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from th
 [latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in
 `<user folder>/mods/` (BeamNG's user folder, where `mods/` and `settings/` live). Don't unpack it.
 
-**Have an idea? [Submit it!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)**
+## Quick start
+
+1. **Add the app.** The game doesn't put it on screen by itself: open the UI apps editor (**UI Apps > Edit apps**),
+   click **Add app**, pick **BeamNG.Flight** and save. It covers the screen and places its own instruments: the PFD
+   bottom middle, the autopilot panel next to it, the MFD top right.
+2. **Alt+0** hides or shows the instruments.
+3. **Zero the radar altimeter** once per plane: parked, MFD **SYS** page, **ZERO RA**.
+4. In the air, **Alt+1** engages the autopilot. Set the bugs on its panel (scroll on a value) and pick a mode: HDG,
+   NAV, ALT, VS, FLC, SPD.
+5. For navigation, go to the MFD's **NRST** page and double-click an airport to go direct to it, then press **NAV**.
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| Alt+0 | Hide / show instruments | Alt+H / J | Heading bug −5° / +5° |
+| Alt+1 | Autopilot on / off | Alt+PgDn / PgUp | Altitude bug −100 / +100 ft |
+| Alt+2 / 3 / 4 / 5 | HDG / ALT / VS / FLC | Alt+End / Home | VS bug −100 / +100 ft/min |
+
+NAV and SPD have no default key: use the panel, or bind them in Options > Controls.
+
+## Help
+
+The **[player guide](docs/guide/README.md)** covers it all: [getting started](docs/guide/getting-started.md),
+[controls](docs/guide/controls.md), [the MFD](docs/guide/mfd.md), [the autopilot](docs/guide/autopilot.md),
+[planes and profiles](docs/guide/planes.md) and [troubleshooting](docs/guide/troubleshooting.md).
+
+Known limits for now:
+
+- Made for BeamNG.Earth: elsewhere you get the instruments and the autopilot, but no meaningful airports or map.
+- Planes without a profile get the autopilot's lateral modes only.
+- The instruments can't be moved yet, only resized (SYS page).
+
+**Found a bug or have an idea? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)**
 
 ## Development
 
