@@ -241,7 +241,26 @@ export const NOTICE = reactive({ text: "", n: 0 })   // n: bumped each time, so 
 export function openGuide(page) {
   const [file, anchor] = (page || "README").split("#")
   const url = GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")
-  useBridge().api.engineLua("setClipboard(" + JSON.stringify(url) + ")")
-  NOTICE.text = "Guide link copied: paste it into your browser"
-  NOTICE.n++
+  copyText(url).then(ok => {
+    NOTICE.text = ok ? "Guide link copied: paste it into your browser" : "Couldn't copy the link: the address is on the HELP page"
+    NOTICE.n++
+  })
+}
+// Text to the system clipboard; resolves true if any way worked. The UI's own ways first (navigator.clipboard, then a
+// selected textarea and execCommand("copy"), as the game's ui-vue MultiplayerSessionIdentifiers.vue does), then the
+// game's setClipboard, which answers false on the native Linux build (2026-12-06, docs/QUIRKS.md).
+async function copyText(text) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true } } catch (e) { /* next */ }
+  try {
+    const t = document.createElement("textarea")
+    t.value = text; t.style.position = "fixed"; t.style.opacity = "0"
+    document.body.appendChild(t); t.select()
+    const ok = document.execCommand("copy")
+    document.body.removeChild(t)
+    if (ok) return true
+  } catch (e) { /* next */ }
+  return new Promise(resolve => {
+    try { useBridge().api.engineLua("setClipboard(" + JSON.stringify(text) + ")", r => resolve(r === true)) } catch (e) { resolve(false) }
+    setTimeout(() => resolve(false), 1000)   // (no answer: not copied)
+  })
 }

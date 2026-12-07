@@ -107,7 +107,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-06) `openWebBrowser(url)` (GE Lua, a C function; the UI's own links call it through engineLua) only opens
   allowed domains: github.com is refused, logged as `E|openWebBrowser| unable to open webpage due to domain filter:
   <url>`. The binary's strings suggest BeamNG's own domains (`beamng.com`, `github.com/BeamNG/`). A mod can't open its
-  own docs on GitHub that way; `setClipboard(text)` (GE Lua) works for handing the player a link.
+  own docs on GitHub that way. `setClipboard(text)` (GE Lua) returns false and leaves the clipboard alone on the native
+  Linux build (untested on Windows); the UI's `navigator.clipboard` / `execCommand('copy')` is tried first (common.js copyText).
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
