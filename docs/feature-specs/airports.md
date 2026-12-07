@@ -104,6 +104,21 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   them). Positions via `beamngEarth_api.toGame` / `groundHeight`; after a rebase each light goes to the same real place
   (`fromOldFrame`): TSStatics moved, Forest items made again in a fresh pool Forest (items can't be moved; adding is
   cheap) and the old one emptied in batches. Built in `lua/ge/extensions/beamngFlight/lights.lua`.
+- **Adding a light type** (for #59, #60; what #58 settled, so less testing is needed):
+  - Its intensity in candela per step / mode from the equipment spec; the brightness rule does the rest (no hand
+    tuning). Calibrated in game with dark: night base 0.16 for 15 cd; a 1,500 cd PAPI (10×) reads right at night;
+    the sun table's day end (4 at +15° sun) makes a 30,000 cd PAPI readable to ~4 km over snow, ~6 km over grass.
+  - Colour per object (a light that changes colour or brightness on its own: PAPI, flashers): one TSStatic with
+    `instanceColor` on an `instanceDiffuse` material, written only on a change, then `updateInstanceRenderData()`.
+    Steady lights: Forest items; two-colour sets: TSStatics shown by side.
+  - Its own shape and size curve when it must stand out far away (`tools/halo_dae.py --min-px N`, the same N in its
+    Lua curve). 5 vs 8 px looks the same; 10 px is clearly larger; past ~12 px neighbours 9 m apart merge by 2-4 km.
+  - A brightness floor out to the range the documents give (`papiFloor`), or the Allard fade blacks it out early by
+    day. Range capped by the visibility.
+  - Testing: the dev camera on its own geometry (`beamngFlightDev_remote.papi` as the model), the bar at screen
+    centre; check night, dusk (sun ~+4°), just after sunset (~-1.5°), day over snow and over grass. Step the time of
+    day, never jump it (QUIRKS). Shared materials: a test that sets them by hand dims every light; reload our code
+    after. dark checks visuals in game; screenshots are for numbers (positions, pixel sizes) only.
 - **What each runway end has:** rules, since OurAirports has only `lighted`, length, width and the airport's kind.
   Edge + threshold / end lights on lighted runways (HIRL on large airports' runways of 7000 ft or more, MIRL
   otherwise). Instrument runways (ours: medium and large airports' runways of 5000 ft or more): 4 threshold lights a
