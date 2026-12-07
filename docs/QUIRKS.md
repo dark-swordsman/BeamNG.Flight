@@ -294,6 +294,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   - The sun's elevation (degrees): the ScatterSky `sunsky`'s `elevation` field, e.g. +5.2 at TimeOfDay 0.33, -4.4 at
     0.37, -25 at midnight (KDEN, June); the game's street lamps (`getLightState().nightLightsActive`) came on between
     0.35 and 0.37 (sun ~0 to -4 deg).
+  - Halo size far out (2026-12-06, #58): the detail levels do set it (a 20 px floor next to a 5 px one at 4 km was
+    clearly larger), but the visible dot is only the corona texture's bright centre, a fraction of the quad, blurred
+    by the game's post-processing: 5 vs 8 px floors looked the same. The PAPI uses 10 px. Swapping `shapeName` on a
+    live TSStatic seemed not to reload its shape; a new object does. A live `scale` change shows at once.
   - A colour per object on a shared material (2026-12-06, PAPI test, #58): the material's `instanceDiffuse` on, then
     each TSStatic's `instanceColor` multiplies its colour, brightness included (values below 1 dim it). Works with
     the corona-style halo material. A change after placing shows only after `obj:updateInstanceRenderData()` (~1 µs;

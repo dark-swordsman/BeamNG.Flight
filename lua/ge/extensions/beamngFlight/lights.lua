@@ -113,6 +113,11 @@ local PAPI = {
   night = 0.05,                     -- night mode: ~5 % or 20 % (3.3.8); ours one setting
   redRel = 0.5,                     -- red half the white (Figure 3-1)
   dayAboveDeg = 3, nightBelowDeg = 1, -- the photocell (50-60 / 25-35 fc) as the sun's elevation: ours, rough
+  -- a brightness floor (dark, 2026-12-06): never fading under this share of its near brightness out to the range a
+  -- real PAPI is seen at (AC 7.3.6.4.1: ~5 miles by day, up to 20 at night; never past the weather's visibility),
+  -- then down to nothing over the last fadeShare of it. Like the halo's pixel floor: the Allard fade alone blacked it
+  -- out from ~6 km by day.
+  floor = 0.25, fadeShare = 0.2, rangeDayM = 5 * MI, rangeNightM = 20 * MI,
 }
 -- Figure 3-1's isocandela contours: half-width across (deg), half-height relative to the transition (deg), intensity
 -- relative to the centre's. Shapes rounded as superellipses; past the last contour it fades out by FADE x its size.
@@ -125,8 +130,11 @@ local BEAM_FADE = 1.25
 -- 3.2.1.3.4, background 3000 cd/m^2: a 30,000 cd PAPI to ~7 km, AC 7.3.6.4.1 "about 5 miles by day")
 local PAPI_ET = { { -90, 2e-8 }, { -6, 2e-8 }, { 6, 3.4e-4 } }
 
--- the halo's size curve: must match tools/halo_dae.py's defaults (the shapes were made with them)
+-- the halos' size curves: must match the tools/halo_dae.py options each shape was made with. The runway lights' (the
+-- tool's defaults) never shrink under 5 px; the PAPI's under 10 px (--min-px 10; dark, 2026-12-06: easier to spot far
+-- out, as a bright light looks larger than a dim one).
 local CURVE = { near = 12, exp = 0.25, min = 5, step = math.sqrt(2), levels = 13 }
+local PAPI_CURVE = { near = 12, exp = 0.25, min = 10, step = math.sqrt(2), levels = 13 }
 local SHAPE_DIR = '/art/shapes/beamng_flight/'
 local NAME = 'bnfLights'
 local MAX_LIGHTS_PER_AIRPORT = 20000   -- (bounded: no airport has more)
@@ -144,7 +152,6 @@ local airports = {}         -- ident -> { ident, dist, lights, sets, forest, ite
 local unlit = {}            -- ident -> true: no lighted runway with coordinates (skipped)
 local refreshIn, materialsIn = 0, 0
 local groundBudget = 0
-local switchU = {}          -- level k -> the halo's on-screen width (px, at real size) below which level k+1 is drawn
 local written = {}          -- material name -> the last brightness written
 local lightsOn = false
 local papiDay = false
@@ -168,35 +175,38 @@ end
 -- ---- the halo's size curve and its brightness per size ----------------------------------------------------------
 
 -- the width (px) tools/halo_dae.py aims a halo at, by its real width u (px)
-local function aimPx(u)
-  if u >= CURVE.near then return u end
-  return math.max(CURVE.min, CURVE.near * (u / CURVE.near) ^ CURVE.exp)
+local function aimPx(c, u)
+  if u >= c.near then return u end
+  return math.max(c.min, c.near * (u / c.near) ^ c.exp)
 end
 
-local function initCurve()
-  for k = 0, CURVE.levels - 2 do
+-- c.switchU[k]: the halo's on-screen width (px, at real size) below which level k + 1 is drawn
+local function initCurve(c)
+  c.switchU = {}
+  for k = 0, c.levels - 2 do
     local lo, hi = 1e-6, 1e6
     for _ = 1, 200 do   -- (bisection, a fixed number of steps)
       local mid = math.sqrt(lo * hi)
-      if CURVE.step ^ (k + 0.5) * mid < aimPx(mid) then lo = mid else hi = mid end
+      if c.step ^ (k + 0.5) * mid < aimPx(c, mid) then lo = mid else hi = mid end
     end
-    switchU[k] = hi
+    c.switchU[k] = hi
   end
 end
 
--- the distance (m) each size level is drawn at, for this field of view and screen height
-local function levelDistances()
+-- the distance (m) each size level of curve c is drawn at, for this field of view and screen height
+local function levelDistances(c)
   local vm = GFXDevice and GFXDevice.getVideoMode and GFXDevice.getVideoMode()
   local fov = core_camera and core_camera.getFovRad and core_camera.getFovRad()
   local h = vm and tonumber(vm.height) or 1080
   fov = tonumber(fov) or math.rad(65)
   local f = h / 2 / math.tan(fov / 2)   -- (BeamNG's FOV is vertical) pixels per metre at 1 m
   local out = {}
-  for k = 0, CURVE.levels - 1 do
+  local sw = c.switchU
+  for k = 0, c.levels - 1 do
     local u
     if k == 0 then u = CFG.halo * f / 100
-    elseif k == CURVE.levels - 1 then u = switchU[k - 1] / 2
-    else u = math.sqrt(switchU[k - 1] * switchU[k]) end
+    elseif k == c.levels - 1 then u = sw[k - 1] / 1.2   -- (just past where it starts: it runs on to infinity)
+    else u = math.sqrt(sw[k - 1] * sw[k]) end
     out[k] = CFG.halo * f / u
   end
   return out
@@ -266,13 +276,22 @@ local function setPapiBrightness(k, b) setMaterial('bnfLight_papi_L' .. k, PAPI_
 
 -- every light's brightness, by the sun, the visibility and the distance its size level is drawn at
 -- a light's brightness near (its intensity I, cd, by the power law) times its fade with distance d (Allard: log(E / Et),
--- 1 at D0 and nearer, 0 where it could no longer be seen)
-local function lightBrightness(I, d, Et, vis)
+-- 1 at D0 and nearer, 0 where it could no longer be seen), the fade never under floor (default 0)
+local function lightBrightness(I, d, Et, vis, floor)
   local function E(x) return I * math.exp(-3 * x / vis) / (x * x) end
   local near = math.log10(E(D0) / Et)
-  if near <= 0 then return 0 end
-  local fade = math.max(0, math.min(1, math.log10(math.max(E(d), 1e-30) / Et) / near))
-  return (I / REF_CD) ^ GAIN_EXP * fade
+  local fade = near > 0 and math.max(0, math.min(1, math.log10(math.max(E(d), 1e-30) / Et) / near)) or 0
+  return (I / REF_CD) ^ GAIN_EXP * math.max(fade, floor or 0)
+end
+
+-- the PAPI's brightness floor at distance d (PAPI.floor): full out to the start of the last fadeShare of its range,
+-- then down to 0 at the range's end
+local function papiFloor(d, day, vis)
+  local range = math.min(day and PAPI.rangeDayM or PAPI.rangeNightM, vis)
+  local start = range * (1 - PAPI.fadeShare)
+  if d <= start then return PAPI.floor end
+  if d >= range then return 0 end
+  return PAPI.floor * (range - d) / (range - start)
 end
 
 local function updateMaterials(api)
@@ -283,7 +302,7 @@ local function updateMaterials(api)
   vis = math.max(50, vis)
   local I = STEP_CD[nightStep(vis / MI)]
   local base = lightsOn and e and sunBase(e) or 0
-  local dist = levelDistances()
+  local dist = levelDistances(CURVE)
   for k = 0, CURVE.levels - 1 do
     local b = base * lightBrightness(I, dist[k], ET, vis)
     for colour in pairs(COLOURS) do setBrightness(colour, k, b) end
@@ -293,8 +312,11 @@ local function updateMaterials(api)
   local pI = PAPI.dayCd * (papiDay and 1 or PAPI.night)
   local pEt = bySun(PAPI_ET, e or -90)
   local pBase = sunBase(e or -90)
-  for k = 0, CURVE.levels - 1 do setPapiBrightness(k, pBase * lightBrightness(pI, dist[k], pEt, vis)) end
-  papiNow = { I = pI, Et = pEt, vis = vis }
+  local pDist = levelDistances(PAPI_CURVE)
+  for k = 0, PAPI_CURVE.levels - 1 do
+    setPapiBrightness(k, pBase * lightBrightness(pI, pDist[k], pEt, vis, papiFloor(pDist[k], papiDay, vis)))
+  end
+  papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
 end
 
 -- ---- objects: pools, adopting what a last load left ---------------------------------------------------------------
@@ -689,9 +711,10 @@ end
 -- the same rule as the materials (lightBrightness), so the beam's edge both looks dimmer and fades out sooner
 local function seen(rel, d)
   if rel <= 0 or not papiNow then return 0 end
-  local full = lightBrightness(papiNow.I, d, papiNow.Et, papiNow.vis)
+  local floor = papiFloor(d, papiNow.day, papiNow.vis)
+  local full = lightBrightness(papiNow.I, d, papiNow.Et, papiNow.vis, floor)
   if full <= 0 then return 0 end
-  return math.min(1, lightBrightness(papiNow.I * rel, d, papiNow.Et, papiNow.vis) / full)
+  return math.min(1, lightBrightness(papiNow.I * rel, d, papiNow.Et, papiNow.vis, floor) / full)
 end
 
 -- each frame: every PAPI unit's colour and brightness from where the camera is in its beam, written only on a change
@@ -742,12 +765,13 @@ end
 function M.init(logFn, airportsModule)
   log = logFn or log
   A = airportsModule
-  initCurve()
+  initCurve(CURVE)
+  initCurve(PAPI_CURVE)
   -- the materials before any shape that uses them loads (dark until the first brightness pass)
   for colour in pairs(COLOURS) do
     for k = 0, CURVE.levels - 1 do written['bnfLight_' .. colour .. '_L' .. k] = nil; setBrightness(colour, k, 0) end
   end
-  for k = 0, CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
+  for k = 0, PAPI_CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
   local ok, err = pcall(adopt)
   if not ok then log('E', 'lights: adopting the last load\'s objects: ' .. tostring(err)) end
 end
@@ -826,7 +850,7 @@ function M.stop()
   for colour in pairs(COLOURS) do
     for k = 0, CURVE.levels - 1 do pcall(setBrightness, colour, k, 0) end
   end
-  for k = 0, CURVE.levels - 1 do pcall(setPapiBrightness, k, 0) end
+  for k = 0, PAPI_CURVE.levels - 1 do pcall(setPapiBrightness, k, 0) end
   for _, a in pairs(airports) do
     for _, l in ipairs(a.lights or {}) do if l.obj then pcall(function() l.obj.hidden = true end) end end
   end

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Made by tools/halo_dae.py (--near-px 12 --exp 0.25 --min-px 5 --step 1.414 --max 64 --level-materials): a halo billboard for airport lights in 13 detail levels (#15).
+<!-- Made by tools/halo_dae.py (--near-px 12 --exp 0.25 --min-px 10 --step 1.414 --max 64 --level-materials): a halo billboard for airport lights in 13 detail levels (#15).
      Material bnfLight_papi_L<k> is made at runtime. -->
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
   <asset><unit name="meter" meter="1"/><up_axis>Z_UP</up_axis></asset>
@@ -206,52 +206,52 @@
               <instance_material symbol="mat" target="#bnfLight_papi_L1"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a171" name="BB::halo_a171" type="NODE">
+          <node id="BB::halo_a190" name="BB::halo_a190" type="NODE">
             <instance_geometry url="#quad2"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L2"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a108" name="BB::halo_a108" type="NODE">
+          <node id="BB::halo_a135" name="BB::halo_a135" type="NODE">
             <instance_geometry url="#quad3"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L3"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a68" name="BB::halo_a68" type="NODE">
+          <node id="BB::halo_a95" name="BB::halo_a95" type="NODE">
             <instance_geometry url="#quad4"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L4"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a43" name="BB::halo_a43" type="NODE">
+          <node id="BB::halo_a67" name="BB::halo_a67" type="NODE">
             <instance_geometry url="#quad5"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L5"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a27" name="BB::halo_a27" type="NODE">
+          <node id="BB::halo_a48" name="BB::halo_a48" type="NODE">
             <instance_geometry url="#quad6"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L6"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a17" name="BB::halo_a17" type="NODE">
+          <node id="BB::halo_a34" name="BB::halo_a34" type="NODE">
             <instance_geometry url="#quad7"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L7"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a12" name="BB::halo_a12" type="NODE">
+          <node id="BB::halo_a24" name="BB::halo_a24" type="NODE">
             <instance_geometry url="#quad8"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L8"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a8" name="BB::halo_a8" type="NODE">
+          <node id="BB::halo_a17" name="BB::halo_a17" type="NODE">
             <instance_geometry url="#quad9"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L9"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a6" name="BB::halo_a6" type="NODE">
+          <node id="BB::halo_a12" name="BB::halo_a12" type="NODE">
             <instance_geometry url="#quad10"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L10"/>
             </technique_common></bind_material></instance_geometry>
           </node>
-          <node id="BB::halo_a4" name="BB::halo_a4" type="NODE">
+          <node id="BB::halo_a8" name="BB::halo_a8" type="NODE">
             <instance_geometry url="#quad11"><bind_material><technique_common>
               <instance_material symbol="mat" target="#bnfLight_papi_L11"/>
             </technique_common></bind_material></instance_geometry>

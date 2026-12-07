@@ -126,6 +126,43 @@ function M.papi(code, endId, dist, deg)
   return out .. ' aims ' .. table.concat(aims, ' ')
 end
 
+-- scaleTest(dist, minScale, maxScale, periodS): a bright halo (the PAPI shape, white) dist m ahead of the camera, its
+-- scale going linearly min -> max -> min every periodS, to see whether a live scale change shows (2026-12-06, #58).
+-- scaleTest(false) hides it. The halo is reused (never deleted: QUIRKS).
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.scaleTest(500, 1.6, 16, 2)'
+local scaleT = nil   -- { obj, min, max, period, t }
+function M.scaleTest(dist, minS, maxS, period)
+  local o = scaleT and scaleT.obj or rawget(_G, 'bnfScaleTestObj')
+  if dist == false then
+    if o then o.hidden = true end
+    if scaleT then scaleT.on = false end
+    return 'off'
+  end
+  if not o then
+    o = createObject('TSStatic')
+    o:setField('shapeName', 0, '/art/shapes/beamng_flight/halo_papi.dae')
+    o:setField('collisionType', 0, 'None')
+    o.canSave = false
+    o:registerObject('')
+    rawset(_G, 'bnfScaleTestObj', o)
+  end
+  local p = core_camera.getPosition() + core_camera.getForward() * (dist or 500)
+  o:setPosition(p)
+  o:setField('instanceColor', 0, '1 1 1 1'); o:updateInstanceRenderData()
+  o.hidden = false
+  scaleT = { obj = o, min = minS or 1.6, max = maxS or 16, period = period or 2, t = 0, on = true }
+  return tostring(p)
+end
+
+local function stepScaleTest(dt)
+  if not (scaleT and scaleT.on) then return end
+  scaleT.t = (scaleT.t + dt) % scaleT.period
+  local u = scaleT.t / scaleT.period
+  local tri = u < 0.5 and u * 2 or 2 - u * 2          -- 0 -> 1 -> 0, linear
+  local s = scaleT.min + (scaleT.max - scaleT.min) * tri
+  scaleT.obj.scale = vec3(s, s, s)
+end
+
 local shotN = 0
 function M.shot(name)
   shotN = shotN + 1
@@ -153,7 +190,8 @@ function M.onExtensionUnloaded()
   if udp then udp:close(); udp = nil end
 end
 
-function M.onUpdate()
+function M.onUpdate(dtReal)
+  pcall(stepScaleTest, dtReal or 0)
   if deferred then local n = deferred; deferred = nil; extensions.reload(n); return end
   if not udp then return end
   for _ = 1, 10 do   -- (a few per frame at most)
