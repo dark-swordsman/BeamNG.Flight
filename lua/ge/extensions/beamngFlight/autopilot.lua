@@ -271,10 +271,14 @@ function M.command(name, arg, ctx, flight)
     -- what the plane can't do at all is said first, before engaging: otherwise ALT on a plane without a profile
     -- engaged the autopilot in ROL and only then refused (or, parked, answered "too slow" instead; #66)
     if look.isPlane and look.model == ctx.model and not look.vertical then
-      say('vertical modes need a profile for ' .. tostring(ctx.model)); return
+      say(look.generic and 'vertical modes need a profile for ' .. tostring(ctx.model)
+          or 'vertical modes need pitchSign in the profile for ' .. tostring(ctx.model)); return
     end
     if not engage(ctx, flight) then return end
-    if not (prof and prof.pitchSign) then say('vertical modes need a profile for ' .. tostring(ctx.model)); return end
+    if not (prof and prof.pitchSign) then
+      say((profModel == 'default' and 'vertical modes need a profile for ' or 'vertical modes need pitchSign in the profile for ')
+        .. tostring(ctx.model)); return
+    end
     local mode = name:upper()
     local nearBug = ap.alt and f.alt and math.abs(ap.alt - f.alt) <= ALT_BAND
     if ap.vert == mode then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold

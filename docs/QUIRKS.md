@@ -110,6 +110,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   own docs on GitHub that way. `setClipboard(text)` (GE Lua) returns false and leaves the clipboard alone on the native
   Linux build (untested on Windows), and the UI's `navigator.clipboard` / `execCommand('copy')` didn't reach the system
   clipboard either (dark's test). So we show the address as text.
+- (2026-12-07, #73) A new folder in `mods/unpacked/` isn't picked up while the game runs: the mod manager's file
+  watcher skips `/mods/unpacked` (`core/modmanager.lua` `onFileChanged`) and only its start-up scan (`initDB`, at
+  game start or Ctrl+L) mounts new unpacked folders. New files inside an already mounted folder show up at once
+  (`FS:fileExists` true within seconds), and files from every mounted mod merge into one tree, so a plane profile in
+  another mod's `lua/ge/extensions/beamngFlight/planes/` is found by ours.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

@@ -49,8 +49,10 @@ other files there are examples. The important fields are:
 - `gains` and `limits`: how hard the autopilot works the controls. Start from a similar plane's.
 
 The game loads files from every mod folder into one file system, so you can try a profile without touching the mod.
-Put it under `mods/unpacked/<any folder name>/` at that same path, then re-enter the plane. If it works, please send it
-in, as an issue or a pull request.
+Put it under `mods/unpacked/<any folder name>/` at that same path, then restart the game once: the game only looks
+for new folders in `mods/unpacked` when it starts. After that, changes to the file take effect when you re-enter the
+plane. The autopilot panel shows the profile's `name` next to NAV, so you can tell it was found. If it works, please
+send it in, as an issue or a pull request.
 
 ## The radar altimeter
 

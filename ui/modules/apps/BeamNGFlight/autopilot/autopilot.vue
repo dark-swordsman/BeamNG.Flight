@@ -55,13 +55,16 @@ function na(mode) {
 function naTitle(mode) {
   if (plane.value && plane.value.notPlane) return "not a plane to the mod: the autopilot can't fly it"
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
+    : plane.value && !plane.value.generic ? "no vertical modes for this plane: its profile has no pitchSign"
     : "no vertical modes for this plane: it has no profile of its own"
 }
 const hint = computed(() => {
   const p = plane.value
   if (!p) return ""
   if (p.notPlane) return p.model + " isn't a plane to the mod (no airplaneSurfaces, no profile): no autopilot."
-  if (!p.vertical) return "No profile for " + p.model + ": HDG and NAV only, no ALT, VS or FLC" + (p.spd ? "." : " (nor SPD).")
+  // (generic: no profile of its own, the default's; else its own profile, which leaves pitchSign out)
+  if (!p.vertical) return (p.generic ? "No profile for " + p.model : p.model + "'s profile has no pitchSign")
+    + ": HDG and NAV only, no ALT, VS or FLC" + (p.spd ? "." : " (nor SPD).")
   if (!p.spd) return "No throttle mapping for " + p.model + ": no SPD."
   return ""
 })
