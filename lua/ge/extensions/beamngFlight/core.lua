@@ -508,6 +508,17 @@ function M.onBeamNGEarthRebased()
   if not ok then log('E', 'lights.rebased: ' .. tostring(err)) end
 end
 
+-- A level ended / started: the lights' scene objects die with the level, so they start again from nothing
+function M.onClientEndMission()
+  local ok, err = pcall(lights.levelEnded)
+  if not ok then log('E', 'lights.levelEnded: ' .. tostring(err)) end
+end
+
+function M.onClientStartMission()
+  local ok, err = pcall(lights.levelStarted)
+  if not ok then log('E', 'lights.levelStarted: ' .. tostring(err)) end
+end
+
 -- A vehicle spawned under an id we know: choosing another vehicle in the menu replaces the player's vehicle in place
 -- (same id), and Ctrl+R respawns it. Treat it as a new vehicle.
 function M.onVehicleSpawned(vid)

@@ -115,6 +115,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   game start or Ctrl+L) mounts new unpacked folders. New files inside an already mounted folder show up at once
   (`FS:fileExists` true within seconds), and files from every mounted mod merge into one tree, so a plane profile in
   another mod's `lua/ge/extensions/beamngFlight/planes/` is found by ours.
+- (2026-12-07, #12) A GE extension with unload mode `manual` outlives the level, but every scene object it made (and
+  Materials, Forests, TSForestItemData) dies with it: calling a method on one after a level change errors "Attempted to
+  call a function on an object that no longer exists". Drop held objects in `onClientEndMission` and make them again
+  after `onClientStartMission` (lights.lua `levelEnded` / `levelStarted`).
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

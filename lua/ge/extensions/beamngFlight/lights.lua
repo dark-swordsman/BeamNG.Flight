@@ -762,18 +762,38 @@ end
 
 -- ---- interface (beamngFlight_core) ----------------------------------------------------------------------------------
 
+-- the materials before any shape that uses them loads (dark until the first brightness pass)
+local function darkMaterials()
+  for colour in pairs(COLOURS) do
+    for k = 0, CURVE.levels - 1 do written['bnfLight_' .. colour .. '_L' .. k] = nil; setBrightness(colour, k, 0) end
+  end
+  for k = 0, PAPI_CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
+end
+
 function M.init(logFn, airportsModule)
   log = logFn or log
   A = airportsModule
   initCurve(CURVE)
   initCurve(PAPI_CURVE)
-  -- the materials before any shape that uses them loads (dark until the first brightness pass)
-  for colour in pairs(COLOURS) do
-    for k = 0, CURVE.levels - 1 do written['bnfLight_' .. colour .. '_L' .. k] = nil; setBrightness(colour, k, 0) end
-  end
-  for k = 0, PAPI_CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
+  darkMaterials()
   local ok, err = pcall(adopt)
   if not ok then log('E', 'lights: adopting the last load\'s objects: ' .. tostring(err)) end
+end
+
+-- the level ended (leaving BeamNG.Earth for another map, or reloading it): the game deletes everything in the scene,
+-- so every object we hold is gone and touching one errors ("an object that no longer exists"). Forget them all; the
+-- next level starts from nothing, as on a fresh load. (#12: back on BeamNG.Earth after a grid map, lights stayed in
+-- error.)
+function M.levelEnded()
+  group, itemData, forestPool, forestN, staticPool, removals = nil, {}, {}, 0, {}, {}
+  airports, unlit, written, refreshIn, materialsIn = {}, {}, {}, 0, 0
+  lightsOn, papiNow = false, nil
+  setStatus('inactive', 'no level')
+end
+
+-- a level loaded: the materials again, dark, before any light shape uses them
+function M.levelStarted()
+  darkMaterials()
 end
 
 function M.update(dtReal)
