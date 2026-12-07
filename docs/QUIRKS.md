@@ -110,6 +110,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   own docs on GitHub that way. `setClipboard(text)` (GE Lua) returns false and leaves the clipboard alone on the native
   Linux build (untested on Windows), and the UI's `navigator.clipboard` / `execCommand('copy')` didn't reach the system
   clipboard either (dark's test). So we show the address as text.
+- (2026-12-07) `openWebBrowser`'s allow-list, tested from GE Lua on 0.40.6: opens `www.beamng.com` (repository
+  pages, forum threads), `documentation.beamng.com`, `go.beamng.com`, `beamng.gmbh`, `youtube.com`,
+  `store.steampowered.com`; refuses `github.com/<anyone but BeamNG>`, `*.github.io`, `steamcommunity.com`,
+  `127.0.0.1`, `example.org`. It matches the host list next to the CEF settings in the binary (also spotify, ytimg,
+  googlevideo, steamstatic, `github.com/BeamNG/`). It returned `false` for a refused address (allowed ones unchecked). The
+  refusal's log line can show up seconds late (the log flushes in batches). A mod's page reachable from the game:
+  its beamng.com repository page or forum thread (#75).
 - (2026-12-07, #73) A new folder in `mods/unpacked/` isn't picked up while the game runs: the mod manager's file
   watcher skips `/mods/unpacked` (`core/modmanager.lua` `onFileChanged`) and only its start-up scan (`initDB`, at
   game start or Ctrl+L) mounts new unpacked folders. New files inside an already mounted folder show up at once
