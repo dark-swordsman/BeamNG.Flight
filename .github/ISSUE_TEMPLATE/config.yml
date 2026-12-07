@@ -3,3 +3,6 @@ contact_links:
   - name: Player guide
     url: https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/README.md
     about: How to install and use the mod, and troubleshooting. Questions are often answered here.
+  - name: Questions
+    url: https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/q-a
+    about: How do I...? Ask in Discussions (Q&A) rather than opening an issue.

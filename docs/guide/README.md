@@ -10,4 +10,5 @@ How to install and use BeamNG.Flight. (The rest of `docs/` is for developers.)
 6. [Troubleshooting](troubleshooting.md): when something's missing or says "inactive"
 
 The mod is in early development: things change and break. Found a problem or have an idea?
-[Open an issue](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose).
+[Open an issue](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose). Questions go to
+[Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/q-a).

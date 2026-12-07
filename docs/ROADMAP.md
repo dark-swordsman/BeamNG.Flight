@@ -9,7 +9,7 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. Onboarding milestone (making the mod usable by others, 2026-12-06): wiki mirror #69, Discussions #70. (#9
+1. Onboarding milestone (making the mod usable by others, 2026-12-06): Discussions #70. (#69 wiki mirror deferred, kept open; #9
    movable layout done 2026-12-07; #75 and #76, the guide in the game's HELP page, done 2026-12-07.)
 2. #59 approach lights, REIL, sequenced flashers
 3. #60 beacon

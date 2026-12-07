@@ -78,6 +78,7 @@ Known limits for now:
 - The instruments can't be moved yet, only resized (SYS page).
 
 **Found a bug or have an idea? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose)**
+Questions: [Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/q-a).
 
 ## Development
 
