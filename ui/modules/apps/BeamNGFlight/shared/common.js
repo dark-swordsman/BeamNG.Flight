@@ -231,10 +231,17 @@ export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
 
-// The player guide (docs/guide/ on GitHub) in the player's web browser: the game's openWebBrowser, as its own links do
-// (ui-vue OptionsLink.vue). page: a guide file without .md ("mfd"), an optional #anchor; none: the guide's index.
+// The player guide (docs/guide/ on GitHub): its address goes to the clipboard, and NOTICE says so for a while (the MFD
+// shows it in its status line, the AP panel under its rows). The game can't open it: its openWebBrowser only opens
+// allowed domains (BeamNG's own), and refuses github.com (docs/QUIRKS.md). page: a guide file without .md ("mfd"), an
+// optional #anchor; none: the guide's index.
+// LATER: if the guide gets a home on an allowed domain (a beamng.com mod page or forum thread), open that instead.
 export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/"
+export const NOTICE = reactive({ text: "", n: 0 })   // n: bumped each time, so the same text shows again
 export function openGuide(page) {
   const [file, anchor] = (page || "README").split("#")
-  useBridge().api.engineLua("openWebBrowser(" + JSON.stringify(GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")) + ")")
+  const url = GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")
+  useBridge().api.engineLua("setClipboard(" + JSON.stringify(url) + ")")
+  NOTICE.text = "Guide link copied: paste it into your browser"
+  NOTICE.n++
 }

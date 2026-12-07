@@ -1,10 +1,13 @@
 <!-- MFD page HELP: a short reference in the unit (the default keys, one line per page and per autopilot mode, the
      first-time setup), as real units carry a quick reference. The full player guide is docs/guide/ on GitHub: each
-     section's "guide" link and the GUIDE softkey (mfd.vue) open its page in the player's web browser (openGuide).
+     section's "guide" link and the GUIDE softkey (mfd.vue) copy its page's address to paste into a browser (openGuide:
+     the game won't open github.com itself).
      Hand-written: keep it in step with docs/guide/ when either changes. The wheel scrolls it (mfd.vue).
      LATER: the keys as the player has bound them, not our defaults (#52). -->
 <template>
   <div class="help">
+    <p class="dim">Player guide: {{ GUIDE_URL }}README.md. A "guide" link copies its page's address.</p>
+
     <section>
       <h3>FIRST TIME <a @click="openGuide('getting-started')">guide</a></h3>
       <p><b>Radar altimeter:</b> parked on level ground, SYS → ZERO RA. Once per plane model; until then RA reads amber.</p>
@@ -45,7 +48,7 @@
 </template>
 
 <script setup>
-import { openGuide } from "../shared/common.js"
+import { openGuide, GUIDE_URL } from "../shared/common.js"
 
 // the default bindings (settings/inputmaps/keyboard_beamngFlight.json)
 const KEYS = [
@@ -87,4 +90,5 @@ p { margin: 3px 0; }
 .row { display: flex; gap: 8px; }
 .key { flex: 0 0 9em; }
 .dim { color: var(--bnf-dim); }
+p.dim:first-child { word-break: break-all; margin-bottom: 8px; }
 </style>

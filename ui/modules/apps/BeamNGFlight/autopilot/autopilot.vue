@@ -33,13 +33,14 @@
       <span v-else class="mode" />
     </div>
     <div v-if="hint" class="hint">{{ hint }} <a @click="openGuide(plane.vertical ? 'planes#which-planes-work' : 'planes#what-a-plane-without-a-profile-gets')">Why?</a></div>
+    <div v-if="copied" class="msg">{{ NOTICE.text }}</div>
     <div v-if="s.msg" class="msg">{{ s.msg }}</div>
   </div>
 </template>
 
 <script setup>
-import { reactive, computed } from "vue"
-import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper, openGuide } from "../shared/common.js"
+import { reactive, computed, ref, watch } from "vue"
+import { SETTINGS, KT, FT, FPM, num, ap, wheelStepper, openGuide, NOTICE } from "../shared/common.js"
 
 const props = defineProps({ ap: { type: Object, default: null } })
 const s = computed(() => props.ap || {})
@@ -55,6 +56,10 @@ function naTitle(mode) {
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
     : "no vertical modes for this plane: it has no profile of its own"
 }
+// "Why?" copied the guide's address: say so here for a while (the MFD says it too)
+const copied = ref(false)
+let copiedTimer = null
+watch(() => NOTICE.n, () => { copied.value = true; clearTimeout(copiedTimer); copiedTimer = setTimeout(() => { copied.value = false }, SETTINGS.messageMs) })
 const hint = computed(() => {
   const p = plane.value
   if (!p) return ""

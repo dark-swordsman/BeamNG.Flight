@@ -104,6 +104,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   JS parsed it in 81 ms.
 - (2026-12-04) `beamng.log` is written in batches: on disk it can trail the game by a minute or more. Wait (or ask
   through `dev/remote.py lua` for the state) before concluding a line is missing.
+- (2026-12-06) `openWebBrowser(url)` (GE Lua, a C function; the UI's own links call it through engineLua) only opens
+  allowed domains: github.com is refused, logged as `E|openWebBrowser| unable to open webpage due to domain filter:
+  <url>`. The binary's strings suggest BeamNG's own domains (`beamng.com`, `github.com/BeamNG/`). A mod can't open its
+  own docs on GitHub that way; `setClipboard(text)` (GE Lua) works for handing the player a link.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
