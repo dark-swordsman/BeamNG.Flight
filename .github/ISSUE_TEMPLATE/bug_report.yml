@@ -1,0 +1,48 @@
+name: Bug report
+description: Something doesn't work, shows wrong, or breaks the game.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. First check [Troubleshooting](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/troubleshooting.md): some "inactive" lines are normal.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: From the MFD's **SYS > STATUS** page (game, BeamNG.Earth, BeamNG.Flight). If the MFD doesn't show, give what you know.
+      placeholder: "BeamNG.drive 0.40.6, BeamNG.Earth 1.11.2, BeamNG.Flight 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: plane
+    attributes:
+      label: Plane
+      description: The plane mod, and its vehicle name if you know it (the jbeam folder, e.g. `aerobatic`).
+      placeholder: "Strato HMX-105 (aerobatic)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, step by step, what you expected, and what happened instead. Where you were (BeamNG.Earth or another map) helps too.
+      placeholder: |
+        1. Took off from ...
+        2. Engaged the autopilot, pressed ALT ...
+        Expected: ...
+        Happened: ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: |
+        The lines containing `beamngFlight` from `beamng.log`, in BeamNG's user folder (next to `mods/` and `settings/`). The ones around the moment it went wrong matter most. Remove anything personal, such as your user name in file paths.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, other mods you run, whether it happens every time.

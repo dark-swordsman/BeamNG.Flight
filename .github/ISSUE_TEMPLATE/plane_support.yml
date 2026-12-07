@@ -1,0 +1,34 @@
+name: Plane support request
+description: Ask for a plane to be supported, or report how one flies with the mod.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Planes without a profile get the instruments and the autopilot's lateral modes; a profile adds the vertical modes and SPD. See [Planes](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/planes.md). Wrote a profile yourself? Attach it here or open a pull request ([CONTRIBUTING.md](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/CONTRIBUTING.md#contributing-a-plane-profile)).
+  - type: input
+    id: mod
+    attributes:
+      label: Plane mod
+      description: Its name, version, and where to get it (a link to the BeamNG repository, forum thread or other page).
+      placeholder: "Example Jet 1.2, https://..."
+    validations:
+      required: true
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle name
+      description: The plane's vehicle model, i.e. its folder under `vehicles/` in the mod's zip, if you know it.
+      placeholder: "examplejet"
+  - type: textarea
+    id: works
+    attributes:
+      label: What works and what doesn't
+      description: Do the instruments read right? Which autopilot modes work, and what does the plane do in the ones that don't? What does the message line under the autopilot panel say?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Its controls (throttle, flaps, engine start), versions from **SYS > STATUS**, `beamngFlight` log lines if something errors.

@@ -33,7 +33,7 @@ should climb. Pressing ALT, VS or FLC says "vertical modes need a profile for <v
 plane keeps its throttle, so it's off too. The autopilot panel shows this as soon as you're in the plane: the buttons
 it can't use are dimmed, and a line under them says why.
 
-**To get a plane supported,** [open a plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)
+**To get a plane supported,** [open a plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new?template=plane_support.yml)
 with the plane mod's name and where to get it.
 
 ### Writing a profile yourself

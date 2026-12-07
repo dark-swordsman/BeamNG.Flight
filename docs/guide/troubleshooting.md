@@ -60,7 +60,7 @@ The game writes `beamng.log` in its user folder (next to `mods/` and `settings/`
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/dark-swordsman/BeamNG.Flight/issues/new) with:
+[Open an issue](https://github.com/dark-swordsman/BeamNG.Flight/issues/new?template=bug_report.yml) with:
 
 - the versions from the MFD's **SYS > STATUS** (game, BeamNG.Earth, this mod);
 - the plane;

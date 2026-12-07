@@ -74,7 +74,7 @@ To send one in:
    it flies under the autopilot, anything odd. The other `.md` files there are examples. They stay out of the release.
 3. Add the plane to the table in [docs/guide/planes.md](docs/guide/planes.md#which-planes-work), with what you tested.
 4. Open a pull request, or attach the files to a
-   [plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose) if git isn't your thing.
+   [plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new?template=plane_support.yml) if git isn't your thing.
 
 Say which modes you flew and how (climbs, descents, holding altitude, turns, SPD), and on which version of the plane
 mod.

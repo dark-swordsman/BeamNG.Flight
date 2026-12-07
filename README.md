@@ -77,7 +77,7 @@ Known limits for now:
 - Planes without a profile get the autopilot's lateral modes only.
 - The instruments can't be moved yet, only resized (SYS page).
 
-**Found a bug or have an idea? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new)**
+**Found a bug or have an idea? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose)**
 
 ## Development
 
