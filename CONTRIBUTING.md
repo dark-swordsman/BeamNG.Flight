@@ -31,7 +31,7 @@ You need BeamNG.drive, and for most features [BeamNG.Earth](https://github.com/T
 
 ## Reload after an edit
 
-- **UI** (`ui/`): F5.
+- **UI** (`ui/`): changes show by themselves when you save; F5 if one doesn't.
 - **Vehicle Lua** (`lua/vehicle/`): Ctrl+R in the plane.
 - **Game-side Lua** (`lua/ge/`): the Mod Dev Tools app, or in the game's Lua console (GE context):
   `extensions.unload('beamngFlight_core'); extensions.load('beamngFlight_core')`. Ctrl+L also works, but it reloads

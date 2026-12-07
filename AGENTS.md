@@ -96,8 +96,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   `coredumpctl list` / `coredumpctl info <pid>`; never copy the core itself (gigabytes).
 
 - Development: the repo is symlinked as `<user folder>/mods/unpacked/beamng_flight` (the game follows symlinks).
-  Reload vehicle Lua with Ctrl+R, the UI with F5. Ctrl+L (all GE Lua) also restarts much of BeamNG.Earth and takes a
-  while: to reload only our GE code, run `extensions.unload('beamngFlight_core'); extensions.load('beamngFlight_core')`
+  Reload vehicle Lua with Ctrl+R. UI files reload by themselves when saved (docs/QUIRKS.md): don't reload the UI
+  or ask for F5 after a UI edit; F5 only if a change doesn't show. Ctrl+L (all GE Lua) also restarts much of
+  BeamNG.Earth and takes a while: to reload only our GE code, run `extensions.unload('beamngFlight_core'); extensions.load('beamngFlight_core')`
   in the game's Lua console (GE context). Ask for Ctrl+L only when that isn't enough.
 - Dev tools: `dev/beamng_flight_dev/` is a separate, development-only mod (linked as
   `<user folder>/mods/unpacked/beamng_flight_dev`; never released: `dev/` isn't a game folder). Its UI app "Mod Dev
