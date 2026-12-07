@@ -9,12 +9,10 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #15 airport lights: runway edge / threshold (and the light layer)
-2. #58 PAPI
-3. #59 approach lights, REIL, sequenced flashers
-4. #60 beacon
-5. #61 ATIS (first radio function)
-6. #4 rudder / yaw damper
+1. #59 approach lights, REIL, sequenced flashers
+2. #60 beacon
+3. #61 ATIS (first radio function)
+4. #4 rudder / yaw damper
 
 No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
 feels like it makes sense (dark decides). Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
