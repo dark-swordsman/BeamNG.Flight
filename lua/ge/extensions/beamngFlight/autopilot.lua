@@ -73,6 +73,7 @@ local prof, profModel = nil, nil
 -- say before the pilot presses anything that a plane has no vertical modes or no SPD (#66). model = false: not looked
 -- up yet.
 local look = { model = false }
+local prevModel   -- the model the message line was last about (see M.update)
 local sendIn = 0
 local saveIn = 0
 local resume, resumeWait = nil, 0   -- the snapshot to restore after a reload
@@ -265,6 +266,11 @@ function M.command(name, arg, ctx, flight)
       ap.lat = ap.hdg and 'HDG' or 'ROL'
     end
   elseif name == 'alt' or name == 'vs' or name == 'flc' then
+    -- what the plane can't do at all is said first, before engaging: otherwise ALT on a plane without a profile
+    -- engaged the autopilot in ROL and only then refused (or, parked, answered "too slow" instead; #66)
+    if look.isPlane and look.model == ctx.model and not look.vertical then
+      say('vertical modes need a profile for ' .. tostring(ctx.model)); return
+    end
     if not engage(ctx, flight) then return end
     if not (prof and prof.pitchSign) then say('vertical modes need a profile for ' .. tostring(ctx.model)); return end
     local mode = name:upper()
@@ -406,6 +412,11 @@ function M.update(dt, ctx, flight)
     if ctx.plane and ctx.model then p, name = loadProfile(ctx.model) end
     look = { model = ctx.model, isPlane = ctx.plane, name = p and p.name, generic = name == 'default',
              vertical = p ~= nil and p.pitchSign ~= nil, spd = p ~= nil and p.throttle ~= nil }
+    -- the message line stays until the next message (a disconnect reason must stay readable), but one about the
+    -- previous vehicle ("not a plane") doesn't apply to this one
+    -- (known model to another known one: while a vehicle reloads its model is briefly unknown)
+    if ctx.model and prevModel and ctx.model ~= prevModel then ap.msg = nil end
+    prevModel = ctx.model or prevModel
   end
   if resume then tryResume(dt, ctx, flight) end
   saveIn = saveIn - dt
