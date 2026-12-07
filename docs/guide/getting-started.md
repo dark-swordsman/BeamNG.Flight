@@ -18,7 +18,12 @@ folder's `mods/` folder (the one next to `settings/`). Don't unpack the zip.
 
 ## Put the instruments on screen
 
-The mod is one UI app, and the game doesn't add it to your screen by itself. You add it once:
+The mod is one UI app. **With BeamNG.Earth** it's set up for you: the first time the mod runs, it copies the UI
+layout you use on BeamNG.Earth into a new layout called **BeamNG.Flight**, adds the instruments to it and switches to
+it. A game message says so. To go back, pick your old layout in the UI apps editor's layout menu: the mod won't switch
+again. Deleting the BeamNG.Flight layout makes the mod set it up again next time.
+
+**Without BeamNG.Earth**, or to add it to another layout, add it once by hand:
 
 1. In the game, open the UI apps editor (the menu's **UI Apps**, then **Edit apps**).
 2. Click **Add app** and pick **BeamNG.Flight**.

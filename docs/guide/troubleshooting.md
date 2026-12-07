@@ -2,8 +2,8 @@
 
 ## Nothing shows
 
-- **The app isn't on your screen.** It isn't added by itself: see
-  [Getting started](getting-started.md#put-the-instruments-on-screen).
+- **The app isn't on your screen.** With BeamNG.Earth, check that the **BeamNG.Flight** layout is the one in use;
+  elsewhere, add the app by hand. See [Getting started](getting-started.md#put-the-instruments-on-screen).
 - **You hid it.** Press **Alt+0**, or the game's Alt+U if the whole UI is gone.
 - **"Waiting for beamngFlight_core…"** on the PFD: the mod's game-side code isn't running. Check that the mod is
   enabled in the game's mod manager, then look in the log (below).

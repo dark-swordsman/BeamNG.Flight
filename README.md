@@ -47,9 +47,10 @@ Either from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from th
 
 ## Quick start
 
-1. **Add the app.** The game doesn't put it on screen by itself: open the UI apps editor (**UI Apps > Edit apps**),
-   click **Add app**, pick **BeamNG.Flight** and save. It covers the screen and places its own instruments: the PFD
-   bottom middle, the autopilot panel next to it, the MFD top right.
+1. **The instruments.** With BeamNG.Earth, the mod makes a "BeamNG.Flight" UI layout (your BeamNG.Earth layout plus
+   the instruments) and switches to it the first time. Elsewhere, add the app yourself: UI apps editor
+   (**UI Apps > Edit apps**), **Add app**, **BeamNG.Flight**, save. The PFD sits bottom middle, the autopilot panel
+   next to it, the MFD top right.
 2. **Alt+0** hides or shows the instruments.
 3. **Zero the radar altimeter** once per plane: parked, MFD **SYS** page, **ZERO RA**.
 4. In the air, **Alt+1** engages the autopilot. Set the bugs on its panel (scroll on a value) and pick a mode: HDG,

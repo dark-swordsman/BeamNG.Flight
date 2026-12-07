@@ -30,6 +30,8 @@ package.loaded['beamngFlight/clock'] = nil
 local clock = require('beamngFlight/clock')
 package.loaded['beamngFlight/lights'] = nil
 local lights = require('beamngFlight/lights')
+package.loaded['beamngFlight/layout'] = nil
+local layout = require('beamngFlight/layout')   -- the "BeamNG.Flight" UI layout, made once (#74)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -86,6 +88,7 @@ local lastTerrainErr = nil
 local lastDirectErr = nil
 local lastClockErr = nil
 local lastLightsErr = nil
+local lastLayoutErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -496,6 +499,7 @@ function M.onExtensionLoaded()
   clock.init(function(level, msg) log(level, msg) end)
   local lok, lerr = pcall(lights.init, function(level, msg) log(level, msg) end, airports)
   if not lok then log('E', 'lights.init: ' .. tostring(lerr)) end
+  pcall(layout.init, function(level, msg) log(level, msg) end)
 end
 
 -- BeamNG.Earth moved the world's origin (its API's event): the airport lights follow
@@ -533,6 +537,9 @@ function M.onUpdate(dtReal, dtSim)
   local lok, lerr = pcall(lights.update, dtReal)
   if not lok and tostring(lerr) ~= lastLightsErr then log('E', 'lights: ' .. tostring(lerr)) end   -- (once)
   lastLightsErr = not lok and tostring(lerr) or nil
+  local yok, yerr = pcall(layout.update, dtReal)   -- (it reports its own failures; this catches the rest, once)
+  if not yok and tostring(yerr) ~= lastLayoutErr then log('E', 'layout: ' .. tostring(yerr)) end
+  lastLayoutErr = not yok and tostring(yerr) or nil
   lightIn = lightIn - dtReal
   if lightIn <= 0 then
     lightIn = LIGHT_EVERY_S
@@ -556,6 +563,11 @@ function M.onUpdate(dtReal, dtSim)
         reason = lastLightsErr or ls.reason }
     end
     state.lights = ls
+    -- the layout's set-up on the PFD's status line only when it failed
+    local ys = layout.status()
+    if lastLayoutErr or ys.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'layout', name = 'UI layout', state = 'error', reason = lastLayoutErr or ys.reason }
+    end
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()
       direct.update(dtReal, state)

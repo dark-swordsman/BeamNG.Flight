@@ -237,12 +237,15 @@ export function hello(on) { core("hello", [String(on)]) }
 // optional #anchor; none: the guide's index.
 // LATER: if the guide gets a home on an allowed domain (a beamng.com mod page or forum thread), open that instead.
 export const GUIDE_URL = "https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/"
+export const GUIDE_SHORT = "github.com/dark-swordsman/BeamNG.Flight (docs/guide)"   // easy to type
 export const NOTICE = reactive({ text: "", n: 0 })   // n: bumped each time, so the same text shows again
 export function openGuide(page) {
   const [file, anchor] = (page || "README").split("#")
   const url = GUIDE_URL + file + ".md" + (anchor ? "#" + anchor : "")
   copyText(url).then(ok => {
-    NOTICE.text = ok ? "Guide link copied: paste it into your browser" : "Couldn't copy the link: the address is on the HELP page"
+    // (ok can be true and still nothing reach the system clipboard: the native Linux build, 2026-12-06; so the short
+    // address goes along either way)
+    NOTICE.text = (ok ? "Guide link copied. " : "") + "Guide: " + GUIDE_SHORT
     NOTICE.n++
   })
 }
