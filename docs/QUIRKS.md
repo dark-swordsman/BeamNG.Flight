@@ -154,6 +154,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   `guihooks.trigger("onBNGAPICallback", id, <code>)`, so `code` must be one Lua expression (`a and { x = a.f() }`);
   statements (`local x = ... return x`) are a syntax error in the log ("while executing this line") and the callback
   never comes. Without a callback, statements are fine.
+- (2026-12-07, #59) Far terrain is drawn coarser than it is: lights 0.6-3 m above BeamNG.Earth's ground height,
+  off the runway pavement, were hidden behind it from ~700 m on (KDEN 16R from 1.2 km; 13 m above showed them). No
+  call reads the drawn height: `be:getSurfaceHeightBelow(pos)` gives the collision height, equal to
+  `beamngEarth_api.groundHeight`; `castRayStatic(pos, dir, dist)` returned no hit there. Runway pavement isn't
+  affected. Our approach lights rise with distance instead (lights.lua `liftApproach`). Also: right after the camera
+  jumps somewhere, `groundHeight` can answer from coarse data (heights 3.5 m off from a later build) or nil.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

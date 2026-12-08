@@ -131,7 +131,7 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   later (#39).
 - **Approach lights and REIL** (#59; layouts JO 6850.2C Figures 2-1 to 2-4 and 4-1, references "Approach light
   systems"): the ALSF-2's and MALSR's lights placed exactly as the figures give them, on the extended centre line
-  from the landing threshold, each bar's ground height taken once on the centre line. Steady approach lights are
+  from the landing threshold, each bar's ground height taken once on the centre line. They stand 3 m up (masts) plus 1 % of their distance from the camera, at most 30 m (`liftApproach`, each second): the engine draws far terrain coarser and higher than its real height and hid them beyond ~700 m (KDEN, 2026-12-07; dark chose this over a fixed height). Steady approach lights are
   TSStatics in a set on the threshold line, shown from the approach side only (they're aimed into the approach); the
   ALS's green threshold bar replaces the runway's own green threshold lights at that end (a displaced threshold keeps
   its wing bars and gets no ALS bar). The ALSF-2's lights that only its full mode shows (bars between the SSALR's,

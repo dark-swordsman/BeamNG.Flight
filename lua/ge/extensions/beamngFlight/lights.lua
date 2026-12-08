@@ -67,6 +67,15 @@ local CFG = {
   materialsS = 1,         -- how often brightness is worked out again (dark: 1 s)
   halo = 1.6,             -- the halo's size near (m): the shape's scale
   lift = 0.6,             -- the halo's centre above the ground (m)
+  -- approach lights and REIL (#59): real ones stand on masts a few metres up, so 3 m near. Far away the engine draws
+  -- the terrain coarser and higher than its real height (no call reads the drawn height: the collision height,
+  -- be:getSurfaceHeightBelow, matches groundHeight), which hid lights off the pavement beyond ~700 m (KDEN 16R,
+  -- 2026-12-07: 3 m still hid the inner bars from 1.2 km, 13 m showed them all). So they rise with distance from the
+  -- camera: alsLiftPerM x the distance on top, at most alsLiftMax, set in the brightness pass. dark chose this
+  -- (2026-12-07) after a fixed 3 m fell short.
+  alsLift = 3,
+  alsLiftPerM = 0.01,     -- 10 m at 1 km
+  alsLiftMax = 30,
   removePerFrame = 300,   -- Forest items removed a frame at most (QUIRKS: batches are safe)
   buildMsPerFrame = 2,    -- time a frame for making objects
   groundPerS = 150,       -- new ground heights asked a second (x 4 lattice corners; BeamNG.Earth's cap ~2000 for all)
@@ -454,6 +463,32 @@ local function updateMaterials(api)
   papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
 end
 
+-- Approach lights and REIL up by their distance from the camera (CFG.alsLiftPerM): far terrain is drawn higher than
+-- it is. l.z stays the light's own height (ground + CFG.alsLift); only the object moves, and only when its lift
+-- changed by more than half a metre.
+-- PERFORMANCE: a pass over every approach light each second (~3000 at KDEN with its 12 ALSF-2 ends, a setPosition
+-- for each that moved half a metre: most of them at speed). Fine so far; if it shows in frame times, spread it over
+-- frames or skip airports far enough that the lift is at its cap.
+local function liftApproach()
+  local cam = core_camera.getPosition()
+  local p = vec3()
+  for _, a in pairs(airports) do
+    if a.built and a.lights then
+      for _, l in ipairs(a.lights) do
+        if l.lift and l.obj then
+          local dx, dy = l.x - cam.x, l.y - cam.y
+          local up = math.min(CFG.alsLiftMax, CFG.alsLiftPerM * math.sqrt(dx * dx + dy * dy))
+          if not l.up or math.abs(up - l.up) > 0.5 then
+            l.up = up
+            p:set(l.x, l.y, l.z + up)
+            l.obj:setPosition(p)
+          end
+        end
+      end
+    end
+  end
+end
+
 -- ---- objects: pools, adopting what a last load left ---------------------------------------------------------------
 
 local function ensureGroup()
@@ -587,7 +622,7 @@ local function approachLights(e, system, half, px, py, add, newSet, flash)
     local s, o = stFt * FT, offFt * FT
     local cx, cy = e.tx + e.ox * s, e.ty + e.oy * s
     local l = add(cx + px * o, cy + py * o, kind, set, 'out')
-    if l then l.gx, l.gy, l.mode = cx, cy, mode end
+    if l then l.gx, l.gy, l.mode, l.lift = cx, cy, mode, CFG.alsLift end
     return l
   end
   local halfFt = half / FT
@@ -852,12 +887,12 @@ local function buildStep(api)
     if not l.z then
       local key = l.gx and string.format('%.1f:%.1f', l.gx, l.gy)
       if key and a.ground[key] then
-        l.z = a.ground[key] + CFG.lift
+        l.z = a.ground[key] + (l.lift or CFG.lift)
       elseif groundBudget >= 1 then
         groundBudget = groundBudget - 1
         local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
         if z then
-          l.z = z + CFG.lift
+          l.z = z + (l.lift or CFG.lift)
           if key then a.ground[key] = z end
         else
           missing = missing + 1
@@ -1076,7 +1111,7 @@ function M.update(dtReal, dtSim)
   refreshIn = refreshIn - dtReal
   if refreshIn <= 0 then refreshIn = CFG.refreshS; refresh(api) end
   materialsIn = materialsIn - dtReal
-  if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api) end
+  if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api); liftApproach() end
   buildStep(api)
   switchSides()
   updatePapi()
@@ -1103,7 +1138,7 @@ function M.rebased()
         local x, y, z = api.fromOldFrame(l.x, l.y, l.z)
         if not x then dropAirport(a); break end
         l.x, l.y, l.z = x, y, z
-        if l.obj then l.obj:setPosition(vec3(x, y, z)) end
+        if l.obj then l.obj:setPosition(vec3(x, y, z + (l.up or 0))) end
         if l.papi then
           local ax, ay = api.fromOldFrameDir(l.papi.ax, l.papi.ay, 0)
           if ax then l.papi.ax, l.papi.ay = ax, ay end

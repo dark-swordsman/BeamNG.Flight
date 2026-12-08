@@ -84,9 +84,11 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   lives saying what it does and how it behaves (e.g. how a mode arms, captures and hands over to the next), in plain
   words with terms spelled out once, and where it follows real units, the `docs/references/` file it comes from. Add
   it when writing the feature, and fill it in when touching older code that lacks one.
-- An improvement that isn't worth an issue yet (a better way, a known limit, an automatic version of something
-  manual) goes in a `-- LATER:` (`// LATER:` in JS) comment where it would change the code. Grep `LATER:` to find
-  them; promote one to an issue when it becomes real work.
+- Code tags: what isn't worth an issue yet goes in a tagged comment where it would change the code (`-- TAG:` in Lua,
+  `// TAG:` in JS), so it can be found by grep and gone through when there's time (`grep -rnE '(LATER|PERFORMANCE):'
+  lua ui dev`). Promote one to an issue when it becomes real work. The tags (add one here before using it):
+  - `LATER:` an improvement: a better way, a known limit, an automatic version of something manual.
+  - `PERFORMANCE:` a known cost to keep an eye on: what it costs, when it would matter, and the cheaper way if it does.
 
 ## Testing and releases
 
