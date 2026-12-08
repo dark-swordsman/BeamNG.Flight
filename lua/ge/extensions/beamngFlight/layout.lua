@@ -7,7 +7,9 @@
 --   BeamNG.Earth now. The UI's Getting Started panel (shared/welcome.vue) then explains, and offers more:
 --   - fresh(picks): another fresh layout with the suggestions the player ticked;
 --   - copy(file): a copy of any layout the player has, plus our app (they trim its car apps themselves);
---   - use(file): which layout BeamNG.Earth uses.
+--   - use(file): which layout BeamNG.Earth uses;
+--   - back: the layout BeamNG.Earth used before ours (kept as BEFORE_KEY in settings.json at the first start; for a
+--     player who had our layout already, BeamNG.Earth's own), for a player who'd rather not have ours.
 --   Every layout made is a new file ("BeamNG.Flight", "BeamNG.Flight 2", ...): a layout the player has is never
 --   changed or overwritten. Once the first file exists, nothing is chosen for the player again (switching to another
 --   layout in the game's UI Apps sticks).
@@ -41,7 +43,10 @@ local TRY_S = 2          -- ask again this often while the game's layout module 
 local MAX_TRIES = 150    -- then give up (5 minutes), logged
 local MSG_S = 10
 
+local BEFORE_KEY = 'layoutBefore'   -- settings.json: the file BeamNG.Earth used before the first start switched
+
 local log = function() end
+local store = nil                    -- the settings store (beamngFlight/settings.lua: get, set), from init
 local status = { state = 'inactive', reason = 'not tried yet' }
 local tryIn, tries = 0, 0
 local done = false
@@ -72,6 +77,20 @@ local function earthLayout(L, all)
     end
   end
   return own or first
+end
+
+-- the layout to go back to: the one kept at the first start while it still exists, else the type's own (BeamNG.Earth's
+-- layout, the player's copy of it or the stock one); nil if neither
+local function beforeLayout(all)
+  local kept = store and store.get()[BEFORE_KEY]
+  local own
+  for _, l in ipairs(all) do
+    if l.type == EARTH_TYPE and l.filename then
+      if l.filename == kept then return l end
+      if l.filename:lower():match('/' .. EARTH_TYPE:lower() .. '%.uilayout%.json$') then own = l end
+    end
+  end
+  return own
 end
 
 local function hasApp(layout, name)
@@ -138,6 +157,8 @@ end
 local function firstStart(L)
   if FS:fileExists(FILE) then return finish('ok', FILE .. ' exists (left as the player has it)') end
   if not earthLayout(L) then return finish('inactive', 'no BeamNG.Earth layout (type ' .. EARTH_TYPE .. '): nothing made') end
+  local before = earthLayout(L)
+  if store then store.set(BEFORE_KEY, before.filename) end   -- (for "switch back", before ours takes its place)
   local picks = {}
   for _, s in ipairs(SUGGESTIONS) do picks[s.app] = s.on end
   local file = makeFresh(L, picks)
@@ -154,7 +175,7 @@ local function firstStart(L)
   end
 end
 
-function M.init(logFn) log = logFn or log end
+function M.init(logFn, settingsStore) log = logFn or log; store = settingsStore end
 
 function M.update(dt)
   if done then return end
@@ -199,7 +220,9 @@ function M.list()
   for _, s in ipairs(SUGGESTIONS) do
     if installed(s) then sugg[#sugg + 1] = { app = s.app, name = s.name, why = s.why, on = s.on } end
   end
-  return { used = used.filename, layouts = layouts, suggestions = sugg }
+  local before = beforeLayout(all)
+  return { used = used.filename, layouts = layouts, suggestions = sugg,
+    before = before and { file = before.filename, title = tostring(before.title or before.filename) } or nil }
 end
 
 -- The panel's buttons: 'fresh' (arg: the ticked suggestions' app names, comma-separated), 'copy' (arg: a layout's
@@ -216,13 +239,18 @@ function M.act(cmd, arg)
     file = makeCopy(L, tostring(arg))
   elseif cmd == 'use' then
     file = tostring(arg)
+  elseif cmd == 'back' then
+    local b = beforeLayout(L.getAvailableLayouts())
+    if not b then error('no layout to go back to') end
+    file = b.filename
   else
     error('unknown layout command ' .. tostring(cmd))
   end
   local now = use(L, file)
   log('I', 'layout: ' .. cmd .. ' -> ' .. file .. (now and ' (in use now)' or ''))
-  return (cmd == 'use' and 'BeamNG.Earth uses ' or 'Made ') .. file:match('([^/]+)%.uilayout%.json$') ..
-    (now and (cmd == 'use' and ' now.' or ', in use now.') or (cmd == 'use' and ' from its next start.' or ', used on BeamNG.Earth.'))
+  local switched = cmd == 'use' or cmd == 'back'
+  return (switched and 'BeamNG.Earth uses ' or 'Made ') .. file:match('([^/]+)%.uilayout%.json$') ..
+    (now and (switched and ' now.' or ', in use now.') or (switched and ' from its next start.' or ', used on BeamNG.Earth.'))
 end
 
 return M

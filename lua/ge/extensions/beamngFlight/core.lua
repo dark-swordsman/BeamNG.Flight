@@ -387,8 +387,8 @@ function M.settings(cmd, key, value)
   if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
 end
 
--- the UI layouts (the Getting Started panel, ui/.../shared/welcome.vue; beamngFlight/layout.lua): 'list', or 'fresh' /
--- 'copy' / 'use' with arg. Answered with UI_LAYOUTS_EVENT: layout.list() plus msg (what was done) or error.
+-- the UI layouts (the settings panel and Getting Started, ui/.../shared/layouts.vue, welcome.vue; beamngFlight/layout.lua):
+-- 'list', 'back', or 'fresh' / 'copy' / 'use' with arg. Answered with UI_LAYOUTS_EVENT: layout.list() plus msg (what was done) or error.
 function M.layout(cmd, arg)
   local out
   local ok, err = pcall(function()
@@ -520,7 +520,7 @@ function M.onExtensionLoaded()
   clock.init(function(level, msg) log(level, msg) end)
   local lok, lerr = pcall(lights.init, function(level, msg) log(level, msg) end, airports)
   if not lok then log('E', 'lights.init: ' .. tostring(lerr)) end
-  pcall(layout.init, function(level, msg) log(level, msg) end)
+  pcall(layout.init, function(level, msg) log(level, msg) end, settings)
 end
 
 -- BeamNG.Earth moved the world's origin (its API's event): the airport lights follow

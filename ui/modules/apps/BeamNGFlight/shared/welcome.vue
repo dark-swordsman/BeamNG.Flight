@@ -2,7 +2,9 @@
      at each start (each UI load) until "Don't show this again" is ticked (WELCOME in common.js, kept in settings.json);
      the settings panel's GENERAL tab and HELP's quick reference open it again. It says where the instruments are and
      what to do first, and leads to the settings panel's UI LAYOUTS tab (layouts.vue) to pick the screen layout. The
-     first start already made a fresh layout for flying and switched to it (Lua: beamngFlight/layout.lua). -->
+     first start already made a fresh layout for flying and switched to it (Lua: beamngFlight/layout.lua).
+     SWITCH BACK returns BeamNG.Earth to the layout it used before ours (layout.lua 'back'). That takes our app off
+     the screen, this panel with it, so it asks first and says how to come back (the game's HUD Layouts). -->
 <template>
   <div class="bnf-box bnf-window" @wheel.prevent.stop="scrollWheel">
     <div class="head">
@@ -19,8 +21,20 @@
 
       <h5>SCREEN LAYOUT</h5>
       <p>On BeamNG.Earth you're on a UI layout made for flying: the instruments and BeamNG.Earth's credits, connection
-        and status bar, none of the car apps. To make another one, copy one of yours or switch back:</p>
-      <div class="row"><span class="bnf-btn" @click="layouts">CHOOSE A LAYOUT…</span></div>
+        and status bar, none of the car apps. Make or pick another, or switch back to the one you had:</p>
+      <div v-if="!confirm" class="row">
+        <span class="bnf-btn" @click="layouts">CHOOSE A LAYOUT…</span>
+        <span v-if="back" class="bnf-btn danger" :title="'BeamNG.Earth goes back to ' + back.title" @click="confirm = true">SWITCH BACK</span>
+      </div>
+      <div v-else class="confirm">
+        <p>Back to <b>{{ back.title }}</b>: the instruments leave the screen. To come back to them, open the game's
+          menu → <b>UI Apps</b>, and under <b>HUD Layouts</b> press <b>Use</b> on <b>{{ usedTitle }}</b>.</p>
+        <div class="row">
+          <span class="bnf-btn danger" @click="layout('back'); confirm = false">SWITCH BACK</span>
+          <span class="bnf-btn" @click="confirm = false">CANCEL</span>
+        </div>
+      </div>
+      <p v-if="data && data.error" class="err">{{ data.error }}</p>
     </div>
     <div class="foot">
       <label class="tick"><input type="checkbox" :checked="WELCOME.off" @change="setWelcomeOff($event.target.checked)" /> Don't show this again</label>
@@ -30,7 +44,26 @@
 </template>
 
 <script setup>
-import { WELCOME, PANEL, setWelcomeOff, scrollWheel } from "./common.js"
+import { ref, computed, onMounted } from "vue"
+import { useEvents } from "@/services/events"
+import { WELCOME, PANEL, setWelcomeOff, scrollWheel, layout } from "./common.js"
+
+// the layouts (Lua's layout.list()): the one to go back to, while BeamNG.Earth uses another
+const data = ref(null)
+const confirm = ref(false)
+useEvents().on("BeamNGFlightLayouts", d => { data.value = d || {} })
+const back = computed(() => { const d = data.value; return d && d.before && d.before.file !== d.used ? d.before : null })
+const usedTitle = computed(() => {
+  const d = data.value, l = d && Array.isArray(d.layouts) && d.layouts.find(x => x.file === d.used)
+  return l ? l.title : "BeamNG.Flight"
+})
+onMounted(() => layout("list"))
 
 function layouts() { WELCOME.open = false; PANEL.tab = "layouts"; PANEL.open = true }
 </script>
+
+<style scoped>
+.danger { background: #b71c1c; border-color: #e57373; color: #fff; }
+.confirm { margin-top: 4px; padding: 4px 8px; border-left: 3px solid #e57373; background: rgba(183, 28, 28, 0.12); }
+.err { color: var(--bnf-warn); }
+</style>

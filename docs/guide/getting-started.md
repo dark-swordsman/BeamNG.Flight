@@ -23,7 +23,10 @@ called **BeamNG.Flight** for flying and switches to it. It has the instruments, 
 and BeamNG.Earth's credits, connection and status bar: none of the car apps (speedometer, drag race, powertrain).
 
 Then the **Getting Started** panel comes up in the middle of the screen with the basics. It comes up at every start
-until you tick **Don't show this again**; the settings (below) and the HELP page open it again.
+until you tick **Don't show this again**; the settings (below) and the HELP page open it again. Its **SWITCH BACK**
+puts back the layout BeamNG.Earth used before (for a player who had BeamNG.Flight's layout already, BeamNG.Earth's
+own). The instruments leave the screen with it; to get them back, open the game's menu → **UI Apps** and under
+**HUD Layouts** press **Use** on BeamNG.Flight.
 
 ### The settings and UI layouts
 
