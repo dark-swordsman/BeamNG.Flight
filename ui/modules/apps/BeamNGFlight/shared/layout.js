@@ -10,7 +10,7 @@
 //   fold   folded to its top bars (the MFD's own button: page bar and data bar stay, the page and softkeys go)
 // Positions are in vh too, so parts placed side by side stay side by side whatever the screen's shape. A drag ends
 // with the part anchored to the third of the screen it's in (fromRect), so on a different screen it keeps its corner.
-// Edit mode (LAYOUT.editing) shows handles on every part; the dock, the SYS page and the beamngFlight_layoutEdit
+// Edit mode (LAYOUT.editing) shows handles on every part; the dock, the settings panel and the beamngFlight_layoutEdit
 // input action (Alt+9) open it.
 import { reactive } from "vue"
 import { storeSetting } from "./common.js"

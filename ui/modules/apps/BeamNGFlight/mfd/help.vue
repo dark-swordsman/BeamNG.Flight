@@ -23,8 +23,8 @@
         <div v-if="HELP.chapter === 'quick'" class="quick">
           <section>
             <h3>FIRST TIME</h3>
-            <p><b>Getting started:</b> <a class="open" @click.stop="WELCOME.open = true">the welcome panel</a>: the basics, and
-              the screen layouts for flying.</p>
+            <p><b>Getting started:</b> <a class="open" @click.stop="WELCOME.open = true">the welcome panel</a>: the basics. The plane
+              icon left of the autopilot has the <b>SETTINGS</b>: the instruments' places, the screen layouts.</p>
             <p><b>Radar altimeter:</b> parked on level ground, SYS → ZERO RA. Once per plane model; until then RA reads amber.</p>
             <p><b>Plane without a profile:</b> the autopilot flies HDG and NAV, not ALT, VS or FLC
               (<a class="go" data-go="planes#what-a-plane-without-a-profile-gets">Planes</a>).</p>
@@ -129,7 +129,7 @@ onBeforeUnmount(() => { if (ro) ro.disconnect() })
 // the default bindings (settings/inputmaps/keyboard_beamngFlight.json)
 const KEYS = [
   ["Alt+0", "hide / show the instruments"],
-  ["Alt+9", "edit the layout (also: the plane icon, SYS)"],
+  ["Alt+9", "edit the layout (also: the plane icon, its SETTINGS)"],
   ["Alt+1", "autopilot on / off"],
   ["Alt+2 3 4 5", "HDG, ALT, VS, FLC"],
   ["Alt+H / J", "heading bug −5° / +5°"],

@@ -20,13 +20,13 @@ whenever a new value looks like a preference rather than a fact.
 
 | setting | default | where |
 |---|---|---|
-| Show the Getting Started panel at each start ("Don't show this again") | shown | `gettingStartedOff` in settings.json (`WELCOME_OFF`, `ui/modules/apps/BeamNGFlight/shared/common.js`) |
+| Show the Getting Started panel at each start ("Don't show this again"; settings panel GENERAL) | shown | `gettingStartedOff` in settings.json (`WELCOME_OFF`, `ui/modules/apps/BeamNGFlight/shared/common.js`) |
 | Apps ticked for a fresh layout | BeamNG.Earth credits, connection, status bar (altitude not) | `SUGGESTIONS`, `lua/ge/extensions/beamngFlight/layout.lua` |
 
 ## The layout (edit mode, #9)
 
-Set by dragging in edit mode (the dock icon's EDIT LAYOUT, SYS SETUP's EDIT LAYOUT, Alt+9) and the dock's tabs, not
-on the SYS page; stored as `layout` in settings.json (one JSON string; before #9 the SYS page's `pfdHeightVh` /
+Set by dragging in edit mode (the dock icon's EDIT LAYOUT, the settings panel's INSTRUMENTS tab, Alt+9) and the
+dock's tabs or that tab; stored as `layout` in settings.json (one JSON string; before #9 the SYS page's `pfdHeightVh` /
 `mfdHeightVh`, carried over once).
 
 | setting | default | where |

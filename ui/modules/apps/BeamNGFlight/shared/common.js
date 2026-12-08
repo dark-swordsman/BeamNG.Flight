@@ -240,7 +240,18 @@ export function hello(on) { core("hello", [String(on)]) }
 export const HELP = reactive({ chapter: "quick", menu: false, top: {} })
 
 // The Getting Started panel (welcome.vue): open or not. It opens by itself at each UI load until the player ticks
-// "Don't show this again" (`off`, stored as WELCOME_OFF in settings.json); SYS and HELP open it again. `decided`: the
-// start of this UI load has been handled (the settings come again after a Lua reload: not a new start).
+// "Don't show this again" (`off`, stored as WELCOME_OFF in settings.json); the settings panel and HELP open it again.
+// `decided`: the start of this UI load has been handled (the settings come again after a Lua reload: not a new start).
 export const WELCOME = reactive({ open: false, off: false, decided: false })
 export const WELCOME_OFF = "gettingStartedOff"
+export function setWelcomeOff(on) { WELCOME.off = on; storeSetting(WELCOME_OFF, on ? true : null) }
+
+// The settings panel (settingsPanel.vue): open or not, and its tab ("general", "instruments", "layouts")
+export const PANEL = reactive({ open: false, tab: "general" })
+
+// The wheel over a window (the settings panel, Getting Started): scrolls the [data-scroll] part under the pointer.
+// Bound with .prevent.stop, so the game's camera doesn't zoom (as over the MFD).
+export function scrollWheel(e) {
+  const el = e.target && e.target.closest && e.target.closest("[data-scroll]")
+  if (el) el.scrollTop += e.deltaY
+}

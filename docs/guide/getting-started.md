@@ -22,9 +22,20 @@ The mod is one UI app. **With BeamNG.Earth** it's set up for you: the first time
 called **BeamNG.Flight** for flying and switches to it. It has the instruments, the game's messages and input hints,
 and BeamNG.Earth's credits, connection and status bar: none of the car apps (speedometer, drag race, powertrain).
 
-Then the **Getting Started** panel comes up in the middle of the screen. It comes up at every start until you tick
-**Don't show this again**; the MFD's SYS page (**GETTING STARTED**) and the HELP page open it again. Besides the
-basics, it handles the layouts for BeamNG.Earth:
+Then the **Getting Started** panel comes up in the middle of the screen with the basics. It comes up at every start
+until you tick **Don't show this again**; the settings (below) and the HELP page open it again.
+
+### The settings and UI layouts
+
+The small plane icon left of the autopilot panel opens a bar; its **SETTINGS** opens BeamNG.Flight's settings, in
+three tabs:
+
+- **GENERAL**: open the Getting Started panel, and whether it shows at each start.
+- **INSTRUMENTS**: show or minimize each instrument, **EDIT LAYOUT** and **RESET** (see
+  [Moving the instruments](#moving-the-instruments)).
+- **UI LAYOUTS**: the layouts for BeamNG.Earth (Getting Started's **CHOOSE A LAYOUT…** opens it too).
+
+On **UI LAYOUTS**:
 
 - **USE**: which of the layouts with the instruments BeamNG.Earth uses.
 - **MAKE FRESH LAYOUT**: another layout like the first one, with the BeamNG.Earth apps you tick.
@@ -61,6 +72,7 @@ The small plane icon left of the autopilot panel is BeamNG.Flight's own. Click i
 - **PFD**, **AP**, **MFD**: one tab per instrument. A lit tab is shown; click it to minimize that instrument and
   again to bring it back. The MFD can also fold to its top two bars (pages and data) with the **–** at the right end of its page bar; **+** or
   a page tab unfolds it.
+- **SETTINGS**: BeamNG.Flight's settings ([above](#the-settings-and-ui-layouts)).
 - **EDIT LAYOUT**: move and resize everything. Drag an instrument to move it, drag a corner to resize it (it keeps its
   shape). Edges snap to the screen's edges and centre lines and to the other instruments; hold **Shift** to place
   freely. The icon can be moved too. **RESET** (press twice) puts everything back; **DONE** ends it.
@@ -70,7 +82,7 @@ BeamNG.Flight show as orange hatched zones with the app's name, and an instrumen
 label: once you press DONE, that app gets the clicks there. Move the instrument, or move or remove the other app in the
 game's UI apps editor.
 
-Edit mode also opens with **Alt+9**, or **EDIT LAYOUT** on the MFD's [SYS page](mfd.md#sys). The layout is kept
+Edit mode also opens with **Alt+9**, or **EDIT LAYOUT** in the settings' INSTRUMENTS tab. The layout is kept
 across restarts. Sizes and places are in proportion to the screen's height, so on another screen the instruments keep
 their corners and sizes.
 

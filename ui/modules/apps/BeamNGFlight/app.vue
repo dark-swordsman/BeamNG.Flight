@@ -7,14 +7,15 @@
      shared/: settings, units, formatting and calls into Lua (common.js), the map's styles (mapStyle.js), the layout.
      Layout (#9): each instrument sits in a Placed box (shared/placed.vue) at the place and size the player gave it
      (shared/layout.js, kept in settings.json). The dock (shared/dock.vue), our small icon, opens a taskbar: a tab per
-     instrument to show / minimize it, and EDIT LAYOUT. In edit mode every box gets move and resize handles and the bar
+     instrument to show / minimize it, EDIT LAYOUT and SETTINGS. In edit mode every box gets move and resize handles and the bar
      on top has RESET and DONE.
      The game uses this file instead of app.js because it sits next to app.json (lua/ge/extensions/ui/apps.lua,
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
      feet and ft/min. The theme (Day / Night) is a class on the root that sets the --bnf-* colours.
      Getting Started (shared/welcome.vue, #84): a panel in the middle that opens by itself at each start until the
-     player turns it off; it explains the basics and makes the UI layouts for flying.
+     player turns it off; it explains the basics. The settings panel (shared/settingsPanel.vue), from the dock's
+     SETTINGS: Getting Started, the instruments' places, and the game's UI layouts for flying (shared/layouts.vue).
      Hide / show: the input action beamngFlight_uiToggle (Alt+0) sends 'BeamNGFlightToggleUi' and the instruments go
      away until it comes again (or the UI reloads); everything keeps running underneath. -->
 <template>
@@ -24,6 +25,7 @@
     <Placed id="mfd" label="MFD" :aspect="4 / 3" :min-vh="24"><Mfd :state="state" :apt="apt" :theme="theme" /></Placed>
     <Placed id="dock" :aspect="1" :min-vh="2"><Dock :parts="PARTS" /></Placed>
     <Welcome v-if="WELCOME.open && !LAYOUT.editing" />
+    <SettingsPanel v-if="PANEL.open && !LAYOUT.editing" :parts="PARTS" />
     <template v-if="LAYOUT.editing">
       <div v-for="(b, i) in LAYOUT.blockers" :key="'b' + i" class="blocker"
         :style="{ left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }">
@@ -45,11 +47,12 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { BUILD, SETTINGS, hello, setting, applySettings, SYS, WELCOME, WELCOME_OFF } from "./shared/common.js"
+import { BUILD, SETTINGS, hello, setting, applySettings, SYS, WELCOME, WELCOME_OFF, PANEL } from "./shared/common.js"
 import { LAYOUT, applyLayout, resetLayout, readScreen, findBlockers } from "./shared/layout.js"
 import Placed from "./shared/placed.vue"
 import Dock from "./shared/dock.vue"
 import Welcome from "./shared/welcome.vue"
+import SettingsPanel from "./shared/settingsPanel.vue"
 import Pfd from "./pfd/pfd.vue"
 import Autopilot from "./autopilot/autopilot.vue"
 import Mfd from "./mfd/mfd.vue"
@@ -83,7 +86,7 @@ events.on("BeamNGFlightSettings", msg => {
 })
 const hidden = ref(false)
 events.on("BeamNGFlightToggleUi", () => { hidden.value = !hidden.value; if (hidden.value) LAYOUT.editing = false })
-// edit mode from the input action beamngFlight_layoutEdit (Alt+9); also from the dock and the SYS page
+// edit mode from the input action beamngFlight_layoutEdit (Alt+9); also from the dock and the settings panel
 events.on("BeamNGFlightEditLayout", () => { LAYOUT.editing = !LAYOUT.editing; if (LAYOUT.editing) hidden.value = false })
 
 // RESET in edit mode asks for a second press within a few seconds (as the MFD's CLR)
@@ -192,6 +195,24 @@ onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.r
   pointer-events: auto; box-sizing: border-box; padding: 6px 8px;
   background: var(--bnf-panel); color: var(--bnf-text); border-radius: 4px; font-size: 13px; line-height: 1.3;
 }
+/* windows in the middle of the screen (settingsPanel.vue, welcome.vue): a head, a body that scrolls, a foot */
+.bnf-window {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40;
+  width: min(40em, 90vw); max-height: 80vh; display: flex; flex-direction: column; padding: 10px 14px;
+  border: 1px solid var(--bnf-bug-line);
+}
+.bnf-window .head { display: flex; align-items: center; margin-bottom: 6px; letter-spacing: .06em; }
+.bnf-window .head b { flex: 1; font-size: 14px; }
+.bnf-window .body { overflow-y: auto; min-height: 0; flex: 1; }
+.bnf-window p { margin: 4px 0; line-height: 1.4; }
+.bnf-window h5 { margin: 10px 0 2px; font-size: 12px; letter-spacing: .06em; }
+.bnf-window .dim { color: var(--bnf-dim); }
+.bnf-window .row { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 3px; }
+.bnf-window .row .name { flex: 1; }
+.bnf-window .tick { display: block; padding: 2px 4px; cursor: pointer; }
+.bnf-window .tick input { vertical-align: middle; margin: 0 4px 0 0; }
+.bnf-window .bnf-btn { font-weight: bold; padding: 2px 10px; }
+.bnf-window .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bnf-line); }
 .bnf-btn {
   display: inline-block; cursor: pointer; user-select: none; text-align: center; border-radius: 3px;
   border: 1px solid var(--bnf-line); background: var(--bnf-btn); padding: 2px 6px; font-size: 12px;
