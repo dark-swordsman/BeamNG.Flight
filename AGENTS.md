@@ -10,7 +10,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   `lua/ge/extensions/beamngFlight/planes/<model>.md` before touching anything for that plane.
 - Work is tracked as GitHub issues on the repo, grouped by milestones that match `docs/ROADMAP.md` (`gh issue list`).
   Open an issue for new work or a deferred idea; reference it in commits (`#12`) and close it when done. Docs hold
-  the specs and findings, issues hold what's left to do.
+  the specs and findings, issues hold what's left to do. Public issues are bugs only: other people's ideas and plane requests start
+  in Discussions (Ideas, Planes), and one becomes an issue, linking the discussion, when dark takes it on.
 - Specs live in `docs/feature-specs/`, one per feature, and only when a feature needs one. `docs/ROADMAP.md` (once
   agreed) holds the milestones.
 - Read the code you're about to hook before writing the hook. Reference copies: BeamNG.Earth at

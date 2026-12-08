@@ -1,11 +1,8 @@
-name: Feature request
-description: An idea for something new, or a change to how something works.
-labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Check the [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues) and the [roadmap](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/ROADMAP.md) first: it may be planned already.
+        Check the [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the [roadmap](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/ROADMAP.md) and the other ideas first: it may be planned already. Ideas the mod takes on become issues, linked from here.
   - type: textarea
     id: what
     attributes:

@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Player guide
     url: https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/README.md
@@ -6,3 +6,9 @@ contact_links:
   - name: Questions
     url: https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/q-a
     about: How do I...? Ask in Discussions (Q&A) rather than opening an issue.
+  - name: Ideas and feature requests
+    url: https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/ideas
+    about: Suggest something new or a change. Ideas the mod takes on become issues.
+  - name: Plane support
+    url: https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/planes
+    about: Ask for a plane to be supported, report how one flies, or share a profile you wrote.

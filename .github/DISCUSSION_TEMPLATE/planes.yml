@@ -1,11 +1,8 @@
-name: Plane support request
-description: Ask for a plane to be supported, or report how one flies with the mod.
-labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Planes without a profile get the instruments and the autopilot's lateral modes; a profile adds the vertical modes and SPD. See [Planes](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/planes.md). Wrote a profile yourself? Attach it here or open a pull request ([CONTRIBUTING.md](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/CONTRIBUTING.md#contributing-a-plane-profile)).
+        Planes without a profile get the instruments and the autopilot's lateral modes; a profile adds the vertical modes and SPD. See [Planes](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/docs/guide/planes.md). One discussion per plane: if there is one already, add to it. Wrote a profile yourself? Attach it here or open a pull request ([CONTRIBUTING.md](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/CONTRIBUTING.md#contributing-a-plane-profile)).
   - type: input
     id: mod
     attributes:

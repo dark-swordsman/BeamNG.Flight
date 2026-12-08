@@ -4,11 +4,12 @@ Thanks for wanting to help. Bug reports, plane profiles, fixes and ideas are all
 up the mod for development and how to send changes in. For how to *use* the mod, see the
 [player guide](docs/guide/README.md).
 
-## Open an issue first
+## Talk first
 
 Work is tracked in [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), grouped by milestones that
-follow [docs/ROADMAP.md](docs/ROADMAP.md). Before you start on something bigger than a typo, open an issue (or comment
-on the existing one) and say what you plan to do. The mod changes fast, and a short talk first saves you from building
+follow [docs/ROADMAP.md](docs/ROADMAP.md). Issues are opened for bugs and for work the mod has taken on; new ideas
+start in [Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/ideas) and become issues when they're picked up. Before you start on something
+bigger than a typo, comment on its issue (or start an idea) and say what you plan to do. The mod changes fast, and a short talk first saves you from building
 something that's already half done or headed another way.
 
 Reference the issue in your commits and pull request (`#12`).
@@ -74,7 +75,7 @@ To send one in:
    it flies under the autopilot, anything odd. The other `.md` files there are examples. They stay out of the release.
 3. Add the plane to the table in [docs/guide/planes.md](docs/guide/planes.md#which-planes-work), with what you tested.
 4. Open a pull request, or attach the files to a
-   [plane support request](https://github.com/dark-swordsman/BeamNG.Flight/issues/new?template=plane_support.yml) if git isn't your thing.
+   [Planes discussion](https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/planes) if git isn't your thing.
 
 Say which modes you flew and how (climbs, descents, holding altitude, turns, SPD), and on which version of the plane
 mod.
