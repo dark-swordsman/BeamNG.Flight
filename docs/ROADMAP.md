@@ -9,11 +9,13 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #84 layout onboarding (Getting Started panel; fresh flight layout or a copy), then the 0.2.0 release (#82)
+1. The 0.2.0 release (#82: notes there, dry run, full smoke test; the smoke test now checks the fresh layout and
+   Getting Started, #84)
 2. #61 ATIS (first radio function)
 3. #4 rudder / yaw damper
 
-Deferred: #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
+Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
+dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
 BeamNG.Earth's server).
 
 Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`. Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
