@@ -69,4 +69,5 @@ on the SYS page; stored as `layout` in settings.json (one JSON string; before #9
 | Airport lights: halo size near (m) | 1.6 | `CFG.halo`, same file |
 | Airport lights: brightness at night | 0.08 | `CFG.nightBase` / `SUN_BRIGHT`, same file |
 | Airport lights: brightness pass (s) | 1 | `CFG.materialsS`, same file |
+| Airport lights: sequenced flashers, time between flashers / how long each stays lit (s) | 1/60 / 1/30 | `SFL.stepS`, `SFL.holdS`, same file |
 | Airport lights: how a halo shrinks with distance (real size to 12 px, then ^0.25, at least 5 px) | | `tools/halo_dae.py` defaults and `CURVE` in lights.lua (must match) |

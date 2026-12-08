@@ -545,7 +545,7 @@ function M.onUpdate(dtReal, dtSim)
   if not tok and tostring(terr) ~= lastTerrainErr then log('E', 'terrain.update: ' .. tostring(terr)) end   -- (once)
   lastTerrainErr = not tok and tostring(terr) or nil
   -- (the airport lights: a part of their own too)
-  local lok, lerr = pcall(lights.update, dtReal)
+  local lok, lerr = pcall(lights.update, dtReal, dtSim)
   if not lok and tostring(lerr) ~= lastLightsErr then log('E', 'lights: ' .. tostring(lerr)) end   -- (once)
   lastLightsErr = not lok and tostring(lerr) or nil
   local yok, yerr = pcall(layout.update, dtReal)   -- (it reports its own failures; this catches the rest, once)

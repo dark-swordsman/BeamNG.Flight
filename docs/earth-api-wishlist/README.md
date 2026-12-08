@@ -29,6 +29,7 @@ need. One file per wish; this page says how the list works and indexes it by the
 | [Ground heights over an area](ground-grid.md) | ground | API | 1 | worked around (`terrain.lua`) |
 | [Live air traffic](air-traffic.md) | traffic | API | 1 | planned hook (#34) |
 | [Smooth weather and wind](weather-smoothing.md) | weather | behaviour | 1 | noted (#44) |
+| [Cloud cover and cloud base in the weather](cloud-base.md) | weather | API | 1 | noted (#59) |
 | [Rebase hitch on fast jets](rebase-hitch.md) | world | behaviour | 1 | noted (#43) |
 | [Town texture load errors flooding the log](town-texture-errors.md) | world | behaviour | 1 | noted |
 | [Open a web page for an add-on](open-page.md) | world | API | 1 | noted |

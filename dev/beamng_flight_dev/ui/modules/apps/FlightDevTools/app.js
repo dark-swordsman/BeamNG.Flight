@@ -43,6 +43,9 @@ angular.module('beamng.apps')
             '<span ng-if="cap.helper" ng-click="capAuto()" style="' + BTN + '{{ cap.mode === \'auto\' ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}" title="lower the cap while the machine\'s CPU stays above 90 % (dev/cpucap.py)">AUTO</span>' +
             '<span ng-if="cap.helper" ng-click="capOff()" style="' + BTN + '{{ cap.mode === \'off\' ? \'opacity:.4;\' : \'\' }}">Off</span></div>' +
           '<div ng-if="cap.helper && cap.total != null" style="opacity:.6;font-size:11px;padding-left:2px;">CPU {{ cap.total | number:0 }} % · BeamNG.Earth {{ cap.earthCpus | number:1 }} CPUs</div>' +
+          '<div ng-if="vis" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;" title="airport lights as if the visibility were this (#59: approach lights by day at 5 mi or less, flashers under 3, the ALSF-2 in full at 3/4 or less)">Lights visibility</span>' +
+            '<span ng-repeat="o in VIS_OPTS" ng-click="setVis(o.m)" style="' + BTN + '{{ vis.m === o.m ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ o.label }}</span></div>' +
           '<div ng-if="msg" style="margin-top:6px;font-size:12px;color:{{ msgColor }};">{{ msg }}</div>' +
         '</div>' +
       '</div>',
@@ -57,6 +60,10 @@ angular.module('beamng.apps')
       scope.trace = null
       scope.cabin = null  // { value, override }
       scope.cap = null    // dev/cpucap.py's answer, { helper = false } while it doesn't answer
+      scope.vis = null    // { m }: the airport lights' test visibility (m, or null: the weather's); null: no lights module
+      scope.VIS_OPTS = [{ label: 'Weather', m: null }, { label: '4 mi', m: 6437 }, { label: '2 mi', m: 3219 },
+        { label: '½ mi', m: 805 }]
+      var LIGHTS = 'package.loaded["beamngFlight/lights"]'
 
       // the game's app frame clips its content: let the open list hang below it
       // and takes every click inside its box (an interactive app's), which covered other apps' parts under its empty
@@ -104,6 +111,10 @@ angular.module('beamng.apps')
         })
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.cabinFilter()', function (c) {
           scope.$evalAsync(function () { scope.cabin = c && typeof c.value === 'number' ? c : null })
+        })
+        // (a call with a callback must be one expression: the game wraps it in guihooks.trigger(..., <it>))
+        bngApi.engineLua(LIGHTS + ' and { m = ' + LIGHTS + '.status().testVisM or false }', function (v) {
+          scope.$evalAsync(function () { scope.vis = v && typeof v === 'object' ? { m: v.m === false ? null : v.m } : null })
         })
         bngApi.engineLua('local v = getPlayerVehicle(0); if v then v:queueLuaCommand(' + lua(vehCode) + ') ' +
           'else guihooks.trigger("FlightDevVehExts", {}) end')
@@ -176,6 +187,12 @@ angular.module('beamng.apps')
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setCpuCap(nil) end')
         scope.cap.cpus = null
         scope.cap.mode = 'off'
+        setTimeout(refresh, 300)
+      }
+      scope.setVis = function (m) {
+        bngApi.engineLua('local L = ' + LIGHTS + ' if L and L.setTestVisibility then L.setTestVisibility(' + (m === null ? 'nil' : m) + ') end')
+        say('lights visibility: ' + (m === null ? "the weather's" : m + ' m'), true)
+        scope.vis = { m: m }
         setTimeout(refresh, 300)
       }
       scope.cabinDefault = function () {

@@ -123,14 +123,38 @@ OurAirports' runway end to ~3 m across, so lights are placed from our data. Ours
   Edge + threshold / end lights on lighted runways (HIRL on large airports' runways of 7000 ft or more, MIRL
   otherwise). Instrument runways (ours: medium and large airports' runways of 5000 ft or more): 4 threshold lights a
   side and the yellow caution zone; visual runways 3 a side, all white;
-  PAPI on every lighted end (4 boxes at medium / large airports or >= 6000 ft, else 2); approach lights at large
-  airports' long runways, REIL elsewhere. The rules stay as the fallback where no data exists; real per-end data
-  from FAA NASR later (#39).
-- **When on:** following JO 7110.65 3-4: runway, approach and REIL lights from sunset to sunrise (the game's light
-  state); PAPI always; beacon at night; sequenced flashers only when the visibility is under 3 mi
-  (`beamngEarth_api.weather().visibilityM`). Deliberate differences for now: with no ATC there's no runway "in use",
-  so every lighted runway is lit at night; daytime low-visibility switching comes later. Realism grows with features
-  (radios #48, ATIS #61).
+  PAPI on every lighted end (4 boxes at medium / large airports or >= 6000 ft, else 2). Approach lights (#59, dark
+  agreed 2026-12-07): an ALSF-2 on both ends of large airports' runways of 7000 ft or more, a MALSR on both ends of
+  other instrument runways, REIL on every other lighted end. Real US practice puts an ALSF-2 on CAT II / III ends and
+  a MALSR on most other ILS ends, often on one end only, so this is wrong on about half the ends, but most ILS ends
+  get what a pilot expects. The rules stay as the fallback where no data exists; real per-end data from FAA NASR
+  later (#39).
+- **Approach lights and REIL** (#59; layouts JO 6850.2C Figures 2-1 to 2-4 and 4-1, references "Approach light
+  systems"): the ALSF-2's and MALSR's lights placed exactly as the figures give them, on the extended centre line
+  from the landing threshold, each bar's ground height taken once on the centre line. Steady approach lights are
+  TSStatics in a set on the threshold line, shown from the approach side only (they're aimed into the approach); the
+  ALS's green threshold bar replaces the runway's own green threshold lights at that end (a displaced threshold keeps
+  its wing bars and gets no ALS bar). The ALSF-2's lights that only its full mode shows (bars between the SSALR's,
+  the 500 ft bar, side rows, the crossbar's and threshold bar's outer parts, the inner flashers) are hidden in SSALR
+  mode. Each system has its own halo shapes and materials (`alsh*` ALSF-2, `alsm*` MALSR, `sfl`, `rail`, `reil`), so
+  its brightness follows its own steps and on / off. Flashers are TSStatics shown and hidden each frame: a sequence
+  fires farthest first, 1/60 s apart, each lit 1/30 s (a real flash is ~0.25 ms, under a frame; the FAA's exact
+  timing spec not read), twice a second, in game time (paused, they stop); each end starts at its own time. REIL:
+  both at once, twice a second (unidirectional units, 120 a minute). Flashers use the PAPI's 10 px size floor.
+- **Approach light intensities** (references): ALSF-2 white 20,000 cd at step 5 (ICAO), red side rows 5,000, green
+  threshold half the white (ours); MALSR white 10,000 cd at step 3 (ours: no figure read for its PAR-38 lamps), green
+  half; flashers 20,000 cd effective at high (a maker's sheet); REIL 15,000 / 1,500 / 300 cd. Steps by JO 6850.2C
+  Table 2-3. Not yet calibrated in game against the runway lights (night base 0.16 for 15 cd: an ALS at night step 1
+  is 32 cd for the ALSF-2 but 400 cd for a MALSR, whose halos may clip white).
+- **When on:** following JO 7110.65 3-4: runway lights and REIL from sunset to sunrise (the sun's elevation) and by
+  day under 2 mi (3-4-10); approach lights at night and by day at 5 mi or less (3-4-5; the ceiling < 1000 ft half
+  waits for cloud data from BeamNG.Earth, docs/earth-api-wishlist/cloud-base.md); sequenced flashers only under 3 mi
+  (3-4-7); the ALSF-2 in full at 3/4 mi or less, in its SSALR mode otherwise (3-4-9); PAPI always; beacon at night.
+  Steps by the visibility from TBL 3-4-1 / 3-4-5 / 3-4-7 / 3-4-8. Visibility from
+  `beamngEarth_api.weather().visibilityM`; Mod Dev Tools can set a test visibility (`lights.setTestVisibility`).
+  Deliberate differences for now: with no ATC there's no runway "in use", so every lighted runway is lit at night
+  and in low visibility; no pilot requests (steps 4-5 at night, flashers in clear weather) until radios (#48).
+  Realism grows with features (radios #48, ATIS #61).
 - Only airports within ~40 km of the camera.
 
 Issues: #15 runway edge and threshold / end lights (and the shared light layer), #58 PAPI, #59 approach lights /

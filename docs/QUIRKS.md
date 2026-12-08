@@ -150,6 +150,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-07, #9) Edited input action files (`lua/ge/extensions/core/input/actions/*.json`) and the mod's
   `settings/inputmaps/*.json` were picked up while the game ran: a new action and its default key showed up in
   `core_input_actions.getActiveActions()` and `core_input_bindings.bindings` without a restart.
+- (2026-12-07, #59) `bngApi.engineLua(code, callback)`: with a callback, the game runs
+  `guihooks.trigger("onBNGAPICallback", id, <code>)`, so `code` must be one Lua expression (`a and { x = a.f() }`);
+  statements (`local x = ... return x`) are a syntax error in the log ("while executing this line") and the callback
+  never comes. Without a callback, statements are fine.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

@@ -13,9 +13,12 @@ How real airports light their runways, approaches and themselves, for the runway
 | Touchdown zone (some precision rwys) | white bars | 100 ft to 3000 ft past threshold | two rows | [AIM] 2-1-5 |
 | PAPI 4-box | per unit: white above aim, red below; aims +30' +10' −10' −30' round 3° | left side, inboard unit 50 ft from edge | units 20-30 ft apart; ~900-1000 ft past threshold | [AC] 7.4.4, 7.5.4 |
 | PAPI 2-box | aims +15' / −15' | as above (30 ft from edge on small GA) | 2 units | [AC] Table 7-3 |
-| REIL | white flashes, synchronised | 40 ft outside each edge, at the threshold line | 2 | [AC] 7.4.2 |
-| MALSF | white bars, green threshold bar; 3 outer flashers | 200-1400 ft out on the extended centre line | 7 bars × 5 lights; extra bars at 1000 ft | [AC] 7.4.1 |
-| ODALS | white strobes in sequence | 300-1500 ft out, plus a REIL pair | 5 + 2 | [AC] 7.4.3 |
+| REIL | white flashes, synchronised, 120 a minute | 40 ft outside each edge, at the threshold line | 2 | [AC] 7.4.2; [6850] 401; [FL] 3.4.2 |
+| ALSF-2 | white bars, red side rows, green threshold bar; 15 flashers | 100-2400 ft out, bars every 100 ft | 247 steady + 15 | [6850] 200a-b, Fig 2-1 |
+| SSALR (ALSF-2's mode above 3/4 mi) | white bars, green threshold; 5 flashers | bars 200-1400 ft, flashers 1600-2400 ft | | [6850] 200c, Fig 2-2; [ATC] 3-4-9 |
+| MALSR | white bars, green threshold row; 5 flashers (RAIL) | bars 200-1400 ft, flashers 1600-2400 ft | 7 bars × 5 + 2 × 5; 18 green (150 ft rwy) | [6850] 200d, f, Fig 2-4 |
+| MALSF | white bars, green threshold bar; 3 outer flashers | 200-1400 ft out on the extended centre line | 7 bars × 5 lights; extra bars at 1000 ft | [AC] 7.4.1; [6850] 200e |
+| ODALS | white strobes in sequence | 300-1500 ft out, plus a REIL pair | 5 + 2 | [AC] 7.4.3; [6850] 200g |
 | Beacon | white / green alternating (land) | on the airport | 24-30 flashes / min | [AIM] 2-1-9 |
 | Taxiway | edge blue, centre line green | | | [AIM] 2-1-10 |
 
@@ -43,8 +46,28 @@ https://www.faa.gov/air_traffic/publications/atpubs/atc_html/chap3_section_4.htm
 Primary, the equipment specification: the light unit's beam, intensities and day / night switching.
 https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5345-28H.pdf
 
-Not read yet: FAA JO 6850.2 *Visual Guidance Lighting Systems* (the FAA-owned approach light systems: ALSF-2, MALSR,
-SSALR layouts in full); AC 150/5345-12 (beacons); FAA NASR data (each US runway end's real approach lights, glide
+**[6850]** FAA Order JO 6850.2C, *Visual Guidance Lighting Systems*, 2022-08-30. Primary, the installation criteria
+for the FAA-owned systems: approach light layouts in full (chapter 2), REIL (chapter 4), PAPI (chapter 5).
+https://www.faa.gov/documentLibrary/media/Order/FAA_Order_6850.2C.pdf (cancels 6850.2B, 2010).
+
+**[FL]** FAA, Advisory Circular AC 150/5345-51B, *Specification for Discharge-Type Flashing Light Equipment*,
+2010-09-08. Primary, the equipment spec for REIL (L-849) and ODALS (L-859) flashers: intensities, flash rates,
+timing. https://www.faa.gov/documentLibrary/media/Advisory_Circular/150_5345_51b.pdf
+
+**[ICAO14]** ICAO, *Annex 14, Volume I, Aerodrome Design and Operations*, Appendix 2 (isocandela diagrams), Figures
+A2-1 (approach centre line and crossbars, white) and A2-2 (approach side row, red). Primary, but ICAO's and not read
+in full: the figures' values were taken from search snippets of the Swiss FOCA's copy of the 9th edition (2022),
+https://www.bazl.admin.ch/dam/de/sd-web/PzvzqQpFptul/icao_annex_14_aerodromesvolumei-aerodromedesignandoperations.pdf ,
+and the ICAO Aerodrome Design Manual Part 4's table. The FAA's own figure for the ALSF-2's lamps is in its equipment
+specs (FAA-E-2408, FAA-E-2689), not read.
+
+**[MALSR-DS]** Hughey & Phillips, MALSR product sheet (cites FAA-E-2325e). Secondary (a maker's sheet): flasher
+effective intensity 8,000-20,000 cd high, 800-2,000 medium, 150-450 low; 120 flashes a minute.
+https://www.hugheyandphillips.com/wp-content/uploads/2019/09/HP-MALSR.pdf
+
+Not read yet: AC 150/5345-12 (beacons); FAA-E-2325 / FAA-E-2980 / FAA-E-2628 (sequenced flashers: their exact
+timing; a maker's patent, US7629601B2, gives 16 or 33 ms between flashers as an example, secondary); FAA-E-2968
+(MALSR steady lights' intensity); FAA NASR data (each US runway end's real approach lights, glide
 slope indicator and REIL: a data source, not a standard; see #39).
 
 ## What we took
@@ -102,18 +125,52 @@ slope indicator and REIL: a data source, not a standard; see #39).
   50-60 foot-candles, night below 25-35, with a 45-75 s delay; night mode if the photocell fails.
 - VASI (older, 2 or 3 bars of red / white units) and other glide slope indicators exist; PAPI is the current one.
 
-**Approach light systems** ([AIM] 2-1-1; [AC] 7.4.1, 7.4.3)
+**Approach light systems** ([AIM] 2-1-1; [AC] 7.4.1, 7.4.3; [6850] chapters 1-2, read 2026-12-07)
 - From the threshold out into the approach: 2400-3000 ft for precision runways, 1400-1500 ft for non-precision.
-  Sequenced flashers look like a ball of light running toward the runway twice a second. [AIM] 2-1-1.
-- MALSF: a green threshold bar, then 7 white centre-line bars of 5 lights from ~200 ft to ~1400 ft out, two extra
-  5-light bars either side of the bar at 1000 ft, flashers on the 3 outermost bars. [AC] 7.4.1. (MALSR, the common
-  one at ILS runways, adds runway alignment indicator flashers further out: JO 6850.2, not read yet.)
-- ODALS: 5 strobes on the extended centre line from 300 ft out, 300 ft apart, plus a REIL pair, flashing in
-  sequence. [AC] 7.4.3.
+  Sequenced flashers look like a ball of light running toward the runway twice a second. [AIM] 2-1-1. 2400 ft long
+  when the glide slope is 2.75° or more, 3000 ft below that. [6850] 15.
+- High intensity: ALSF-2 (CAT II / III). Medium intensity: SSALR, MALS, MALSF, MALSR (CAT I). [6850] 200.
+- ALSF-2 ([6850] 200a-b, Figure 2-1): centre line bars of 5 white lights 40.5 in apart every 100 ft from 100 to
+  2400 ft; at 1000 ft 8 more white lights each side, 5 ft apart from 15 to 50 ft out (a 100 ft, 21-light bar); at 500
+  ft 4 white each side, 5 ft apart, midway between the centre bar and the side rows; red side row bars of 3 lights 5 ft
+  apart each side at every station in the inner 900 ft, in line with the touchdown zone lights; a green threshold bar,
+  lights 5 ft apart within 10 ft of the threshold, from 45 ft outside one runway edge to 45 ft outside the other (49
+  lights on 150 ft). 15 sequenced flashers, one on each bar from 1000 ft out, bluish-white, twice a second toward the
+  threshold; 3 flasher intensities tied to the steady step (steps 4-5 high, 3 medium, 1-2 low). All aimed into the
+  approach. 247 steady lights in all ([6850] 15d).
+- Touchdown zone bars (for the side rows): 3 lights 5 ft apart, the inner one 36 ft from the centre line (72 ft
+  between the rows). [AC] Figure A-35, 3.3.2.
+- SSALR ([6850] 200c, Figure 2-2): a mode of the ALSF-2, not a system of its own: a threshold bar (green, 10 ft apart,
+  in line with the edge lights), 5-light bars every 200 ft from 200 to 1400 ft, two 5-light bars at 1000 ft making a
+  70 ft crossbar, and 5 flashers (RAIL) every 200 ft from 1600 to 2400 ft.
+- MALS / MALSF / MALSR ([6850] 200d-f, Figures 2-3 / 2-4): a threshold row of green lights 10 ft apart, its ends in
+  line with the runway edge lights (18 on 150 ft runways, 23 on 200 ft); 7 bars of 5 white lights ~2.5 ft apart every
+  200 ft from 200 to 1400 ft; two more 5-light bars at 1000 ft, centred 28 ft out (a 66 ft crossbar). MALSF adds 3
+  flashers on the outer bars; MALSR adds 5 flashers (the RAIL, runway alignment indicator lights) every 200 ft from
+  1600 to 2400 ft. MALSR is the common system at CAT I ILS runways; MALS and ODALS are no longer installed new.
+- ODALS ([6850] 200g, Figure 2-5): 5 omnidirectional flashers on the extended centre line every 300 ft from 300 to
+  1500 ft, and 2 at the threshold, 40 ft outside each edge. Timing ([FL] 3.4.3): 60 cycles a minute, the farthest
+  first, 1/15 s between centre line flashers, 4/15 s to the threshold pair, 7/15 s to the next cycle.
+- Aiming ([6850] 206-207): beams parallel to the centre line; sequenced flashers 6° up; ALSF-2 steady lights 6.1-8.0°
+  up by station (Table 2-1: 6.1° at the threshold to 7.6° at 2400 ft, beams 12° tall), MALS 3.1-3.7° (Table 2-2).
+- Brightness steps ([6850] Table 2-3), % of full: ALSF-2 steady 5 steps 100 / 20 / 4 / 0.8 / 0.16, flashers 100 / 20
+  / 2.3; MALS / MALSF / MALSR steady 3 steps 100 / 20 / 4, flashers 100 / 10 / 2.3; ODALS 100 / 30 / 1.4. Flashers
+  only when the steady lights are on ([6850] 205a).
+- Intensities: approach centre line and crossbars, white, 20,000 cd minimum average; side row, red, 5,000 cd
+  ([ICAO14] Figures A2-1, A2-2; as noted in the document list). Sequenced flashers 8,000-20,000 cd
+  effective at high ([MALSR-DS], secondary).
 
-**REIL** (runway end identifier lights) ([AIM] 2-1-3; [AC] 7.4.2)
+**REIL** (runway end identifier lights) ([AIM] 2-1-3; [AC] 7.4.2; [6850] 400-405; [FL])
 - Two synchronised flashing white lights either side of the threshold, ideally 40 ft out from the runway edge in
   line with the threshold lights. Not on the same end as a MALSF. [AC] 7.4.2, 7.3.4.
+- Placement tolerance: 40-75 ft from the edge, 30 ft toward the approach to 100 ft down the runway from the threshold
+  lights; within 3 ft of the centre line's height. Unidirectional units aimed 10° up and toed out 15°. [6850] 401-402.
+- Equipment ([FL] 1.2, Table 1, 3.4.2): unidirectional (L-849 style A / C / E, beam 10° tall × 30° wide) or
+  omnidirectional (B / D / F). Effective intensity: style E (unidirectional, 3 steps) 15,000 / 1,500 / 300 cd; style
+  F (omni) 5,000 / 1,500 / 300; one-step styles 15,000 (A), 5,000 (B), 700 (C, D). Flashes: unidirectional 120 a
+  minute, omni 60; both lights within 20 ms of each other. Xenon colour (4000-8000 K).
+- Its step follows the runway edge lights' when wired to them ([6850] 405a): MIRL low / medium / high, HIRL steps 1-2
+  / 3 / 4-5.
 
 **Airport beacon** ([AIM] 2-1-9)
 - 24-30 flashes a minute (airports). White and green: lighted land airport; white and yellow: water airport;
@@ -130,7 +187,15 @@ either side)
 - Approach lights: at night when they serve the landing runway (or one being approached); by day when the ceiling
   is under 1000 ft or the visibility 5 miles or less. 3-4-5. Sequenced flashers (part of the approach lights) only
   when the visibility is under 3 miles and instrument approaches are made to that runway. 3-4-7.
-- REIL: with the runway lights, off once the arrival has landed or the departure has left the pattern. 3-4-2.
+- ALS steps (TBL 3-4-5, 5-step systems): night step 1 above 3 mi, 2 at 1-3 mi, 3 below 1 mi (4-5 on request); day
+  step 2 at 5-7 mi, 3 at 3-5, 4 at 1-3, 5 below 1. MALS / RAIL / ODALS with 3 steps (TBL 3-4-7): night 1 at 3 mi or
+  more, 2 at 1-3, 3 below 1; day 2 at 2-5 mi, 3 below 2. 3-4-6, 3-4-8.
+- ALSF-2 / SSALR: the full ALSF-2 when the visibility is 3/4 mile or less (or RVR 4000 ft or less), else the SSALR
+  mode. 3-4-9.
+- Runway edge lights by day (under 2 mi): HIRL step 4 at 1-2 mi, 5 below 1 (TBL 3-4-8); MIRL step 3 below 2 mi (TBL
+  3-4-10).
+- REIL: with the runway lights, off once the arrival has landed or the departure has left the pattern. 3-4-2. Steps
+  (TBL 3-4-1): night 1 at 3 mi or more, 2 at 1-3, 3 below 1; day 2 at 2-5 mi, 3 below 2.
 - PAPI (and VASI): the FAA standard has no on / off switch: continuous, a photocell setting day / night
   intensity. 3-4-3, 3-4-4.
 - Beacon: sunset to sunrise, and by day when the ceiling or visibility is below basic VFR minimums. 3-4-18.

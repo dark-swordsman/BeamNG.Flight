@@ -35,6 +35,24 @@
 -- transition), dimmed toward the beam's edges as in the spec's isocandela figure (white 30,000 cd in the centre to
 -- 5,000 at +-10 deg across / +-4 deg up or down, red half) and dark from behind. Always on, day and night (JO
 -- 7110.65 3-4-3): full intensity by day, 5 % at night, switched by the sun like the real unit's photocell.
+--
+-- Approach lights and REIL (#59; FAA JO 6850.2C chapters 2 and 4 for the layouts, JO 7110.65 3-4 for when they're on
+-- and at which step, AC 150/5345-51B for the flashers). Each lighted runway end gets one, by rule until real per-end
+-- data comes (#39): an ALSF-2 on large airports' runways of 7000 ft or more, a MALSR on other instrument runways (ours:
+-- medium / large airports, 5000 ft or more), REIL (two flashing lights either side of the threshold) elsewhere.
+-- - ALSF-2 (the high intensity system for low-visibility landings): white 5-light bars every 100 ft from 100 to 2400 ft
+--   out on the extended centre line, a 100 ft wide crossbar at 1000 ft, a short crossbar at 500 ft, red side rows over
+--   the inner 900 ft (in line with the touchdown zone lights), a green threshold bar 45 ft past each runway edge, and
+--   15 sequenced flashers from 1000 ft out. Towers run it in full only at 3/4 mile visibility or less (JO 7110.65
+--   3-4-9); otherwise in its SSALR mode, a subset much like a MALSR (bars every 200 ft to 1400 ft, 5 flashers beyond).
+-- - MALSR (the common one at instrument runways): a green threshold row, 5-light bars every 200 ft to 1400 ft, a
+--   crossbar at 1000 ft, and 5 sequenced flashers (the RAIL, runway alignment indicator lights) from 1600 to 2400 ft.
+-- - Sequenced flashers fire one after another toward the runway, twice a second: a ball of light running at the
+--   threshold. A real flash lasts a fraction of a millisecond; ours stays lit SFL.holdS so a game frame shows it.
+-- - Steady approach lights are aimed into the approach, so they show only on the approach side of the threshold (a set,
+--   like the threshold lights). On: at night, and by day at 5 miles visibility or less (3-4-5; the ceiling rule waits
+--   for cloud data). Flashers only under 3 miles (3-4-7). REIL with the runway lights (3-4-2). Brightness steps by the
+--   visibility from 3-4-5 / 3-4-7 / 3-4-1, intensities by step from JO 6850.2C Table 2-3.
 
 local M = {}
 
@@ -64,18 +82,104 @@ local SUN_HYST = 0.3
 local SUN_BRIGHT = { { -90, CFG.nightBase }, { -6, CFG.nightBase }, { -3, 0.3 }, { 0, 0.6 }, { 5, 2 }, { 15, 4 } }
 
 -- light colours (the corona material's tint; a warm white came out nearly neutral, so it's warmer than looks right)
-local COLOURS = { white = { 1, 0.8, 0.5 }, yellow = { 1, 0.65, 0.05 }, green = { 0, 1, 0.25 }, red = { 1, 0.03, 0 } }
-local SHAPES = { white = true, yellow = true, green = true, red = true, papi = true }   -- halo_<name>.dae
+local COLOURS = { white = { 1, 0.8, 0.5 }, yellow = { 1, 0.65, 0.05 }, green = { 0, 1, 0.25 }, red = { 1, 0.03, 0 },
+  xenon = { 0.75, 0.85, 1 } }   -- the flashers: "bluish-white" (JO 6850.2C 200b), unfiltered xenon 4000-8000 K
+-- the size curves (below): the runway lights' never shrink under 5 px, the PAPI's and the flashers' under 10 px
+local CURVE = { near = 12, exp = 0.25, min = 5, step = math.sqrt(2), levels = 13 }
+local BRIGHT_CURVE = { near = 12, exp = 0.25, min = 10, step = math.sqrt(2), levels = 13 }
+-- Each halo shape (art/shapes/beamng_flight/halo_<kind>.dae) and its materials bnfLight_<kind>_L<level>: a kind is one
+-- brightness (one intensity rule and on / off), so the approach systems have their own. alsh: the ALSF-2 (high
+-- intensity), alsm: the MALSR's steady lights (medium); w / r / g: white, red, green. sfl: the ALSF-2's flashers,
+-- rail: the MALSR's, reil: REIL. perObject: each object's own colour multiplies it (the PAPI).
+local KINDS = {
+  white = { rgb = COLOURS.white, curve = CURVE }, yellow = { rgb = COLOURS.yellow, curve = CURVE },
+  green = { rgb = COLOURS.green, curve = CURVE }, red = { rgb = COLOURS.red, curve = CURVE },
+  alshw = { rgb = COLOURS.white, curve = CURVE }, alshr = { rgb = COLOURS.red, curve = CURVE },
+  alshg = { rgb = COLOURS.green, curve = CURVE },
+  alsmw = { rgb = COLOURS.white, curve = CURVE }, alsmg = { rgb = COLOURS.green, curve = CURVE },
+  sfl = { rgb = COLOURS.xenon, curve = BRIGHT_CURVE }, rail = { rgb = COLOURS.xenon, curve = BRIGHT_CURVE },
+  reil = { rgb = COLOURS.xenon, curve = BRIGHT_CURVE },
+  papi = { rgb = { 1, 1, 1 }, curve = BRIGHT_CURVE, perObject = true },
+}
 
 -- light intensity (cd) by step, HIRL edge lights (FAA-E-2772B Table 3-1). LATER: MIRL and threshold / end lights
 -- have their own figures (AC 150/5345-46); until read, the same.
 local STEP_CD = { 15, 120, 500, 2500, 10000 }
--- the step at night by the visibility (miles), HIRL (JO 7110.65 TBL 3-4-9). LATER: MIRL's own (TBL 3-4-10) needs a
--- material set per class.
-local function nightStep(visMi)
+-- the runway lights' step by the visibility (miles), HIRL (JO 7110.65 TBL 3-4-8 / 3-4-9): at night, and by day when
+-- they're on (under 2 miles, 3-4-10). LATER: MIRL's own (TBL 3-4-10) needs a material set per class.
+local function runwayStep(visMi, night)
+  if not night then return visMi < 1 and 5 or 4 end
   if visMi > 5 then return 1 elseif visMi >= 3 then return 2 elseif visMi >= 1 then return 3 end
   return 4
 end
+
+-- Approach lights (references: airport-lighting.md "Approach light systems"). Intensities at the top step: ALSF-2
+-- steady white 20,000 cd (ICAO Annex 14 Figure A2-1's minimum average; the FAA's own figure not read), its red side
+-- rows 5,000 (Figure A2-2) and green threshold half the white (ours); the MALSR's PAR-38 spot lamps 10,000 cd (ours: an
+-- order of magnitude for a 150 W spot lamp; LATER: FAA-E-2968); flashers 20,000 cd effective (the top of the 8,000-
+-- 20,000 a maker's MALSR sheet gives for FAA-E-2325); REIL 15,000 / 1,500 / 300 (AC 150/5345-51B Table 1, style E).
+-- Relative intensity by step, top step first reversed: JO 6850.2C Table 2-3.
+local ALS = {
+  highCd = 20000, mediumCd = 10000, sflCd = 20000,
+  redRel = 0.25, greenRel = 0.5,
+  high = { 0.0016, 0.008, 0.04, 0.2, 1 },        -- ALSF-2 steady, steps 1-5
+  medium = { 0.04, 0.2, 1 },                     -- MALS steady, steps 1-3
+  sflHigh = { 0.023, 0.2, 1 },                   -- ALSF-2 flashers: low / medium / high
+  rail = { 0.023, 0.1, 1 },                      -- MALSR flashers (RAIL), steps 1-3
+  reilCd = { 300, 1500, 15000 },                 -- REIL, steps 1-3
+  onDayMi = 5,                                   -- on by day at this visibility or less (3-4-5)
+  sflMi = 3,                                     -- flashers below this (3-4-7)
+  fullMi = 0.75,                                 -- ALSF-2 in full at this or less, else SSALR (3-4-9)
+  runwayDayMi = 2,                               -- runway lights (and REIL) by day below this (3-4-10)
+  highFt = 7000,                                 -- ALSF-2 on large airports' runways this long (ours, as HIRL)
+}
+-- the ALSF-2's step (JO 7110.65 TBL 3-4-5): night 1 above 3 mi, 2 at 1-3, 3 below 1; by day 2 to 5 at 5 / 3 / 1 mi
+local function alsHighStep(visMi, night)
+  if night then
+    if visMi > 3 then return 1 elseif visMi >= 1 then return 2 end
+    return 3
+  end
+  if visMi < 1 then return 5 elseif visMi < 3 then return 4 elseif visMi < 5 then return 3 end
+  return 2
+end
+-- three-step systems: MALS, RAIL, REIL (TBL 3-4-7, 3-4-1): night 1 at 3 mi or more, 2 at 1-3, 3 below 1; by day 2 at
+-- 2-5 mi, 3 below 2
+local function threeStep(visMi, night)
+  if night then
+    if visMi >= 3 then return 1 elseif visMi >= 1 then return 2 end
+    return 3
+  end
+  return visMi < 2 and 3 or 2
+end
+-- the ALSF-2's flashers follow its steady step (JO 6850.2C 210a): 4-5 high, 3 medium, 1-2 low
+local function sflLevel(step) return step >= 4 and 3 or (step == 3 and 2 or 1) end
+
+-- sequenced flashers and REIL in time (AC 150/5345-51B 3.4.2: REIL 120 a minute, both at once; JO 6850.2C: sequences
+-- twice a second). stepS between one flasher and the next (ours: a maker's patent gives 16 or 33 ms); holdS how long a
+-- flash stays lit (ours: a real one is ~0.25 ms, far under a game frame).
+local SFL = { periodS = 0.5, stepS = 1 / 60, holdS = 1 / 30, reilPeriodS = 0.5 }
+
+-- approach light layouts (JO 6850.2C Figures 2-1 to 2-4), feet: stations out from the threshold, offsets across from
+-- the extended centre line
+local ALSF2 = {
+  barStations = { 100, 2400, 100 },             -- white centre line bars, first, last, step
+  barLights = { -6.75, -3.375, 0, 3.375, 6.75 }, -- 5 lights, 40.5 in apart
+  bar1000 = { 15, 50, 5 },                      -- the 1000 ft crossbar: 8 lights a side from 15 to 50 ft, 5 ft apart
+  ssalr1000 = 35,                               -- in SSALR mode only out to 35 ft (a 70 ft crossbar, Figure 2-2)
+  bar500 = { 13.9, 18.9, 23.9, 28.9 },          -- 4 a side, 5 ft apart, midway between the bar and the side rows
+  sideRows = { 100, 900, 100 }, sideLights = { 36, 41, 46 },   -- red, in line with the TDZ bars (AC 3.3.2: 36 ft)
+  thrOutFt = 45, thrStepFt = 5,                 -- green threshold bar: 5 ft apart, 45 ft past each edge
+  sfl = { 1000, 2400, 100 },                    -- 15 flashers, one on each bar from 1000 ft
+  ssalrMaxFt = 1400, ssalrStepFt = 200,         -- SSALR mode: steady bars every 200 ft to 1400 ft,
+  railFrom = 1600,                              -- flashers every 200 ft from 1600 ft
+}
+local MALSR = {
+  barStations = { 200, 1400, 200 }, barLights = { -5, -2.5, 0, 2.5, 5 },   -- 5 lights, ~2.5 ft apart
+  bar1000 = { 23, 33, 2.5 },                    -- a 5-light bar each side, 66 ft wide in all
+  rail = { 1600, 2400, 200 },                   -- 5 flashers
+  thrStepFt = 10,                               -- green threshold: 10 ft apart, in line with the edge lights
+}
+local REIL_OUT_FT = 40                          -- from the runway edge, in line with the threshold lights (6850.2C 401)
 -- lux: the eye's threshold for a point of light at night. Ours, calibrated: 2e-7 (marine lights' standard) cut a
 -- step-1 runway off at ~7 km, short of what pilots see (dark, 2026-12-06); 2e-8 gives ~15 km (8 NM), between that
 -- and the dark-adapted eye's limit for stars (~1e-8). References "How far lights are seen".
@@ -128,13 +232,11 @@ local BEAM_FADE = 1.25
 -- LATER: night mode 20 % at airports in bright surroundings (AC 150/5345-28H 3.3.8) needs a second material set.
 -- the eye's threshold (lux) by the sun's elevation: our night value, to the RVR formula's by day (FAA-E-2772B
 -- 3.2.1.3.4, background 3000 cd/m^2: a 30,000 cd PAPI to ~7 km, AC 7.3.6.4.1 "about 5 miles by day")
-local PAPI_ET = { { -90, 2e-8 }, { -6, 2e-8 }, { 6, 3.4e-4 } }
+local EYE_ET = { { -90, 2e-8 }, { -6, 2e-8 }, { 6, 3.4e-4 } }
 
--- the halos' size curves: must match the tools/halo_dae.py options each shape was made with. The runway lights' (the
--- tool's defaults) never shrink under 5 px; the PAPI's under 10 px (--min-px 10; dark, 2026-12-06: easier to spot far
--- out, as a bright light looks larger than a dim one).
-local CURVE = { near = 12, exp = 0.25, min = 5, step = math.sqrt(2), levels = 13 }
-local PAPI_CURVE = { near = 12, exp = 0.25, min = 10, step = math.sqrt(2), levels = 13 }
+-- the halos' size curves (CURVE, BRIGHT_CURVE above) must match the tools/halo_dae.py options each shape was made
+-- with: the runway and steady approach lights' the tool's defaults (never under 5 px); the PAPI's and the flashers'
+-- --min-px 10 (dark, 2026-12-06: easier to spot far out, as a bright light looks larger than a dim one).
 local SHAPE_DIR = '/art/shapes/beamng_flight/'
 local NAME = 'bnfLights'
 local MAX_LIGHTS_PER_AIRPORT = 20000   -- (bounded: no airport has more)
@@ -153,9 +255,13 @@ local unlit = {}            -- ident -> true: no lighted runway with coordinates
 local refreshIn, materialsIn = 0, 0
 local groundBudget = 0
 local written = {}          -- material name -> the last brightness written
-local lightsOn = false
+local night = false         -- the sun below the horizon (with hysteresis)
+local lightsOn = false      -- the runway lights (and REIL)
 local papiDay = false
 local papiNow = nil         -- { I, Et, vis }: the PAPI's intensity and the eye's threshold now (updateMaterials)
+local als = { on = false, sfl = false, full = false, gen = 0 }   -- approach lights now; gen counts mode changes
+local visOverride = nil     -- m: a test visibility (dev tools), nil = the weather's
+local flashT = 0            -- s of game time, for the flashers
 local A = nil               -- beamngFlight/airports.lua
 
 local function setStatus(st, reason)
@@ -268,11 +374,10 @@ local function setMaterial(name, c, b, perObject)
   written[name] = b
 end
 
-local function setBrightness(colour, k, b)
-  setMaterial('bnfLight_' .. colour .. '_L' .. k, COLOURS[colour], b)
+local function setBrightness(kind, k, b)
+  local K = KINDS[kind]
+  setMaterial('bnfLight_' .. kind .. '_L' .. k, K.rgb, b, K.perObject)
 end
-local PAPI_WHITE = { 1, 1, 1 }   -- (the colour is the object's own)
-local function setPapiBrightness(k, b) setMaterial('bnfLight_papi_L' .. k, PAPI_WHITE, b, true) end
 
 -- every light's brightness, by the sun, the visibility and the distance its size level is drawn at
 -- a light's brightness near (its intensity I, cd, by the power law) times its fade with distance d (Allard: log(E / Et),
@@ -294,27 +399,53 @@ local function papiFloor(d, day, vis)
   return PAPI.floor * (range - d) / (range - start)
 end
 
+-- What's on and how bright, from the sun and the visibility (JO 7110.65 3-4): runway lights (and REIL) at night and
+-- by day under 2 miles; approach lights at night and by day at 5 miles or less, their flashers under 3, the ALSF-2 in
+-- full at 3/4 mile or less; each at its step for the visibility. The PAPI always.
 local function updateMaterials(api)
   local e = sunElevation()
-  if e then lightsOn = lightsOn and e < SUN_ON + SUN_HYST or e < SUN_ON - SUN_HYST end
+  if e then night = night and e < SUN_ON + SUN_HYST or e < SUN_ON - SUN_HYST end
   local w = api and api.weather and api.weather()
-  local vis = w and tonumber(w.visibilityM) or VIS_DEFAULT
+  local vis = visOverride or (w and tonumber(w.visibilityM)) or VIS_DEFAULT
   vis = math.max(50, vis)
-  local I = STEP_CD[nightStep(vis / MI)]
-  local base = lightsOn and e and sunBase(e) or 0
-  local dist = levelDistances(CURVE)
-  for k = 0, CURVE.levels - 1 do
-    local b = base * lightBrightness(I, dist[k], ET, vis)
-    for colour in pairs(COLOURS) do setBrightness(colour, k, b) end
+  local visMi = vis / MI
+  local known = e ~= nil   -- (no sun known: everything off but the PAPI's night mode)
+  lightsOn = known and (night or visMi < ALS.runwayDayMi)
+  local alsOn = known and (night or visMi <= ALS.onDayMi)
+  local full = visMi <= ALS.fullMi
+  if full ~= als.full then als.gen = als.gen + 1 end
+  als.on, als.sfl, als.full = alsOn, alsOn and visMi < ALS.sflMi, full
+  local base = known and sunBase(e) or 0
+  local Et = night and ET or bySun(EYE_ET, e or -90)
+  -- each kind's intensity (cd) now, 0 when off
+  local hs, ms = alsHighStep(visMi, night), threeStep(visMi, night)
+  local I = {
+    white = lightsOn and STEP_CD[runwayStep(visMi, night)] or 0,
+    alshw = alsOn and ALS.highCd * ALS.high[hs] or 0,
+    alsmw = alsOn and ALS.mediumCd * ALS.medium[ms] or 0,
+    sfl = alsOn and ALS.sflCd * ALS.sflHigh[sflLevel(hs)] or 0,
+    rail = alsOn and ALS.sflCd * ALS.rail[ms] or 0,
+    reil = lightsOn and ALS.reilCd[ms] or 0,
+  }
+  I.yellow, I.green, I.red = I.white, I.white, I.white
+  I.alshr, I.alshg, I.alsmg = I.alshw * ALS.redRel, I.alshw * ALS.greenRel, I.alsmw * ALS.greenRel
+  local dist = { [CURVE] = levelDistances(CURVE), [BRIGHT_CURVE] = levelDistances(BRIGHT_CURVE) }
+  for kind, K in pairs(KINDS) do
+    if not K.perObject then
+      local d = dist[K.curve]
+      for k = 0, K.curve.levels - 1 do
+        setBrightness(kind, k, I[kind] > 0 and base * lightBrightness(I[kind], d[k], Et, vis) or 0)
+      end
+    end
   end
   -- the PAPI: always on; day or night mode by the sun (the photocell; night mode when unknown, as when it fails)
   papiDay = e ~= nil and (papiDay and e > PAPI.nightBelowDeg or e > PAPI.dayAboveDeg)
   local pI = PAPI.dayCd * (papiDay and 1 or PAPI.night)
-  local pEt = bySun(PAPI_ET, e or -90)
+  local pEt = bySun(EYE_ET, e or -90)
   local pBase = sunBase(e or -90)
-  local pDist = levelDistances(PAPI_CURVE)
-  for k = 0, PAPI_CURVE.levels - 1 do
-    setPapiBrightness(k, pBase * lightBrightness(pI, pDist[k], pEt, vis, papiFloor(pDist[k], papiDay, vis)))
+  local pDist = dist[BRIGHT_CURVE]
+  for k = 0, BRIGHT_CURVE.levels - 1 do
+    setBrightness('papi', k, pBase * lightBrightness(pI, pDist[k], pEt, vis, papiFloor(pDist[k], papiDay, vis)))
   end
   papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
 end
@@ -405,8 +536,8 @@ local function adopt()
     local o = Sim.upcast(g:getObject(i))
     local cls = o and o:getClassName()
     if cls == 'TSStatic' then
-      local colour = tostring(o:getField('shapeName', 0)):match('halo_(%a+)%.dae')
-      if colour and SHAPES[colour] then releaseStatic(colour, o); statics = statics + 1 end
+      local colour = tostring(o:getField('shapeName', 0)):match('halo_(%w+)%.dae')
+      if colour and KINDS[colour] then releaseStatic(colour, o); statics = statics + 1 end
     elseif cls == 'Forest' then
       local items = {}
       for _, it in pairs(o:getData():getItems() or {}) do items[#items + 1] = it end
@@ -441,11 +572,94 @@ end
 
 -- ---- layout: where an airport's lights go, by the FAA's rules -----------------------------------------------------
 
+-- A runway end's approach lights or REIL (JO 6850.2C Figures 2-1, 2-3, 2-4, 4-1; the header above): lights added with
+-- add(x, y, kind, set, 'out') (all aimed into the approach: shown from the approach side of the threshold), flasher
+-- groups appended to flash. e: the end (threshold tx, ty; outward ox, oy); half: half the runway's width (m); px, py:
+-- across. Each light's ground height is taken on the centre line at its station (gx, gy): fewer ground asks, and a
+-- bar stays level.
+local function approachLights(e, system, half, px, py, add, newSet, flash)
+  local set = newSet(e.tx, e.ty, e.ox, e.oy)
+  local function put(stFt, offFt, kind, mode)
+    local s, o = stFt * FT, offFt * FT
+    local cx, cy = e.tx + e.ox * s, e.ty + e.oy * s
+    local l = add(cx + px * o, cy + py * o, kind, set, 'out')
+    if l then l.gx, l.gy, l.mode = cx, cy, mode end
+    return l
+  end
+  local halfFt = half / FT
+  local thrFt = -THR_BEFORE_M / FT                 -- (the threshold bar just outside the threshold: a negative station)
+  -- (phase: each end's flashers start at their own time, as real systems aren't in step with each other)
+  local group = { set = set, full = {}, ssalr = {}, offset = (#flash * 0.137) % SFL.periodS }
+  if system == 'alsf2' then
+    local A2 = ALSF2
+    group.kind = 'sfl'
+    for st = A2.barStations[1], A2.barStations[2], A2.barStations[3] do
+      local ssalr = st <= A2.ssalrMaxFt and st % A2.ssalrStepFt == 0
+      for _, off in ipairs(A2.barLights) do put(st, off, 'alshw', not ssalr and 'full' or nil) end
+    end
+    for _, sg in ipairs({ -1, 1 }) do
+      for off = A2.bar1000[1], A2.bar1000[2] + 0.01, A2.bar1000[3] do
+        put(1000, sg * off, 'alshw', off > A2.ssalr1000 + 0.01 and 'full' or nil)
+      end
+      for _, off in ipairs(A2.bar500) do put(500, sg * off, 'alshw', 'full') end
+      for st = A2.sideRows[1], A2.sideRows[2], A2.sideRows[3] do
+        for _, off in ipairs(A2.sideLights) do put(st, sg * off, 'alshr', 'full') end
+      end
+    end
+    if e.disp == 0 then   -- (a displaced threshold keeps its own green wing bars)
+      local w = halfFt + A2.thrOutFt
+      local n = math.floor(2 * w / A2.thrStepFt + 0.5)
+      for j = 0, n do
+        local off = -w + j * 2 * w / n
+        -- SSALR mode: only across the runway, out to the edge lights (Figure 2-2)
+        put(thrFt, off, 'alshg', math.abs(off) > halfFt + EDGE_OUT_M / FT + 0.1 and 'full' or nil)
+      end
+    end
+    for st = A2.sfl[2], A2.sfl[1], -A2.sfl[3] do   -- farthest first: the order they fire in
+      local l = put(st, 0, 'sfl')
+      if l then
+        l.flash = true
+        group.full[#group.full + 1] = l
+        if st >= A2.railFrom and st % A2.ssalrStepFt == 0 then group.ssalr[#group.ssalr + 1] = l end
+      end
+    end
+  elseif system == 'malsr' then
+    local M2 = MALSR
+    group.kind = 'rail'
+    for st = M2.barStations[1], M2.barStations[2], M2.barStations[3] do
+      for _, off in ipairs(M2.barLights) do put(st, off, 'alsmw') end
+    end
+    for _, sg in ipairs({ -1, 1 }) do
+      for off = M2.bar1000[1], M2.bar1000[2] + 0.01, M2.bar1000[3] do put(1000, sg * off, 'alsmw') end
+    end
+    if e.disp == 0 then   -- a row 10 ft apart, its ends in line with the edge lights (18 lights on 150 ft)
+      local w = halfFt + EDGE_OUT_M / FT
+      local n = math.max(1, math.floor(2 * w / M2.thrStepFt + 0.5))
+      for j = 0, n do put(thrFt, -w + j * 2 * w / n, 'alsmg') end
+    end
+    for st = M2.rail[2], M2.rail[1], -M2.rail[3] do
+      local l = put(st, 0, 'rail')
+      if l then l.flash = true; group.full[#group.full + 1] = l end
+    end
+    group.ssalr = group.full
+  else
+    -- REIL: two lights either side of the threshold, 40 ft out from the edge, in line with the threshold lights,
+    -- flashing together (6850.2C 401; AC 150/5345-51B 3.4.2)
+    group.kind, group.sync = 'reil', true
+    for _, sg in ipairs({ -1, 1 }) do
+      local l = put(thrFt, sg * (halfFt + REIL_OUT_FT), 'reil')
+      if l then l.flash = true; group.full[#group.full + 1] = l end
+    end
+    group.ssalr = group.full
+  end
+  if #group.full > 0 then flash[#flash + 1] = group end
+end
+
 -- An airport's lights in game coordinates (z later, from the ground): { lights = { x, y, colour, set, side }, sets =
--- { x, y, nx, ny } }. A light with a set is a TSStatic shown when the camera is on its side of the set's line
+-- { x, y, nx, ny }, flash = flasher groups }. A light with a set is a TSStatic shown when the camera is on its side of the set's line
 -- ('out': where n points, 'in': the other side); one without is steady (a Forest item).
 local function layout(apt, api)
-  local lights, sets = {}, {}
+  local lights, sets, flash = {}, {}, {}
   local instrumentAirport = apt.kind == 'medium_airport' or apt.kind == 'large_airport'
   local function add(x, y, colour, set, side)
     if #lights >= MAX_LIGHTS_PER_AIRPORT then return nil end
@@ -472,6 +686,9 @@ local function layout(apt, api)
         local instrument = instrumentAirport and (r.lengthFt or len / FT) >= INSTRUMENT_FT
         local perSide = instrument and 4 or 3
         local caution = instrument and math.min(CAUTION_M, len / 2) or 0
+        -- what each end gets ahead of it (rules until per-end data, #39)
+        local system = (apt.kind == 'large_airport' and (r.lengthFt or len / FT) >= ALS.highFt) and 'alsf2'
+          or (instrument and 'malsr' or 'reil')
         -- each end: its pavement end, outward direction, displaced threshold (m)
         local ends = {
           { x = x1, y = y1, ox = -ux, oy = -uy, disp = (e1.displacedFt or 0) * FT, ident = e1.ident },
@@ -502,13 +719,14 @@ local function layout(apt, api)
             end
             e.dispSet = sg
           else
-            -- one fixture, two colours: green outward (to a landing aircraft), red inward (AC 2.3.2.1.1)
+            -- one fixture, two colours: green outward (to a landing aircraft), red inward (AC 2.3.2.1.1); where an
+            -- approach light system has its own threshold bar, that is the green (JO 6850.2C 200)
             local st = newSet(e.x, e.y, e.ox, e.oy)
             local bx, by = e.x + e.ox * THR_BEFORE_M, e.y + e.oy * THR_BEFORE_M
             for _, s in ipairs({ -1, 1 }) do
               for j = 0, perSide - 1 do
                 local off = s * (half + EDGE_OUT_M - j * THR_STEP_M)
-                add(bx + px * off, by + py * off, 'green', st, 'out')
+                if system == 'reil' then add(bx + px * off, by + py * off, 'green', st, 'out') end
                 add(bx + px * off, by + py * off, 'red', st, 'in')
               end
             end
@@ -533,6 +751,7 @@ local function layout(apt, api)
               l.gx, l.gy = cx, cy
             end
           end
+          approachLights(e, system, half, px, py, add, newSet, flash)
         end
         -- edge lights: two lines along the pavement, evenly spaced, square across (AC 2.3.1.2.1)
         local n = math.max(1, math.ceil(len / EDGE_MAX_M))
@@ -563,7 +782,7 @@ local function layout(apt, api)
       end
     end
   end
-  return { lights = lights, sets = sets }
+  return { lights = lights, sets = sets, flash = flash }
 end
 
 -- ---- airports: chosen, grounded, built, dropped ---------------------------------------------------------------
@@ -617,18 +836,28 @@ local function buildStep(api)
   if not a.plan then
     a.plan = layout(a.apt, api)
     if not a.plan then return end          -- (no game coordinates yet)
-    a.lights, a.sets, a.next = a.plan.lights, a.plan.sets, 1
+    a.lights, a.sets, a.flash, a.next = a.plan.lights, a.plan.sets, a.plan.flash, 1
+    a.ground = {}
     a.waitSince = os.clock()
     if #a.lights == 0 then a.built = true; return end
   end
   -- ground heights, a few a second for everyone (BeamNG.Earth's lattice cap)
+  -- (lights sharing a ground point, gx / gy, ask once: a bar of approach lights, a PAPI)
   local missing = 0
   for _, l in ipairs(a.lights) do
     if not l.z then
-      if groundBudget >= 1 then
+      local key = l.gx and string.format('%.1f:%.1f', l.gx, l.gy)
+      if key and a.ground[key] then
+        l.z = a.ground[key] + CFG.lift
+      elseif groundBudget >= 1 then
         groundBudget = groundBudget - 1
         local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
-        if z then l.z = z + CFG.lift else missing = missing + 1 end
+        if z then
+          l.z = z + CFG.lift
+          if key then a.ground[key] = z end
+        else
+          missing = missing + 1
+        end
       else
         missing = missing + 1
       end
@@ -665,23 +894,57 @@ local function buildStep(api)
   end
   a.built = true
   for _, s in ipairs(a.sets) do s.outside = nil end
-  log('I', string.format('lights: %s built, %d lights (%d steady, %d sets, %d PAPI units)', a.ident, #a.lights,
-    #a.items, #a.sets, a.papis or 0))
+  local systems = {}
+  for _, g in ipairs(a.flash or {}) do systems[g.kind] = (systems[g.kind] or 0) + 1 end
+  log('I', string.format('lights: %s built, %d lights (%d steady, %d sets, %d PAPI units; ends with ALSF-2 %d, ' ..
+    'MALSR %d, REIL %d)', a.ident, #a.lights, #a.items, #a.sets, a.papis or 0, systems.sfl or 0, systems.rail or 0,
+    systems.reil or 0))
 end
 
--- each frame: per set, which side of its line the camera is on; its lights switched only when that changes
+-- each frame: per set, which side of its line the camera is on; its lights switched only when that changes (or the
+-- ALSF-2's mode does: its 'full' lights only at 3/4 mile or less). Flashers are updateFlashers'.
 local function switchSides()
   local cam = core_camera.getPosition()
   for _, a in pairs(airports) do
     if a.built and a.lights then
-      local changed = false
+      local changed = a.alsGen ~= als.gen
+      a.alsGen = als.gen
       for _, s in ipairs(a.sets) do
         local outside = (cam.x - s.x) * s.nx + (cam.y - s.y) * s.ny > 0
         if outside ~= s.outside then s.outside, changed = outside, true end
       end
       if changed then
         for _, l in ipairs(a.lights) do
-          if l.obj and l.set then l.obj.hidden = (l.side == 'out') ~= a.sets[l.set].outside end
+          if l.obj and l.set and not l.flash then
+            l.obj.hidden = ((l.side == 'out') ~= a.sets[l.set].outside) or (l.mode == 'full' and not als.full)
+          end
+        end
+      end
+    end
+  end
+end
+
+-- each frame: which flashers are lit. A sequence (ALSF-2 / RAIL) fires its flashers one after another, farthest first,
+-- SFL.stepS apart, twice a second; REIL both at once. Shown only while on (approach lights' flashers under 3 miles,
+-- REIL with the runway lights) and seen from the approach side. A flash stays lit SFL.holdS, or one frame if longer.
+local lastDt = 0
+local function updateFlashers()
+  local hold = math.max(SFL.holdS, lastDt * 1.05)
+  for _, a in pairs(airports) do
+    if a.built and a.flash then
+      for _, g in ipairs(a.flash) do
+        local on = (g.kind == 'reil' and lightsOn or g.kind ~= 'reil' and als.sfl) and a.sets[g.set].outside == true
+        local list = (g.kind == 'sfl' and not als.full) and g.ssalr or g.full
+        local ph = (flashT + g.offset) % (g.sync and SFL.reilPeriodS or SFL.periodS)
+        for _, l in ipairs(g.full) do l.want = false end
+        if on then
+          for j, l in ipairs(list) do
+            local start = g.sync and 0 or (j - 1) * SFL.stepS
+            l.want = ph >= start and ph < start + hold
+          end
+        end
+        for _, l in ipairs(g.full) do
+          if l.obj and l.want ~= l.shown then l.obj.hidden = not l.want; l.shown = l.want end
         end
       end
     end
@@ -764,17 +1027,16 @@ end
 
 -- the materials before any shape that uses them loads (dark until the first brightness pass)
 local function darkMaterials()
-  for colour in pairs(COLOURS) do
-    for k = 0, CURVE.levels - 1 do written['bnfLight_' .. colour .. '_L' .. k] = nil; setBrightness(colour, k, 0) end
+  for kind, K in pairs(KINDS) do
+    for k = 0, K.curve.levels - 1 do written['bnfLight_' .. kind .. '_L' .. k] = nil; setBrightness(kind, k, 0) end
   end
-  for k = 0, PAPI_CURVE.levels - 1 do written['bnfLight_papi_L' .. k] = nil; setPapiBrightness(k, 0) end
 end
 
 function M.init(logFn, airportsModule)
   log = logFn or log
   A = airportsModule
   initCurve(CURVE)
-  initCurve(PAPI_CURVE)
+  initCurve(BRIGHT_CURVE)
   darkMaterials()
   local ok, err = pcall(adopt)
   if not ok then log('E', 'lights: adopting the last load\'s objects: ' .. tostring(err)) end
@@ -787,7 +1049,8 @@ end
 function M.levelEnded()
   group, itemData, forestPool, forestN, staticPool, removals = nil, {}, {}, 0, {}, {}
   airports, unlit, written, refreshIn, materialsIn = {}, {}, {}, 0, 0
-  lightsOn, papiNow = false, nil
+  night, lightsOn, papiNow = false, false, nil
+  als = { on = false, sfl = false, full = false, gen = 0 }
   setStatus('inactive', 'no level')
 end
 
@@ -796,7 +1059,7 @@ function M.levelStarted()
   darkMaterials()
 end
 
-function M.update(dtReal)
+function M.update(dtReal, dtSim)
   local api = earth()
   if not api then return setStatus('inactive', 'no BeamNG.Earth (API 1.13 or later)') end
   if not (api.ready and api.ready()) or (api.rebasing and api.rebasing()) then
@@ -813,6 +1076,9 @@ function M.update(dtReal)
   buildStep(api)
   switchSides()
   updatePapi()
+  lastDt = dtSim or dtReal
+  flashT = (flashT + lastDt) % 3600   -- (game time: paused, they stop; wrapped to keep precision)
+  updateFlashers()
   setStatus('ok', nil)
 end
 
@@ -867,10 +1133,9 @@ end
 -- turned off (our code unloading): everything dark and hidden; what can't be removed now (Forest items) the next load
 -- adopts and clears
 function M.stop()
-  for colour in pairs(COLOURS) do
-    for k = 0, CURVE.levels - 1 do pcall(setBrightness, colour, k, 0) end
+  for kind, K in pairs(KINDS) do
+    for k = 0, K.curve.levels - 1 do pcall(setBrightness, kind, k, 0) end
   end
-  for k = 0, PAPI_CURVE.levels - 1 do pcall(setPapiBrightness, k, 0) end
   for _, a in pairs(airports) do
     for _, l in ipairs(a.lights or {}) do if l.obj then pcall(function() l.obj.hidden = true end) end end
   end
@@ -899,7 +1164,15 @@ function M.status()
     if a.built then n = n + 1; lights = lights + #(a.lights or {}) end
   end
   return { state = status.state, reason = status.reason, airports = n, lights = lights, on = lightsOn,
-    papiDay = papiDay }
+    papiDay = papiDay, approach = als.on, flashers = als.sfl, alsf2Full = als.full, testVisM = visOverride }
+end
+
+-- a test visibility (m) in place of the weather's, for the dev tools (flashers, the ALSF-2's mode, the steps); nil to
+-- go back to the weather. Takes effect at the next brightness pass (within CFG.materialsS).
+function M.setTestVisibility(m)
+  visOverride = tonumber(m)
+  materialsIn = 0
+  log('I', 'lights: test visibility ' .. (visOverride and string.format('%.0f m', visOverride) or 'off'))
 end
 
 return M
