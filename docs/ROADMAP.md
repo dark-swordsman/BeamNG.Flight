@@ -9,7 +9,7 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. the 0.2.0 release (#82)
+1. #84 layout onboarding (Getting Started panel; fresh flight layout or a copy), then the 0.2.0 release (#82)
 2. #61 ATIS (first radio function)
 3. #4 rudder / yaw damper
 
