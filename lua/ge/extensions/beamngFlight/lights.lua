@@ -584,6 +584,12 @@ end
 -- groups appended to flash, the end's lights as one system appended to systems (for its light plane). e: the end
 -- (threshold tx, ty; outward ox, oy); half: half the runway's width (m); px, py: across. Each light's ground height
 -- is taken on the centre line at its station (gx, gy): fewer ground asks, and a bar stays level.
+-- LATER: more layouts as data needs them (#39): MALSF (3 flashers on the outer bars), ODALS, MALS, the 1400 ft
+-- systems on non-precision runways, 3000 ft ones where the glide slope is under 2.75 deg (JO 6850.2C 15, 200). Each is
+-- a table like ALSF2 / MALSR and a branch here.
+-- LATER: sites that don't fit the plain layout: an approach system offset from the centre line or angled, one running
+-- through a displaced threshold (semiflush lights on the pavement, 6850.2C 202a(4)), shortened systems where the
+-- ground ends (a shore, a road). With real data these become per-end overrides rather than more rules.
 local function approachLights(e, system, half, px, py, add, newSet, flash, systems)
   local set = newSet(e.tx, e.ty, e.ox, e.oy)
   local sys = { lights = {}, endId = e.ident, kind = system }
@@ -681,6 +687,10 @@ end
 -- was dropped (dark: lights sinking as you approach looked odd). LATER: if an airport shows approach lights hidden by
 -- far terrain, lift them only beyond a few km (out there nobody sees them move), or ask BeamNG.Earth for a lower
 -- terrain screenError (4 px cost nothing measurable at KDEN, 2026-12-07, but GPU time can't be read).
+-- LATER: piers over water: the plane stays level, but BeamNG.Earth's ground there may be the sea floor or the water;
+-- check at an airport like KSFO 28L before trusting the masts' heights (and whether lights on piers need a structure).
+-- LATER: the lowered plane (-1 % past 1500 ft for an ALSF-2, 202a(2)) where the ground drops sharply, if masts of
+-- tens of metres show up somewhere they look wrong.
 local function lightPlane(sys)
   local z0, s0 = nil, math.huge
   for _, l in ipairs(sys.lights) do
@@ -734,7 +744,8 @@ local function layout(apt, api)
         local instrument = instrumentAirport and (r.lengthFt or len / FT) >= INSTRUMENT_FT
         local perSide = instrument and 4 or 3
         local caution = instrument and math.min(CAUTION_M, len / 2) or 0
-        -- what each end gets ahead of it (rules until per-end data, #39)
+        -- what each end gets ahead of it (rules until per-end data, #39: FAA NASR gives each US runway end's real
+        -- approach system and REIL; replace this rule there, keep it as the fallback elsewhere)
         local system = (apt.kind == 'large_airport' and (r.lengthFt or len / FT) >= ALS.highFt) and 'alsf2'
           or (instrument and 'malsr' or 'reil')
         -- each end: its pavement end, outward direction, displaced threshold (m)
@@ -889,7 +900,11 @@ local function buildStep(api)
     a.waitSince = os.clock()
     if #a.lights == 0 then a.built = true; return end
   end
-  -- ground heights, a few a second for everyone (BeamNG.Earth's lattice cap)
+  -- ground heights, a few a second for everyone (BeamNG.Earth's lattice cap). Read once: an airport's heights and its
+  -- approach lights' planes are worked out at build and never again (a rebase moves them exactly).
+  -- LATER: right after the camera jumps somewhere, BeamNG.Earth can answer from coarse ground data (KDEN, 2026-12-07:
+  -- 3.5 m off from a later build), and that stays until the airport is built again. If it shows, check the heights
+  -- once more after its area has finished loading (api.ready() round the airport) and move the lights that changed.
   -- (lights sharing a ground point, gx / gy, ask once: a bar of approach lights, a PAPI)
   local missing = 0
   for _, l in ipairs(a.lights) do
