@@ -361,7 +361,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   - A large time-of-day jump (`core_environment.setTimeOfDay({ time = 0.33 })` from 0.1, our lights loaded) crashed
     the game once (2026-12-06, SIGSEGV through BeamNG.Earth's `libbngearth_gcpatch.so`, crash-reports/); the jump
     before it was fine. Stepping the time (0.002-0.005 every 0.5 s) from +30 deg sun to -1.4 deg and back went fine.
-    Step it in tests until the cause is known.
+    Step it in tests until the cause is known. Steps of 0.003 every 0.4 s from 0.218 to noon and 0.012 back
+    (dark: 4x is fine) went fine too (2026-12-07, #59). With BeamNG.Earth's sky on Manual
+    (`beamngEarth_sky.getMode()`) the time stays where it's set; on Real it goes back to real time within 30 s.
   - Screenshots from Lua: `require('screenshot').createScreenshotTracked({ filename = rel, writeJPG = true })` writes
     under the user folder a few frames later; the folder names come out lower-cased. The free camera:
     `commands.setFreeCamera()`, `core_camera.setPosition(0, pos)`, `core_camera.setFreeCameraYawPitchRollDeg(yaw,
