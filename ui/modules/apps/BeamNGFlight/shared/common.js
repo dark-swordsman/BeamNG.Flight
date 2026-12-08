@@ -22,6 +22,7 @@ export const SETTINGS = reactive({
   raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
   repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)
   infiniteFuel: false,             // debug: the player vehicle's fuel and batteries held where they are (fuel.lua)
+  cabinFilter: "plane",            // debug: the cabin sound filter, "plane" (its own) or 0..1 (cabin.lua)
   dataField1: "GS",                // the MFD data bar's four fields (DATA_FIELDS), left to right; real units' defaults
   dataField2: "DTK",
   dataField3: "TRK",
@@ -82,6 +83,9 @@ export const USER_SETTINGS = {
       note: "Past the last waypoint the plan starts over (A B C D A flies the square again). Real units stop at the end." },
     { key: "infiniteFuel", label: "Infinite fuel", values: [false, true], text: v => v ? "ON" : "OFF",
       note: "Fuel tanks and batteries stay at the level they had when this went on (empty tanks stay empty, the weight stays the same)." },
+    { key: "cabinFilter", label: "Cabin sound filter", values: ["plane"].concat(Array.from({ length: 11 }, (_, i) => i / 10)),
+      text: v => v === "plane" ? "PLANE'S OWN" : v.toFixed(1),
+      note: "How muffled the sound is from inside: 0 not at all, 1 full. PLANE'S OWN: what the plane mod sets." },
   ],
 }
 

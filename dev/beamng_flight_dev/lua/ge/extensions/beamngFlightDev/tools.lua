@@ -1,10 +1,8 @@
 -- beamngFlightDev_tools (development only, never released): switches for testing, shown in Mod Dev Tools.
 -- Infinite fuel: a shortcut to BeamNG.Flight's own DEBUG setting `infiniteFuel` (its MFD SYS page; the hold is in
 -- beamng_flight's lua/ge/extensions/beamngFlight/fuel.lua), so the two switches are one.
--- Cabin filter: how muffled the sound is from inside the plane. The vehicle's jbeam `sounds.cabinFilterCoef` (0..1)
--- goes to core_sounds.cabinFilterStrength (lua/vehicle/sounds.lua updateCabinFilter, on spawn and vehicle switch),
--- which core_sounds applies every frame as the FMOD parameter c_CabinFilterReverbStrength. An override is put back
--- there every frame; off, the vehicle's own value is asked for again (sounds.updateCabinFilter()).
+-- Cabin filter: a shortcut to BeamNG.Flight's own DEBUG setting `cabinFilter` (the override is in beamng_flight's
+-- lua/ge/extensions/beamngFlight/cabin.lua).
 -- Autopilot trace: the autopilot's detailed log line twice a second (beamngFlight_ap.setTrace), for tuning; off, it
 -- logs one summary line every 30 s. Pushed to the player vehicle every second while on, so a vehicle Lua reload or
 -- a vehicle switch picks it up again.
@@ -13,7 +11,6 @@
 
 local M = {}
 
-local cabinFilter = nil   -- the override (0..1), nil: the vehicle's own
 local apTrace = false
 local traceWait = 0
 local TRACE_CMD = 'if beamngFlight_ap and beamngFlight_ap.setTrace then beamngFlight_ap.setTrace(%s) end'
@@ -49,19 +46,20 @@ function M.setApTrace(on)
 end
 function M.apTrace() return apTrace end
 
+-- (through beamngFlight_core.settings, so the MFD's SYS page shows the change; nil: the vehicle's own)
 function M.setCabinFilter(v)
+  local core = rawget(_G, 'beamngFlight_core')
+  if not (core and core.settings) then return out('W', 'tools: cabin filter: beamngFlight_core not loaded') end
   v = tonumber(v)
-  cabinFilter = v and math.max(0, math.min(1, v)) or nil
-  out('I', 'tools: cabin filter ' .. (cabinFilter and string.format('%.2f', cabinFilter) or "the vehicle's own"))
-  if not cabinFilter then
-    local veh = getPlayerVehicle(0)
-    if veh then veh:queueLuaCommand('sounds.updateCabinFilter()') end
-  end
+  v = v and math.floor(math.max(0, math.min(1, v)) * 10 + 0.5) / 10 or nil   -- (the SYS page's steps)
+  core.settings('set', 'cabinFilter', v)
+  out('I', 'tools: cabin filter ' .. (v and string.format('%.1f', v) or "the vehicle's own"))
 end
--- { value = what's applied now, override = true while ours }
+-- { value = what's applied now, override = true while BeamNG.Flight's setting overrides it }
 function M.cabinFilter()
   local cs = rawget(_G, 'core_sounds')
-  return { value = cs and cs.cabinFilterStrength, override = cabinFilter ~= nil }
+  local st = package.loaded['beamngFlight/settings']
+  return { value = cs and cs.cabinFilterStrength, override = st and st.get and type(st.get().cabinFilter) == 'number' or false }
 end
 
 local function capSend(req)
@@ -102,10 +100,6 @@ function M.onUpdate(dtReal)
       if ok and type(t) == 'table' then capStatus, capAsked = t, nil end
     end
     if capAsked and os.clock() - capAsked > 3 * CAP_POLL_S then capStatus, capAsked = nil, nil end
-  end
-  if cabinFilter then
-    local cs = rawget(_G, 'core_sounds')
-    if cs then cs.cabinFilterStrength = cabinFilter end
   end
   if apTrace then
     traceWait = traceWait - dtReal
