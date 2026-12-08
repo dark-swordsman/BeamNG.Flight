@@ -9,7 +9,7 @@
      Each makes a new layout ("BeamNG.Flight", "BeamNG.Flight 2", ...): nothing the player has is overwritten.
      The first start already made one fresh layout and switched to it (layout.lua). -->
 <template>
-  <div ref="box" class="bnf-box welcome" @wheel.prevent.stop="e => { box.scrollTop += e.deltaY }">
+  <div ref="box" class="bnf-box welcome" @wheel.prevent.stop="wheel">
     <div class="head">
       <b>GETTING STARTED</b>
       <span class="bnf-btn close" title="close (SYS or HELP open it again)" @click="WELCOME.open = false">✕</span>
@@ -42,11 +42,12 @@
 
       <h5>COPY A LAYOUT</h5>
       <p class="dim">One of yours with BeamNG.Flight added. Its car apps come along: remove them in UI Apps → Edit apps.</p>
-      <div class="row">
-        <select v-model="copyFrom">
-          <option v-for="l in data.layouts" :key="l.file" :value="l.file">{{ l.title }}{{ l.earth ? "" : "  (" + l.type + ")" }}</option>
-        </select>
-        <span class="bnf-btn go" :class="{ off: !copyFrom }" @click="copyFrom && act('copy', copyFrom)">COPY</span>
+      <!-- (a list, not a <select>: the game's UI doesn't open a select's popup) -->
+      <div class="copylist">
+        <div v-for="l in data.layouts" :key="l.file" class="row">
+          <span class="name">{{ l.title }}<span v-if="!l.earth" class="dim">  ({{ l.type }})</span></span>
+          <span class="bnf-btn" title="a new layout: this one plus BeamNG.Flight" @click="act('copy', l.file)">COPY</span>
+        </div>
       </div>
     </template>
     <p v-if="data && (data.msg || data.error)" class="msg" :class="{ err: data.error }">{{ data.error || data.msg }}</p>
@@ -63,11 +64,15 @@ import { ref, reactive, computed, onMounted } from "vue"
 import { useEvents } from "@/services/events"
 import { WELCOME, WELCOME_OFF, layout, storeSetting } from "./common.js"
 
-// (the wheel scrolls the panel itself, swallowed so the game's camera doesn't zoom, as the MFD's)
+// the wheel scrolls the copy list under the pointer, else the panel; swallowed so the game's camera doesn't zoom (as
+// the MFD's)
 const box = ref(null)
+function wheel(e) {
+  const el = (e.target && e.target.closest && e.target.closest(".copylist")) || box.value
+  if (el) el.scrollTop += e.deltaY
+}
 const data = ref(null)
 const picks = reactive({})
-const copyFrom = ref("")
 const flightLayouts = computed(() => ((data.value && data.value.layouts) || []).filter(l => l.flight))
 
 const events = useEvents()
@@ -77,7 +82,6 @@ events.on("BeamNGFlightLayouts", d => {
   d.layouts = Array.isArray(d.layouts) ? d.layouts : []
   d.suggestions = Array.isArray(d.suggestions) ? d.suggestions : []
   if (!data.value) for (const s of d.suggestions) picks[s.app] = !!s.on   // (the ticks only at first)
-  if (!d.layouts.some(l => l.file === copyFrom.value)) copyFrom.value = d.used || (d.layouts[0] && d.layouts[0].file) || ""
   data.value = d
 })
 
@@ -107,8 +111,8 @@ h5 { margin: 10px 0 2px; font-size: 12px; letter-spacing: .06em; }
 .bnf-btn { font-weight: bold; padding: 2px 10px; }
 .bnf-btn.go { margin-top: 4px; }
 .bnf-btn.off { opacity: .35; cursor: default; }
-select { flex: 1; min-width: 0; background: var(--bnf-btn); color: var(--bnf-text); border: 1px solid var(--bnf-line); border-radius: 3px; padding: 2px 4px; }
-select option { background: #20242b; color: #eef1f4; }
+.copylist { max-height: 12em; overflow-y: auto; border: 1px solid var(--bnf-line); border-radius: 3px; padding: 2px; }
+.copylist .row:hover { background: var(--bnf-sel); }
 .msg { color: var(--bnf-bug); margin-top: 8px; }
 .msg.err { color: var(--bnf-warn); }
 .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--bnf-line); }

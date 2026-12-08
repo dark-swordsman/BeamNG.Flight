@@ -90,6 +90,20 @@ local function use(L, file)
   return now
 end
 
+-- base, or "base 2", "base 3", ...: the first title no layout has (the game's layout menu shows titles; the file names
+-- follow, createLayout makes them from the title). Bounded: 99 tries, then base with the game's own file suffix.
+local function freeTitle(L, base)
+  local taken = {}
+  for _, l in ipairs(L.getAvailableLayouts()) do if l.title then taken[tostring(l.title)] = true end end
+  if not taken[base] then return base end
+  for i = 2, 99 do
+    local t = base .. ' ' .. i
+    if not taken[t] then return t end
+  end
+  log('W', 'layout: no free title for ' .. base .. ' up to 99')
+  return base
+end
+
 -- a fresh layout: BASE plus the suggestions in picks (a set of app names), placed where the player's BeamNG.Earth
 -- layout has them (else the app's own default place); returns its file
 local function makeFresh(L, picks)
@@ -102,7 +116,7 @@ local function makeFresh(L, picks)
   end
   for _, name in ipairs(BASE) do add(name) end
   for _, s in ipairs(SUGGESTIONS) do if picks[s.app] and installed(s) then add(s.app) end end
-  local file = L.createLayout({ title = TITLE, type = EARTH_TYPE, apps = apps })
+  local file = L.createLayout({ title = freeTitle(L, TITLE), type = EARTH_TYPE, apps = apps })
   if not file then error('createLayout failed') end
   return file
 end
@@ -115,7 +129,7 @@ local function makeCopy(L, file)
   if not src then error('no layout ' .. tostring(file)) end
   local apps = deepcopy(src.apps or {})
   if not hasApp(src, APP) then apps[#apps + 1] = { appName = APP } end
-  local out = L.createLayout({ title = TITLE .. ' (' .. tostring(src.title or src.type or 'layout') .. ')',
+  local out = L.createLayout({ title = freeTitle(L, TITLE .. ' (' .. tostring(src.title or src.type or 'layout') .. ')'),
     type = EARTH_TYPE, apps = apps })
   if not out then error('createLayout failed') end
   return out

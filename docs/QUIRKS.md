@@ -158,6 +158,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   Messages app (and tasks, scoreboards, drag info), so a layout without it shows no messages at all. `inputHints` is
   the control hints. `ui_appLayouts.createLayout{ title, type, apps }` writes a new layout (file name from the title,
   lowercased, `_2`, `_3` added when taken).
+- (2026-12-08, #84) A `<select>` in a UI app doesn't open its dropdown (the game's UI draws off-screen and native
+  popups never show): use a list of clickable rows instead.
 - (2026-12-07, #59) Far terrain is drawn coarser than it is: lights 0.6-3 m above BeamNG.Earth's ground height,
   off the runway pavement, were hidden behind it from ~700 m on (KDEN 16R from 1.2 km; 13 m above showed them). No
   call reads the drawn height: `be:getSurfaceHeightBelow(pos)` gives the collision height, equal to
