@@ -208,6 +208,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   from the Lua console instead (unload, then load: `extensions.load` alone does nothing when it's loaded).
 - (2026-12-04, darks-tweaks) Add-ons page: installs the newest non-prerelease GitHub release that has the asset;
   refuses files without GitHub's SHA-256 digest; game folders must be at the zip's top.
+- (2026-12-07) Add-ons page, Releases tab (`ui/ui-vue/mods/beamngEarth/EarthAddons.vue`): lists every release,
+  pre-releases included and marked "· pre-release", with their notes; so a dev build's notes are seen by players even
+  though the page won't install it (write them for players). Each version also gets a "Reviewed by BeamNG.Earth" badge
+  only once they've looked at it: a new stable release shows as unreviewed until then.
 - (2026-12-04) A BeamNG.Earth "add-on" is an ordinary mod zip, not code loaded inside BeamNG.Earth: the Add-ons page
   (`lua/ge/extensions/beamngEarth/addons.lua`) downloads the GitHub release asset and hands it to the game's mod
   manager (renamed into `mods/`, or `core_modmanager.updateZipMod` for an update), unloading the mod's extensions and
