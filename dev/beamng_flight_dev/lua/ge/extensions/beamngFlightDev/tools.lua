@@ -1,8 +1,6 @@
 -- beamngFlightDev_tools (development only, never released): switches for testing, shown in Mod Dev Tools.
--- Infinite fuel: about once a second, each fuel tank and battery of the player vehicle is put back to the level it had
--- when the switch went on (or when the vehicle was first seen), through the game's own storage call
--- (lua/vehicle/energyStorage/fuelTank.lua, electricBattery.lua: setRemainingRatio). Held, not filled: a plane's empty
--- tanks stay empty and its weight stays as it was (the Strato has empty wing tanks). Not kept across a game restart.
+-- Infinite fuel: a shortcut to BeamNG.Flight's own DEBUG setting `infiniteFuel` (its MFD SYS page; the hold is in
+-- beamng_flight's lua/ge/extensions/beamngFlight/fuel.lua), so the two switches are one.
 -- Cabin filter: how muffled the sound is from inside the plane. The vehicle's jbeam `sounds.cabinFilterCoef` (0..1)
 -- goes to core_sounds.cabinFilterStrength (lua/vehicle/sounds.lua updateCabinFilter, on spawn and vehicle switch),
 -- which core_sounds applies every frame as the FMOD parameter c_CabinFilterReverbStrength. An override is put back
@@ -15,21 +13,7 @@
 
 local M = {}
 
-local TOP_UP_S = 1
--- (in the vehicle's VM; the levels in a global of its own, gone with the VM)
-local HOLD = [[
-beamngFlightDevFuel = beamngFlightDevFuel or {}
-for n, s in pairs(energyStorage.getStorages()) do
-  if (s.type == 'fuelTank' or s.type == 'electricBattery') and s.setRemainingRatio then
-    if not beamngFlightDevFuel[n] then beamngFlightDevFuel[n] = s.remainingRatio end
-    s:setRemainingRatio(beamngFlightDevFuel[n])
-  end
-end]]
-local RELEASE = 'beamngFlightDevFuel = nil'
-
-local infiniteFuel = false
 local cabinFilter = nil   -- the override (0..1), nil: the vehicle's own
-local wait = 0
 local apTrace = false
 local traceWait = 0
 local TRACE_CMD = 'if beamngFlight_ap and beamngFlight_ap.setTrace then beamngFlight_ap.setTrace(%s) end'
@@ -43,14 +27,18 @@ local capAsked = nil    -- when the last request went out without an answer yet
 
 local function out(level, msg) log(level, 'beamngFlightDev', msg) end
 
+-- (through beamngFlight_core.settings, so the MFD's SYS page shows the change; nil while BeamNG.Flight isn't loaded)
 function M.setInfiniteFuel(on)
-  infiniteFuel = on == true
-  wait = 0
-  local v = getPlayerVehicle(0)
-  if v then v:queueLuaCommand(RELEASE) end   -- (on: the levels from now; off: forgotten)
-  out('I', 'tools: infinite fuel ' .. (infiniteFuel and 'on' or 'off'))
+  local core = rawget(_G, 'beamngFlight_core')
+  if not (core and core.settings) then return out('W', 'tools: infinite fuel: beamngFlight_core not loaded') end
+  core.settings('set', 'infiniteFuel', on == true or nil)
+  out('I', 'tools: infinite fuel ' .. (on == true and 'on' or 'off'))
 end
-function M.infiniteFuel() return infiniteFuel end
+function M.infiniteFuel()
+  local st = package.loaded['beamngFlight/settings']
+  if not (rawget(_G, 'beamngFlight_core') and st and st.get) then return nil end
+  return st.get().infiniteFuel == true
+end
 
 function M.setApTrace(on)
   apTrace = on == true
@@ -127,12 +115,6 @@ function M.onUpdate(dtReal)
       if v then v:queueLuaCommand(string.format(TRACE_CMD, 'true')) end
     end
   end
-  if not infiniteFuel then return end
-  wait = wait - dtReal
-  if wait > 0 then return end
-  wait = TOP_UP_S
-  local v = getPlayerVehicle(0)
-  if v then v:queueLuaCommand(HOLD) end
 end
 
 return M

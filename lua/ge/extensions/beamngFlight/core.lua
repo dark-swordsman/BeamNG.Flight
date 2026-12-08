@@ -32,6 +32,8 @@ package.loaded['beamngFlight/lights'] = nil
 local lights = require('beamngFlight/lights')
 package.loaded['beamngFlight/layout'] = nil
 local layout = require('beamngFlight/layout')   -- the "BeamNG.Flight" UI layout, made once (#74)
+package.loaded['beamngFlight/fuel'] = nil
+local fuel = require('beamngFlight/fuel')       -- infinite fuel (SYS DEBUG)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -90,6 +92,7 @@ local lastDirectErr = nil
 local lastClockErr = nil
 local lastLightsErr = nil
 local lastLayoutErr = nil
+local lastFuelErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -372,6 +375,7 @@ end
 -- the settings Lua itself uses
 local function applySettings()
   nav.setRepeat(settings.get().repeatPlan == true)
+  fuel.set(settings.get().infiniteFuel == true)
 end
 
 -- settings from the SYS page (beamngFlight/settings.lua): 'get' (send them), 'set' key value (nil: the default). Both
@@ -572,6 +576,9 @@ function M.onUpdate(dtReal, dtSim)
   local yok, yerr = pcall(layout.update, dtReal)   -- (it reports its own failures; this catches the rest, once)
   if not yok and tostring(yerr) ~= lastLayoutErr then log('E', 'layout: ' .. tostring(yerr)) end
   lastLayoutErr = not yok and tostring(yerr) or nil
+  local fok, ferr = pcall(fuel.update, dtReal)
+  if not fok and tostring(ferr) ~= lastFuelErr then log('E', 'fuel: ' .. tostring(ferr)) end   -- (once)
+  lastFuelErr = not fok and tostring(ferr) or nil
   lightIn = lightIn - dtReal
   if lightIn <= 0 then
     lightIn = LIGHT_EVERY_S

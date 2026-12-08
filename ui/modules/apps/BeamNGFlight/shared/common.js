@@ -21,6 +21,7 @@ export const SETTINGS = reactive({
   messageMs: 4000,                 // how long a panel message (e.g. "no airport XYZ") stays up
   raMaxFt: 2500,                   // the PFD shows the radar altitude below this height above ground
   repeatPlan: false,               // debug: past the last waypoint the plan starts over (nav.lua; real units don't)
+  infiniteFuel: false,             // debug: the player vehicle's fuel and batteries held where they are (fuel.lua)
   dataField1: "GS",                // the MFD data bar's four fields (DATA_FIELDS), left to right; real units' defaults
   dataField2: "DTK",
   dataField3: "TRK",
@@ -79,6 +80,8 @@ export const USER_SETTINGS = {
   DEBUG: [
     { key: "repeatPlan", label: "Repeat flight plan", values: [false, true], text: v => v ? "ON" : "OFF",
       note: "Past the last waypoint the plan starts over (A B C D A flies the square again). Real units stop at the end." },
+    { key: "infiniteFuel", label: "Infinite fuel", values: [false, true], text: v => v ? "ON" : "OFF",
+      note: "Fuel tanks and batteries stay at the level they had when this went on (empty tanks stay empty, the weight stays the same)." },
   ],
 }
 

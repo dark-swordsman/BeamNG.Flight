@@ -11,6 +11,7 @@ whenever a new value looks like a preference rather than a fact.
 |---|---|---|
 | Display theme (SETUP) | Auto | `SETTINGS.theme` |
 | Repeat flight plan (DEBUG) | off | `SETTINGS.repeatPlan`, read by Lua (`nav.setRepeat`) |
+| Infinite fuel (DEBUG) | off | `SETTINGS.infiniteFuel`, read by Lua (`fuel.lua`); top-up every 1 s (`TOP_UP_S`) |
 | Time format (SETUP) | Local 24 h (UTC, local 24 h, local 12 h) | `SETTINGS.timeFormat` |
 | Clock: game time / real time (SETUP) | game time | `SETTINGS.clockReal` (real time is tagged IRL) |
 | MFD data bar fields 1-4 (SETUP) | GS, DTK, TRK, ETE | `SETTINGS.dataField1` .. `dataField4` (choices: `DATA_FIELDS`) |
