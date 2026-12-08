@@ -121,8 +121,10 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   timer). The API's address is in the gitignored `dev/goals.url`.
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
-- No dev builds or pre-releases. Commit after each logical unit of work that works (a feature, a fix, a docs pass),
-  without waiting to be asked. Push after finishing an issue (dark, 2026-12-06: until the repo goes public and
-  pushing needs more thought); release only when dark says so.
-- Release with `tools/release.sh X.Y.Z` (try `--dry-run` first): it checks syntax and personal info, builds
-  `beamng-flight.zip` outside the repo from the game folders, tags `vX.Y.Z` and publishes the GitHub release.
+- Commit after each logical unit of work that works (a feature, a fix, a docs pass), without waiting to be asked.
+  Push after finishing an issue (dark, 2026-12-06: until the repo goes public and pushing needs more thought).
+- Releases: two channels, both only when dark says so (`docs/RELEASING.md`). Dev builds (`X.Y.Z-dev.N`, GitHub
+  pre-releases, for testers; Add-ons page doesn't install them): offer one after closing an issue that changes what
+  players see, `tools/release.sh dev`. Stable releases (`X.Y.Z`, what players get): offer one when the dev builds
+  have settled; draft the players' notes since the last stable release for dark to approve, `--dry-run` first, then
+  the smoke test (`tools/smoke.py`, dark flies), then `tools/release.sh stable --notes-file FILE`.

@@ -1,7 +1,7 @@
 <h1 align="center">BeamNG.Flight</h1>
 
 <p align="center">
-  <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?include_prereleases&label=version" alt="Version"></a>
+  <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?label=version" alt="Version"></a>
   <a href="https://ko-fi.com/darkswordsman"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
   <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
 </p>
@@ -44,6 +44,10 @@ vertical modes need a profile for the plane. Open work is tracked in
 Either from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the
 [latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in
 `<user folder>/mods/` (BeamNG's user folder, where `mods/` and `settings/` live). Don't unpack it.
+
+Want to test what's coming? The [pre-releases](https://github.com/dark-swordsman/BeamNG.Flight/releases) are dev
+builds (`-dev.N`): every change so far, tested but not release-checked. Install one the same way, by hand; bug
+reports welcome.
 
 ## Quick start
 

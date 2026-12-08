@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# Release BeamNG.Flight: check, build beamng-flight.zip, tag vX.Y.Z on main, publish a GitHub release with the zip.
+# Release BeamNG.Flight: check, build beamng-flight.zip, tag it on main, publish a GitHub release with the zip.
+# Two channels (docs/RELEASING.md): dev builds for testers (X.Y.Z-dev.N, GitHub pre-releases) and stable releases
+# (X.Y.Z), the ones players get. A version with a suffix is always published as a pre-release, so a dev build can't
+# reach BeamNG.Earth's Add-ons page, which installs the newest non-prerelease release that has this asset.
 #
-#   tools/release.sh 0.1.0              build, tag, push the tag, publish
-#   tools/release.sh 0.1.0 --dry-run    checks and build only (zip in a temp folder), nothing pushed
-#   tools/release.sh 0.1.0 --notes-file notes.md   release notes from a file (default: commits since the last tag)
+#   tools/release.sh dev                the next dev build: X.Y.Z-dev.(N+1) of the current dev series, or, when there
+#                                       is none since the last stable release, (its minor + 1).0-dev.1
+#   tools/release.sh stable             the current dev series' X.Y.Z as a stable release
+#   tools/release.sh X.Y.Z              a stable release of that version (another number than the dev series')
+#   --dry-run                           checks and build only (zip in a temp folder), nothing tagged or pushed
+#   --notes-file FILE                   release notes. Required for a stable release (written for players, covering
+#                                       everything since the last stable release, dark approves them); a dev build
+#                                       defaults to its commits since the previous tag of either channel
 #
 # The zip holds only the game folders (art/, lua/, scripts/, ui/) and LICENSE (MIT asks for it in every copy) at its
-# top, no wrapping folder: BeamNG.Earth's Add-ons page needs that, and installs the newest non-prerelease release that has this asset.
+# top, no wrapping folder: BeamNG.Earth's Add-ons page needs that.
 set -euo pipefail
 
 ASSET=beamng-flight.zip
@@ -14,7 +22,7 @@ GAME_DIRS=(art lua scripts settings ui)
 
 die() { echo "release: $*" >&2; exit 1; }
 
-version=${1:-}
+what=${1:-}
 shift || true
 dry=0
 notes_file=
@@ -26,14 +34,53 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: tools/release.sh X.Y.Z [--dry-run] [--notes-file FILE]"
-tag=v$version
+[[ $what = dev || $what = stable || $what =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+  die "usage: tools/release.sh dev|stable|X.Y.Z [--dry-run] [--notes-file FILE]"
+[ -z "$notes_file" ] || [ -f "$notes_file" ] || die "no notes file at $notes_file"
 
 cd "$(git rev-parse --show-toplevel)"
+
+# ---- the version -------------------------------------------------------------------------------------
+# (from the tags, GitHub's included; a stable tag is vX.Y.Z, a dev build's vX.Y.Z-dev.N)
+git fetch -q --tags origin || die "can't fetch the tags from GitHub"
+newest() { sort -V | tail -n 1; }
+last_stable=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | newest || true)
+# the dev series: the newest dev builds' X.Y.Z, if it's above the last stable release (else that series shipped)
+series=$(git tag -l 'v*-dev.*' | sed -E 's/^v([0-9]+\.[0-9]+\.[0-9]+)-dev\.[0-9]+$/\1/;t;d' | newest || true)
+if [ -n "$series" ] && [ -n "$last_stable" ] &&
+   [ "$(printf '%s\n%s\n' "$series" "$last_stable" | newest)" = "$last_stable" ]; then
+  series=
+fi
+case $what in
+  dev)
+    if [ -n "$series" ]; then
+      n=$(git tag -l "v$series-dev.*" | sed -E 's/.*-dev\.([0-9]+)$/\1/' | sort -n | tail -n 1)
+      version=$series-dev.$((n + 1))
+    else
+      IFS=. read -r major minor _ <<< "${last_stable:-0.0.0}"
+      version=$major.$((minor + 1)).0-dev.1
+    fi ;;
+  stable)
+    [ -n "$series" ] || die "no dev series since v${last_stable:-?}: name the version (tools/release.sh X.Y.Z)"
+    version=$series ;;
+  *) version=$what ;;
+esac
+tag=v$version
+prerelease=0
+[[ $version = *-* ]] && prerelease=1
+if [ $prerelease = 0 ] && [ -n "$last_stable" ]; then
+  { [ "$version" != "$last_stable" ] && [ "$(printf '%s\n%s\n' "$version" "$last_stable" | newest)" = "$version" ]; } ||
+    die "$version isn't above the last stable release, $last_stable"
+fi
+echo "version $version ($([ $prerelease = 1 ] && echo 'dev build, a GitHub pre-release' || echo 'stable release'))"
 
 # ---- the repo is in a releasable state ----------------------------------------------------------
 [ "$(git branch --show-current)" = main ] || die "not on main"
 [ -z "$(git status --porcelain)" ] || die "working tree not clean"
+if [ $prerelease = 0 ] && [ -z "$notes_file" ]; then
+  [ $dry = 1 ] || die "a stable release needs --notes-file (players' notes since v${last_stable:-0}, approved by dark)"
+  echo "note: no --notes-file; the real release will need one"
+fi
 if [ $dry = 0 ]; then
   git fetch -q origin main
   [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main differs from origin/main (push or pull first)"
@@ -53,6 +100,10 @@ python3 tools/guide.py --check || die "run python3 tools/guide.py and commit ui/
 echo "checking for personal info"
 if git grep -nIE '/home/|(^|[^A-Za-z0-9_.-])/data/|Documents/github' -- ':!tools/release.sh'; then  # (/data/ only as a path's start: beamngFlight/data/ is ours)
   die "machine-specific paths in tracked files (see CLAUDE.local.md)"
+fi
+echo "checking shipped code doesn't use the dev-only mod"
+if git grep -nIi 'beamngFlightDev\|beamng_flight_dev' -- "${GAME_DIRS[@]}"; then
+  die "shipped files mention the dev-only mod (dev/beamng_flight_dev), which players don't have"
 fi
 
 # ---- generated data (gitignored, built fresh for each release) ------------------------------------
@@ -91,14 +142,18 @@ if [ $dry = 1 ]; then
 fi
 
 # ---- publish ----------------------------------------------------------------------------------------
-if [ -z "$notes_file" ]; then
+if [ -z "$notes_file" ]; then   # (a dev build: its commits since the previous tag of either channel)
   notes_file=$(mktemp)
   trap 'rm -f "$notes_file"' EXIT
-  last=$(git describe --tags --abbrev=0 2>/dev/null || true)
-  { echo "## Changes"; echo; git log --format='- %s' ${last:+"$last"..HEAD}; } > "$notes_file"
+  last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+  { echo "Dev build for testing: may have bugs; BeamNG.Earth's Add-ons page doesn't install it."
+    echo; echo "## Changes since ${last:-the start}"; echo
+    git log --format='- %s' ${last:+"$last"..HEAD}; } > "$notes_file"
 fi
 
 git tag -a "$tag" -m "BeamNG.Flight $tag"
 git push origin "$tag"
-gh release create "$tag" "$zip_path" --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag
+flags=()
+[ $prerelease = 1 ] && flags+=(--prerelease)
+gh release create "$tag" "$zip_path" --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag "${flags[@]}"
 echo "released $tag"

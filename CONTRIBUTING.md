@@ -100,8 +100,9 @@ Check your staged changes before committing, e.g. `git diff --cached | grep -nE 
 
 ## Releases
 
-Releases are dark's call. `tools/release.sh` builds the zip from the game folders, tags it and publishes it; please
-don't bump versions or tag in a pull request.
+Releases are dark's call: dev builds (`X.Y.Z-dev.N`, GitHub pre-releases, for testing) and stable releases
+(`X.Y.Z`), both made with `tools/release.sh` ([docs/RELEASING.md](docs/RELEASING.md)). Please don't bump versions or
+tag in a pull request.
 
 ## License
 

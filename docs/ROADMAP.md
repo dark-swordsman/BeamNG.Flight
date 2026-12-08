@@ -13,8 +13,7 @@ The agreed order (dark); take the top one, drop it when closed.
 2. #61 ATIS (first radio function)
 3. #4 rudder / yaw damper
 
-No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
-feels like it makes sense (dark decides). Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
+Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`. Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX-105 first, any `airplaneSurfaces` plane in principle. Knots, feet,

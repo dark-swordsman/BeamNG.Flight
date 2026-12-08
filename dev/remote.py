@@ -19,20 +19,30 @@ PORT = 51917
 TIMEOUT_S = 5
 
 
+def send(kind, arg):
+    """One command to the game; returns (ok, text). Raises OSError when nothing answers."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(TIMEOUT_S)
+    try:
+        s.sendto(json.dumps({'id': 1, 'kind': kind, 'arg': arg}).encode(), ('127.0.0.1', PORT))
+        data, _ = s.recvfrom(65536)
+    except (socket.timeout, ConnectionRefusedError) as e:
+        raise OSError('no answer from the game (running, with the beamng_flight_dev mod?)') from e
+    finally:
+        s.close()
+    r = json.loads(data)
+    return bool(r.get('ok')), r.get('text')
+
+
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ('reload', 'vreload', 'lua'):
         sys.exit(__doc__)
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.settimeout(TIMEOUT_S)
-    s.sendto(json.dumps({'id': 1, 'kind': sys.argv[1], 'arg': sys.argv[2]}).encode(), ('127.0.0.1', PORT))
     try:
-        data, _ = s.recvfrom(65536)
-    except (socket.timeout, ConnectionRefusedError):
-        sys.exit('no answer from the game (running, with the beamng_flight_dev mod?)')
-    r = json.loads(data)
-    t = r.get('text')
+        ok, t = send(sys.argv[1], sys.argv[2])
+    except OSError as e:
+        sys.exit(str(e))
     print(t if isinstance(t, str) else json.dumps(t, indent=1))
-    sys.exit(0 if r.get('ok') else 1)
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == '__main__':
