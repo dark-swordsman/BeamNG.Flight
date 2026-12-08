@@ -23,6 +23,8 @@
         <div v-if="HELP.chapter === 'quick'" class="quick">
           <section>
             <h3>FIRST TIME</h3>
+            <p><b>Getting started:</b> <a class="open" @click.stop="WELCOME.open = true">the welcome panel</a>: the basics, and
+              the screen layouts for flying.</p>
             <p><b>Radar altimeter:</b> parked on level ground, SYS → ZERO RA. Once per plane model; until then RA reads amber.</p>
             <p><b>Plane without a profile:</b> the autopilot flies HDG and NAV, not ALT, VS or FLC
               (<a class="go" data-go="planes#what-a-plane-without-a-profile-gets">Planes</a>).</p>
@@ -75,7 +77,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue"
-import { HELP, SETTINGS } from "../shared/common.js"
+import { HELP, SETTINGS, WELCOME } from "../shared/common.js"
 import { GUIDE } from "./guide.js"
 
 const CHAPTERS = [{ id: "quick", title: "Quick reference" }].concat(GUIDE)
@@ -194,7 +196,7 @@ p { margin: 3px 0; }
 .dim { color: var(--bnf-dim); }
 
 /* links: between chapters (jump), and out of the guide (the address on hover; the game won't open it) */
-.text :deep(a.go) { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
+.text :deep(a.go), a.open { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
 .text :deep(a.ext) { text-decoration: underline dotted; cursor: help; }
 /* the converted guide (guide.js): ## is h4, ### is h5 */
 .md :deep(h4) { margin: 12px 0 4px; font-size: 13px; letter-spacing: .04em; color: var(--bnf-bug); }

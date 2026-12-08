@@ -45,7 +45,8 @@ The release zip as a player gets it on a first install: no symlinked development
    shape cache to `<user folder>/beamng_flight_smoke/`, and puts the zip in `mods/` as `beamng-flight.zip`. The
    dev-only mod stays, for the remote; players don't have it, which the release script's check covers.
 2. Start the game with BeamNG.Earth and spawn the Strato HMX-105 (`aerobatic`). The instruments come up in the
-   automatic layout. Check: `python3 tools/smoke.py check --version X.Y.Z --model aerobatic` passes.
+   fresh BeamNG.Flight layout (no car apps; BeamNG.Earth's credits, connection and status bar) with the Getting
+   Started panel in the middle; its layout list shows BeamNG.Flight IN USE. Close it. Check: `python3 tools/smoke.py check --version X.Y.Z --model aerobatic` passes.
 3. Fly: take off, engage HDG and ALT, set a direct-to an airport and let the autopilot follow it for a minute. The
    MFD's HELP page opens. Anything odd counts.
 4. A plane from another mod: `python3 tools/smoke.py plane cl215 vehicles/cl215/unbranded.pc`, then

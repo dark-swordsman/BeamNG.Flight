@@ -18,10 +18,22 @@ folder's `mods/` folder (the one next to `settings/`). Don't unpack the zip.
 
 ## Put the instruments on screen
 
-The mod is one UI app. **With BeamNG.Earth** it's set up for you: the first time the mod runs, it copies the UI
-layout you use on BeamNG.Earth into a new layout called **BeamNG.Flight**, adds the instruments to it and switches to
-it. A game message says so. To go back, pick your old layout in the UI apps editor's layout menu: the mod won't switch
-again. Deleting the BeamNG.Flight layout makes the mod set it up again next time.
+The mod is one UI app. **With BeamNG.Earth** it's set up for you: the first time the mod runs, it makes a UI layout
+called **BeamNG.Flight** for flying and switches to it. It has the instruments, the game's messages and input hints,
+and BeamNG.Earth's credits, connection and status bar: none of the car apps (speedometer, drag race, powertrain).
+
+Then the **Getting Started** panel comes up in the middle of the screen. It comes up at every start until you tick
+**Don't show this again**; the MFD's SYS page (**GETTING STARTED**) and the HELP page open it again. Besides the
+basics, it handles the layouts for BeamNG.Earth:
+
+- **USE**: which of the layouts with the instruments BeamNG.Earth uses.
+- **MAKE FRESH LAYOUT**: another layout like the first one, with the BeamNG.Earth apps you tick.
+- **COPY**: a copy of any layout you have, with the instruments added. Its car apps come along: remove them in the
+  UI apps editor.
+
+Each makes a new layout (BeamNG.Flight 2, 3, ...): a layout you have is never changed. You can also switch layouts in
+the UI apps editor's layout menu; the mod won't switch back. Deleting every BeamNG.Flight layout makes the mod set
+one up again next time.
 
 **Without BeamNG.Earth**, or to add it to another layout, add it once by hand:
 

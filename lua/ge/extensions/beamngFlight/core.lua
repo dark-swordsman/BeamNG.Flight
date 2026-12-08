@@ -65,6 +65,7 @@ local UI_TERRAIN_EVENT = 'BeamNGFlightTerrain'   -- ground elevations round the 
 local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when it changes
 local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog), when the MFD asks or they change
 local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and the versions (SYS page), when asked
+local UI_LAYOUTS_EVENT = 'BeamNGFlightLayouts'     -- the UI layouts for the Getting Started panel, when asked
 local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
@@ -384,6 +385,24 @@ function M.settings(cmd, key, value)
   end)
   if not ok then log('E', 'settings ' .. tostring(cmd) .. ': ' .. tostring(err)) end
   if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
+end
+
+-- the UI layouts (the Getting Started panel, ui/.../shared/welcome.vue; beamngFlight/layout.lua): 'list', or 'fresh' /
+-- 'copy' / 'use' with arg. Answered with UI_LAYOUTS_EVENT: layout.list() plus msg (what was done) or error.
+function M.layout(cmd, arg)
+  local out
+  local ok, err = pcall(function()
+    local msg = cmd ~= 'list' and layout.act(cmd, arg) or nil
+    out = layout.list()
+    out.msg = msg
+  end)
+  if not ok then
+    log('E', 'layout ' .. tostring(cmd) .. ': ' .. tostring(err))
+    local lok, l = pcall(layout.list)
+    out = lok and l or {}
+    out.error = tostring(err)
+  end
+  guihooks.trigger(UI_LAYOUTS_EVENT, out)
 end
 
 -- the radar altimeter's zero (SYS page): 'set' takes the current height as the plane's zero (only parked on the

@@ -229,9 +229,18 @@ export function storeSetting(key, value) {
 export function raZero(cmd) { core("raZero", [JSON.stringify(cmd)]) }
 // the timers (UTIL page): beamngFlight_core.timer(cmd, arg) (lua/ge/extensions/beamngFlight/clock.lua)
 export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
+// the UI layouts (the Getting Started panel, welcome.vue): 'list', or 'fresh' (arg: app names, comma-separated),
+// 'copy' / 'use' (arg: a layout's file); answered with 'BeamNGFlightLayouts' (core.lua M.layout)
+export function layout(cmd, arg) { core("layout", [JSON.stringify(cmd)].concat(arg !== undefined ? [JSON.stringify(String(arg))] : [])) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
 
 // The HELP page's place (mfd/help.vue), kept here so it survives switching MFD pages: the chapter shown ("quick" =
 // the quick reference), whether its menu is open, and how far each chapter is scrolled (px).
 export const HELP = reactive({ chapter: "quick", menu: false, top: {} })
+
+// The Getting Started panel (welcome.vue): open or not. It opens by itself at each UI load until the player ticks
+// "Don't show this again" (`off`, stored as WELCOME_OFF in settings.json); SYS and HELP open it again. `decided`: the
+// start of this UI load has been handled (the settings come again after a Lua reload: not a new start).
+export const WELCOME = reactive({ open: false, off: false, decided: false })
+export const WELCOME_OFF = "gettingStartedOff"

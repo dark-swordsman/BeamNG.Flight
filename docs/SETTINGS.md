@@ -16,6 +16,13 @@ whenever a new value looks like a preference rather than a fact.
 | MFD data bar fields 1-4 (SETUP) | GS, DTK, TRK, ETE | `SETTINGS.dataField1` .. `dataField4` (choices: `DATA_FIELDS`) |
 | Radar altimeter zero, per plane model (SETUP, ZERO RA / CLEAR) | not set | `raZero_<model>` in settings.json, read by Lua (`core.lua` raZero) |
 
+## Getting Started (#84)
+
+| setting | default | where |
+|---|---|---|
+| Show the Getting Started panel at each start ("Don't show this again") | shown | `gettingStartedOff` in settings.json (`WELCOME_OFF`, `ui/modules/apps/BeamNGFlight/shared/common.js`) |
+| Apps ticked for a fresh layout | BeamNG.Earth credits, connection, status bar (altitude not) | `SUGGESTIONS`, `lua/ge/extensions/beamngFlight/layout.lua` |
+
 ## The layout (edit mode, #9)
 
 Set by dragging in edit mode (the dock icon's EDIT LAYOUT, SYS SETUP's EDIT LAYOUT, Alt+9) and the dock's tabs, not

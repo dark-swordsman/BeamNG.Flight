@@ -145,7 +145,10 @@ def check(version=None, model=None):
       local s = core and core.getState and core.getState() or {}
       local ok, v = pcall(readFile, '/lua/ge/extensions/beamngFlight/data/version.txt')
       local pv = be:getPlayerVehicle(0)
-      return { loaded = core ~= nil, version = ok and v or nil, level = getMissionFilename(),
+      local lay = package.loaded['beamngFlight/layout']
+      return { layout = lay and lay.status() or nil,
+        earthLayout = ui_appLayouts and ui_appLayouts.getLayoutForType and ui_appLayouts.getLayoutForType('beamngEarth') or nil,
+        loaded = core ~= nil, version = ok and v or nil, level = getMissionFilename(),
         from = FS:getFileRealPath('/lua/ge/extensions/beamngFlight/core.lua'),
         sources = s.sources, plane = s.plane, model = pv and pv:getJBeamFilename() or nil }''')
     good = True
@@ -169,6 +172,14 @@ def check(version=None, model=None):
             line(False, f'source {s.get("name")}: error{reason}')
         else:
             print(f'{"ok  " if st == "ok" else "note"}  source {s.get("name")}: {st}{reason}')
+    # the UI layout (layout.lua, #84): on BeamNG.Earth a first install makes the fresh layout and BeamNG.Earth uses it
+    lay = info.get('layout') or {}
+    if 'beamng_earth' in (info.get('level') or ''):
+        line(lay.get('state') == 'ok', f'UI layout: {lay.get("state")} ({lay.get("reason")})')
+        el = info.get('earthLayout') or ''
+        line(el.endswith('/beamng_flight.uilayout.json'), f'BeamNG.Earth uses layout {el or "(its own)"}')
+    else:
+        print(f'note  UI layout: {lay.get("state")} ({lay.get("reason")})')
     if model:
         line(info.get('model') == model and info.get('plane') is True, f'flying {model} as a plane')
     good = check_log() and good

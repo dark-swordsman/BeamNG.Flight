@@ -13,6 +13,8 @@
      hasAppVue). State comes from beamngFlight_core (lua/ge/extensions/beamngFlight/core.lua) as 'BeamNGFlightState'
      (30 Hz), the airports list as 'BeamNGFlightAirports' (about 1 Hz). Lua sends SI units; the components show knots,
      feet and ft/min. The theme (Day / Night) is a class on the root that sets the --bnf-* colours.
+     Getting Started (shared/welcome.vue, #84): a panel in the middle that opens by itself at each start until the
+     player turns it off; it explains the basics and makes the UI layouts for flying.
      Hide / show: the input action beamngFlight_uiToggle (Alt+0) sends 'BeamNGFlightToggleUi' and the instruments go
      away until it comes again (or the UI reloads); everything keeps running underneath. -->
 <template>
@@ -21,6 +23,7 @@
     <Placed id="ap" label="AUTOPILOT" :natural="330" :min-vh="16"><Autopilot :ap="state && state.ap" /></Placed>
     <Placed id="mfd" label="MFD" :aspect="4 / 3" :min-vh="24"><Mfd :state="state" :apt="apt" :theme="theme" /></Placed>
     <Placed id="dock" :aspect="1" :min-vh="2"><Dock :parts="PARTS" /></Placed>
+    <Welcome v-if="WELCOME.open && !LAYOUT.editing" />
     <template v-if="LAYOUT.editing">
       <div v-for="(b, i) in LAYOUT.blockers" :key="'b' + i" class="blocker"
         :style="{ left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }">
@@ -42,10 +45,11 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
-import { BUILD, SETTINGS, hello, setting, applySettings, SYS } from "./shared/common.js"
+import { BUILD, SETTINGS, hello, setting, applySettings, SYS, WELCOME, WELCOME_OFF } from "./shared/common.js"
 import { LAYOUT, applyLayout, resetLayout, readScreen, findBlockers } from "./shared/layout.js"
 import Placed from "./shared/placed.vue"
 import Dock from "./shared/dock.vue"
+import Welcome from "./shared/welcome.vue"
 import Pfd from "./pfd/pfd.vue"
 import Autopilot from "./autopilot/autopilot.vue"
 import Mfd from "./mfd/mfd.vue"
@@ -70,7 +74,13 @@ events.on("BeamNGFlightState", data => {
   if (!logged) { logged = true; console.log("beamngFlight " + BUILD + ": first state (vue)") }
 })
 events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
-events.on("BeamNGFlightSettings", msg => { applySettings(msg); applyLayout((msg && msg.values) || {}) })
+events.on("BeamNGFlightSettings", msg => {
+  const values = (msg && msg.values) || {}
+  applySettings(msg); applyLayout(values)
+  // the Getting Started panel (shared/welcome.vue): opens by itself once per UI load until it's turned off
+  WELCOME.off = values[WELCOME_OFF] === true
+  if (!WELCOME.decided) { WELCOME.decided = true; if (!WELCOME.off) WELCOME.open = true }
+})
 const hidden = ref(false)
 events.on("BeamNGFlightToggleUi", () => { hidden.value = !hidden.value; if (hidden.value) LAYOUT.editing = false })
 // edit mode from the input action beamngFlight_layoutEdit (Alt+9); also from the dock and the SYS page
