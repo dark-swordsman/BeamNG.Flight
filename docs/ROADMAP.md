@@ -9,9 +9,12 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #60 beacon
+1. #79 navigator on a vehicle switch (bug), then the 0.2.0 release (#82)
 2. #61 ATIS (first radio function)
 3. #4 rudder / yaw damper
+
+Deferred: #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
+BeamNG.Earth's server).
 
 Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`. Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
 
