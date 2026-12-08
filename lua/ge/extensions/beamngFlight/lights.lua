@@ -67,15 +67,6 @@ local CFG = {
   materialsS = 1,         -- how often brightness is worked out again (dark: 1 s)
   halo = 1.6,             -- the halo's size near (m): the shape's scale
   lift = 0.6,             -- the halo's centre above the ground (m)
-  -- approach lights and REIL (#59): real ones stand on masts a few metres up, so 3 m near. Far away the engine draws
-  -- the terrain coarser and higher than its real height (no call reads the drawn height: the collision height,
-  -- be:getSurfaceHeightBelow, matches groundHeight), which hid lights off the pavement beyond ~700 m (KDEN 16R,
-  -- 2026-12-07: 3 m still hid the inner bars from 1.2 km, 13 m showed them all). So they rise with distance from the
-  -- camera: alsLiftPerM x the distance on top, at most alsLiftMax, set in the brightness pass. dark chose this
-  -- (2026-12-07) after a fixed 3 m fell short.
-  alsLift = 3,
-  alsLiftPerM = 0.01,     -- 10 m at 1 km
-  alsLiftMax = 30,
   removePerFrame = 300,   -- Forest items removed a frame at most (QUIRKS: batches are safe)
   buildMsPerFrame = 2,    -- time a frame for making objects
   groundPerS = 150,       -- new ground heights asked a second (x 4 lattice corners; BeamNG.Earth's cap ~2000 for all)
@@ -189,6 +180,9 @@ local MALSR = {
   thrStepFt = 10,                               -- green threshold: 10 ft apart, in line with the edge lights
 }
 local REIL_OUT_FT = 40                          -- from the runway edge, in line with the threshold lights (6850.2C 401)
+-- the approach light plane (JO 6850.2C 200c, 201a, 202a): level at the threshold's elevation; raised by one sloping
+-- segment of at most +2 % from 200 ft out where the ground would come through it
+local PLANE = { flatFt = 200, maxUp = 0.02 }
 -- lux: the eye's threshold for a point of light at night. Ours, calibrated: 2e-7 (marine lights' standard) cut a
 -- step-1 runway off at ~7 km, short of what pilots see (dark, 2026-12-06); 2e-8 gives ~15 km (8 NM), between that
 -- and the dark-adapted eye's limit for stars (~1e-8). References "How far lights are seen".
@@ -463,32 +457,6 @@ local function updateMaterials(api)
   papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
 end
 
--- Approach lights and REIL up by their distance from the camera (CFG.alsLiftPerM): far terrain is drawn higher than
--- it is. l.z stays the light's own height (ground + CFG.alsLift); only the object moves, and only when its lift
--- changed by more than half a metre.
--- PERFORMANCE: a pass over every approach light each second (~3000 at KDEN with its 12 ALSF-2 ends, a setPosition
--- for each that moved half a metre: most of them at speed). Fine so far; if it shows in frame times, spread it over
--- frames or skip airports far enough that the lift is at its cap.
-local function liftApproach()
-  local cam = core_camera.getPosition()
-  local p = vec3()
-  for _, a in pairs(airports) do
-    if a.built and a.lights then
-      for _, l in ipairs(a.lights) do
-        if l.lift and l.obj then
-          local dx, dy = l.x - cam.x, l.y - cam.y
-          local up = math.min(CFG.alsLiftMax, CFG.alsLiftPerM * math.sqrt(dx * dx + dy * dy))
-          if not l.up or math.abs(up - l.up) > 0.5 then
-            l.up = up
-            p:set(l.x, l.y, l.z + up)
-            l.obj:setPosition(p)
-          end
-        end
-      end
-    end
-  end
-end
-
 -- ---- objects: pools, adopting what a last load left ---------------------------------------------------------------
 
 local function ensureGroup()
@@ -613,16 +581,20 @@ end
 
 -- A runway end's approach lights or REIL (JO 6850.2C Figures 2-1, 2-3, 2-4, 4-1; the header above): lights added with
 -- add(x, y, kind, set, 'out') (all aimed into the approach: shown from the approach side of the threshold), flasher
--- groups appended to flash. e: the end (threshold tx, ty; outward ox, oy); half: half the runway's width (m); px, py:
--- across. Each light's ground height is taken on the centre line at its station (gx, gy): fewer ground asks, and a
--- bar stays level.
-local function approachLights(e, system, half, px, py, add, newSet, flash)
+-- groups appended to flash, the end's lights as one system appended to systems (for its light plane). e: the end
+-- (threshold tx, ty; outward ox, oy); half: half the runway's width (m); px, py: across. Each light's ground height
+-- is taken on the centre line at its station (gx, gy): fewer ground asks, and a bar stays level.
+local function approachLights(e, system, half, px, py, add, newSet, flash, systems)
   local set = newSet(e.tx, e.ty, e.ox, e.oy)
+  local sys = { lights = {}, endId = e.ident, kind = system }
   local function put(stFt, offFt, kind, mode)
     local s, o = stFt * FT, offFt * FT
     local cx, cy = e.tx + e.ox * s, e.ty + e.oy * s
     local l = add(cx + px * o, cy + py * o, kind, set, 'out')
-    if l then l.gx, l.gy, l.mode, l.lift = cx, cy, mode, CFG.alsLift end
+    if l then
+      l.gx, l.gy, l.mode, l.st = cx, cy, mode, stFt
+      sys.lights[#sys.lights + 1] = l
+    end
     return l
   end
   local halfFt = half / FT
@@ -692,13 +664,50 @@ local function approachLights(e, system, half, px, py, add, newSet, flash)
     group.ssalr = group.full
   end
   if #group.full > 0 then flash[#flash + 1] = group end
+  if #sys.lights > 0 then systems[#systems + 1] = sys end
+end
+
+-- A system's light plane, once its ground heights (l.gz) are in: level at the threshold's elevation (the lowest
+-- station: the threshold bar or REIL on the pavement) out to 200 ft, then one rising segment, as steep as the highest
+-- ground past 200 ft needs, at most +2 % (JO 6850.2C 201a, 202a(1)-(3)); a light under ground even then stands on
+-- the ground. Each light's beam centre CFG.lift above its plane, like the runway lights. Where the ground falls away
+-- the plane stays level and the lights stand on taller masts (6850.2C 203: up to 40 ft and more on piers).
+-- Deliberate differences: no lowered plane where the ground falls sharply (allowed at -1 % past 1500 ft, an economy
+-- choice), no flashers below the plane (up to 4 ft, 202d(3)), and the slope runs from 200 ft to the end rather than
+-- between chosen stations.
+-- Far terrain: the engine draws it coarser than it is (TerrainBlock screenError 16 px: up to ~1.5 % of the distance
+-- off), which hid lights standing 0.6-3 m above the ground beyond ~700 m (KDEN 16R, 2026-12-07). On the light plane
+-- they showed at 16R and 17R from 1.2 km to 4 km with no lift (masts 3-17 m), so the lift with distance tried first
+-- was dropped (dark: lights sinking as you approach looked odd). LATER: if an airport shows approach lights hidden by
+-- far terrain, lift them only beyond a few km (out there nobody sees them move), or ask BeamNG.Earth for a lower
+-- terrain screenError (4 px cost nothing measurable at KDEN, 2026-12-07, but GPU time can't be read).
+local function lightPlane(sys)
+  local z0, s0 = nil, math.huge
+  for _, l in ipairs(sys.lights) do
+    if l.gz and l.st < s0 then s0, z0 = l.st, l.gz end
+  end
+  if not z0 then return end
+  local g = 0
+  for _, l in ipairs(sys.lights) do
+    local run = (l.st - PLANE.flatFt) * FT
+    if run > 0 and l.gz then g = math.max(g, (l.gz - z0) / run) end
+  end
+  g = math.min(g, PLANE.maxUp)
+  local tallest = 0
+  for _, l in ipairs(sys.lights) do
+    local plane = z0 + g * math.max(0, (l.st - PLANE.flatFt) * FT)
+    local zg = l.gz or z0
+    l.z = math.max(plane, zg) + CFG.lift
+    tallest = math.max(tallest, l.z - zg)
+  end
+  sys.slope, sys.tallest = g, tallest
 end
 
 -- An airport's lights in game coordinates (z later, from the ground): { lights = { x, y, colour, set, side }, sets =
 -- { x, y, nx, ny }, flash = flasher groups }. A light with a set is a TSStatic shown when the camera is on its side of the set's line
 -- ('out': where n points, 'in': the other side); one without is steady (a Forest item).
 local function layout(apt, api)
-  local lights, sets, flash = {}, {}, {}
+  local lights, sets, flash, systems = {}, {}, {}, {}
   local instrumentAirport = apt.kind == 'medium_airport' or apt.kind == 'large_airport'
   local function add(x, y, colour, set, side)
     if #lights >= MAX_LIGHTS_PER_AIRPORT then return nil end
@@ -790,7 +799,7 @@ local function layout(apt, api)
               l.gx, l.gy = cx, cy
             end
           end
-          approachLights(e, system, half, px, py, add, newSet, flash)
+          approachLights(e, system, half, px, py, add, newSet, flash, systems)
         end
         -- edge lights: two lines along the pavement, evenly spaced, square across (AC 2.3.1.2.1)
         local n = math.max(1, math.ceil(len / EDGE_MAX_M))
@@ -821,7 +830,7 @@ local function layout(apt, api)
       end
     end
   end
-  return { lights = lights, sets = sets, flash = flash }
+  return { lights = lights, sets = sets, flash = flash, systems = systems }
 end
 
 -- ---- airports: chosen, grounded, built, dropped ---------------------------------------------------------------
@@ -875,7 +884,7 @@ local function buildStep(api)
   if not a.plan then
     a.plan = layout(a.apt, api)
     if not a.plan then return end          -- (no game coordinates yet)
-    a.lights, a.sets, a.flash, a.next = a.plan.lights, a.plan.sets, a.plan.flash, 1
+    a.lights, a.sets, a.flash, a.systems, a.next = a.plan.lights, a.plan.sets, a.plan.flash, a.plan.systems, 1
     a.ground = {}
     a.waitSince = os.clock()
     if #a.lights == 0 then a.built = true; return end
@@ -887,12 +896,13 @@ local function buildStep(api)
     if not l.z then
       local key = l.gx and string.format('%.1f:%.1f', l.gx, l.gy)
       if key and a.ground[key] then
-        l.z = a.ground[key] + (l.lift or CFG.lift)
+        l.gz = a.ground[key]
+        l.z = l.gz + CFG.lift
       elseif groundBudget >= 1 then
         groundBudget = groundBudget - 1
         local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
         if z then
-          l.z = z + (l.lift or CFG.lift)
+          l.gz, l.z = z, z + CFG.lift
           if key then a.ground[key] = z end
         else
           missing = missing + 1
@@ -908,6 +918,11 @@ local function buildStep(api)
       log('W', string.format('lights: %s still waits for %d ground heights', a.ident, missing))
     end
     return
+  end
+  -- approach lights onto their light planes (once, now every ground height is in)
+  if not a.planed then
+    for _, sys in ipairs(a.systems or {}) do lightPlane(sys) end
+    a.planed = true
   end
   -- objects, within the frame's time budget
   local t0 = os.clock()
@@ -933,11 +948,14 @@ local function buildStep(api)
   end
   a.built = true
   for _, s in ipairs(a.sets) do s.outside = nil end
-  local systems = {}
+  local systems, tallest, steepest = {}, 0, 0
   for _, g in ipairs(a.flash or {}) do systems[g.kind] = (systems[g.kind] or 0) + 1 end
+  for _, sys in ipairs(a.systems or {}) do
+    tallest, steepest = math.max(tallest, sys.tallest or 0), math.max(steepest, sys.slope or 0)
+  end
   log('I', string.format('lights: %s built, %d lights (%d steady, %d sets, %d PAPI units; ends with ALSF-2 %d, ' ..
-    'MALSR %d, REIL %d)', a.ident, #a.lights, #a.items, #a.sets, a.papis or 0, systems.sfl or 0, systems.rail or 0,
-    systems.reil or 0))
+    'MALSR %d, REIL %d; light planes: tallest mast %.1f m, steepest +%.1f %%)', a.ident, #a.lights, #a.items, #a.sets,
+    a.papis or 0, systems.sfl or 0, systems.rail or 0, systems.reil or 0, tallest, steepest * 100))
 end
 
 -- each frame: per set, which side of its line the camera is on; its lights switched only when that changes (or the
@@ -1111,7 +1129,7 @@ function M.update(dtReal, dtSim)
   refreshIn = refreshIn - dtReal
   if refreshIn <= 0 then refreshIn = CFG.refreshS; refresh(api) end
   materialsIn = materialsIn - dtReal
-  if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api); liftApproach() end
+  if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api) end
   buildStep(api)
   switchSides()
   updatePapi()
@@ -1138,7 +1156,7 @@ function M.rebased()
         local x, y, z = api.fromOldFrame(l.x, l.y, l.z)
         if not x then dropAirport(a); break end
         l.x, l.y, l.z = x, y, z
-        if l.obj then l.obj:setPosition(vec3(x, y, z + (l.up or 0))) end
+        if l.obj then l.obj:setPosition(vec3(x, y, z)) end
         if l.papi then
           local ax, ay = api.fromOldFrameDir(l.papi.ax, l.papi.ay, 0)
           if ax then l.papi.ax, l.papi.ay = ax, ay end

@@ -67,7 +67,6 @@ on the SYS page; stored as `layout` in settings.json (one JSON string; before #9
 - UI update rate (`UI_SEND_S` in `lua/ge/extensions/beamngFlight/core.lua`, 30 Hz): lower for slow machines.
 | Airport lights: radius round the camera / dropped beyond (m) | 40000 / 44000 | `CFG.radiusM`, `CFG.dropM`, `lua/ge/extensions/beamngFlight/lights.lua` |
 | Airport lights: halo size near (m) | 1.6 | `CFG.halo`, same file |
-| Airport lights: approach lights and REIL above the ground (m), plus per m from the camera, at most (m) | 3, 0.01, 30 | `CFG.alsLift`, `CFG.alsLiftPerM`, `CFG.alsLiftMax`, same file |
 | Airport lights: brightness at night | 0.08 | `CFG.nightBase` / `SUN_BRIGHT`, same file |
 | Airport lights: brightness pass (s) | 1 | `CFG.materialsS`, same file |
 | Airport lights: sequenced flashers, time between flashers / how long each stays lit (s) | 1/60 / 1/30 | `SFL.stepS`, `SFL.holdS`, same file |

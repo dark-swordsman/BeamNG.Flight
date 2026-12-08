@@ -151,6 +151,14 @@ slope indicator and REIL: a data source, not a standard; see #39).
 - ODALS ([6850] 200g, Figure 2-5): 5 omnidirectional flashers on the extended centre line every 300 ft from 300 to
   1500 ft, and 2 at the threshold, 40 ft outside each edge. Timing ([FL] 3.4.3): 60 cycles a minute, the farthest
   first, 1/15 s between centre line flashers, 4/15 s to the threshold pair, 7/15 s to the next cycle.
+- Light plane ([6850] 200c, 201a, 202a, 203, read 2026-12-07): the beam centres in one horizontal plane at the
+  threshold centre line's elevation, from the threshold to 200 ft past the last light, 400 ft wide; the threshold bar
+  and stations 1+00 / 2+00 count as at threshold elevation (up to 14 in above). Where terrain or objects come through
+  it, one sloping segment: at most +2 % up and outward, or -1 % down (no downward slope in an ALSF-2's inner 1500
+  ft), starting at least 200 ft out, at least 4 bars / 300 ft long, starting and ending at a light station; RAIL
+  +2 % / -2.5 %. Flashers up to 4 ft below the plane. Supports by the plane's height above the ground: frangible up
+  to 6 ft, low-impact resistant 6-40 ft, semifrangible over 40 ft. Every light visible from a surface 1/2 deg below
+  the glide path, out to 1600 ft before the outermost light (201d).
 - Aiming ([6850] 206-207): beams parallel to the centre line; sequenced flashers 6° up; ALSF-2 steady lights 6.1-8.0°
   up by station (Table 2-1: 6.1° at the threshold to 7.6° at 2400 ft, beams 12° tall), MALS 3.1-3.7° (Table 2-2).
 - Brightness steps ([6850] Table 2-3), % of full: ALSF-2 steady 5 steps 100 / 20 / 4 / 0.8 / 0.16, flashers 100 / 20

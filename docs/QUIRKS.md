@@ -158,7 +158,9 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   off the runway pavement, were hidden behind it from ~700 m on (KDEN 16R from 1.2 km; 13 m above showed them). No
   call reads the drawn height: `be:getSurfaceHeightBelow(pos)` gives the collision height, equal to
   `beamngEarth_api.groundHeight`; `castRayStatic(pos, dir, dist)` returned no hit there. Runway pavement isn't
-  affected. Our approach lights rise with distance instead (lights.lua `liftApproach`). Also: right after the camera
+  affected. The cause is the terrain's level of detail: `bngEarthTerrain`'s `screenError` is 16 px, so the drawn
+  ground can be off by up to ~1.5 % of the distance; at 4 px frame times didn't change measurably at KDEN (GPU time
+  can't be read). Approach lights on their light plane (lights.lua `lightPlane`) stay clear. Also: right after the camera
   jumps somewhere, `groundHeight` can answer from coarse data (heights 3.5 m off from a later build) or nil.
 
 ## BeamNG.drive: what a vehicle tells you about flight
