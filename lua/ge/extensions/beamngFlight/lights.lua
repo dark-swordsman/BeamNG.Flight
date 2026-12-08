@@ -382,6 +382,10 @@ end
 -- every light's brightness, by the sun, the visibility and the distance its size level is drawn at
 -- a light's brightness near (its intensity I, cd, by the power law) times its fade with distance d (Allard: log(E / Et),
 -- 1 at D0 and nearer, 0 where it could no longer be seen), the fade never under floor (default 0)
+-- LATER: check the fade in real low visibility (BeamNG.Earth's fog, not the dev tools' test visibility, which leaves
+-- the scene clear: #59, dark 2026-12-07: "looks good for now"). If lights carry too far or too short against the
+-- game's own fog, tune here: the threshold Et (calibrated for clear nights, so generous in fog) or tie the extinction
+-- to the fog the game draws rather than the weather's visibility.
 local function lightBrightness(I, d, Et, vis, floor)
   local function E(x) return I * math.exp(-3 * x / vis) / (x * x) end
   local near = math.log10(E(D0) / Et)
