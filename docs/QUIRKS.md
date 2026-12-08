@@ -165,6 +165,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
+- (2026-12-07, #59) Replacing an extension's `onUpdate` at runtime (`ext.onUpdate = f`) had no effect: the game keeps
+  the hook functions it found at load. To sample something every frame from a test, wrap a function that our own
+  code looks up each frame instead (e.g. `package.loaded['beamngFlight/lights'].update`, called by the core).
+  Frame metrics per phase: `Engine.Debug.getLastPerformanceMetrics(t)` (`FPSLimiter` = idle under the cap,
+  `Render`), `VariableRegistry.get('$fps::waitForGPU', -1)`; average over a few seconds, one call is noise.
 - (2026-12-04) `electrics.values.airspeed` is **ground speed** (`obj:getGroundSpeed()`, `lua/vehicle/electrics.lua`
   ~line 416), and `electrics.values.altitude` is `obj:getAltitude()`, the world z. `airflowspeed` is
   `obj:getAirflowSpeed()`. The stock IndicatedAirspeed UI app shows `airspeed`, i.e. ground speed.
