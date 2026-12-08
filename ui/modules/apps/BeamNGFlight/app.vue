@@ -195,9 +195,10 @@ onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.r
   pointer-events: auto; box-sizing: border-box; padding: 6px 8px;
   background: var(--bnf-panel); color: var(--bnf-text); border-radius: 4px; font-size: 13px; line-height: 1.3;
 }
-/* windows in the middle of the screen (settingsPanel.vue, welcome.vue): a head, a body that scrolls, a foot */
+/* windows in the middle of the screen (settingsPanel.vue, welcome.vue): a head, a body that scrolls, a foot. Hung
+   from the top, not centred: a change in their content (a tab, a confirmation) grows them downwards only. */
 .bnf-window {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40;
+  position: absolute; left: 50%; top: 10vh; transform: translateX(-50%); z-index: 40;
   width: min(40em, 90vw); max-height: 80vh; display: flex; flex-direction: column; padding: 10px 14px;
   border: 1px solid var(--bnf-bug-line);
 }

@@ -6,7 +6,7 @@
                     and resize; closes this panel), RESET (press twice)
        UI LAYOUTS   the game's UI layouts for flying on BeamNG.Earth (layouts.vue) -->
 <template>
-  <div class="bnf-box bnf-window" @wheel.prevent.stop="scrollWheel">
+  <div class="bnf-box bnf-window settings" @wheel.prevent.stop="scrollWheel">
     <div class="head">
       <b>BEAMNG.FLIGHT SETTINGS</b>
       <span class="bnf-btn" title="close" @click="PANEL.open = false">✕</span>
@@ -70,6 +70,8 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 </script>
 
 <style scoped>
+/* one height for every tab (about what UI LAYOUTS needs), so switching tabs doesn't resize it; more scrolls inside */
+.settings { height: min(46em, 80vh); }
 .tabs { display: flex; gap: 4px; margin-bottom: 6px; }
 .tab { color: var(--bnf-dim); }
 .tab.on { color: var(--bnf-text); background: var(--bnf-sel); box-shadow: inset 0 -2px 0 var(--bnf-bug); }
