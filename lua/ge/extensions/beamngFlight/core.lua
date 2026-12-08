@@ -151,6 +151,8 @@ local function vehicleChanged()
   for _, s in ipairs(sources) do call(s, 'onVehicle', s.ctx) end
   local ok, err = pcall(autopilot.vehicleChanged, shared)
   if not ok then log('E', 'autopilot.vehicleChanged: ' .. tostring(err)) end
+  ok, err = pcall(nav.vehicleChanged)
+  if not ok then log('E', 'nav.vehicleChanged: ' .. tostring(err)) end
 end
 
 -- ask the player's vehicle whether it is a plane; the answer comes back as vehicleInfo

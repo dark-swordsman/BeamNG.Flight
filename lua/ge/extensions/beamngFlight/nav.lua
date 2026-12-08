@@ -12,6 +12,13 @@ local TURN_BANK = 25          -- deg: the bank the turn anticipation assumes (th
 local G = 9.81
 local CDI_ENR, CDI_TERM = 2 * NM, 1 * NM   -- full-scale deflection en route / terminal (common GPS scaling)
 local TERM_RADIUS = 30 * NM   -- terminal scaling within this of the plan's first or last airport
+-- No sequencing without a trusted position, as a real unit holds its leg while its position isn't valid. Not trusted:
+-- for FIX_HOLD_S after a vehicle change or respawn (the new vehicle's sources settle: one respawn with a long frame
+-- read as passing every leg at once, #79), and after a frame whose position or ground speed is impossible for a plane
+-- (a teleport). The leg's numbers still show; only the move to the next leg waits.
+local FIX_HOLD_S = 2
+local MAX_GS = 400            -- m/s (about 780 kt): faster than any BeamNG plane flies
+local JUMP_SLACK = 50         -- m: a frame's move may exceed MAX_GS * dt by this much (position noise)
 
 local SAVE_FILE = '/settings/beamngFlight/activeplan.json'   -- the active plan, kept like a real unit keeps it
                                                                -- through a power cycle (here: reloads, restarts)
@@ -26,6 +33,8 @@ local leg = nil               -- the active leg: { from = { lat, lon, ident }, t
 local ended = false           -- passed the last waypoint (NAV keeps the last leg's track)
 local repeatPlan = false      -- debug (SYS page): past the last waypoint, start the plan over (real units don't)
 local out = nil               -- this frame's numbers, for the flight state
+local holdFor = FIX_HOLD_S    -- s left before sequencing trusts the position again
+local lastLat, lastLon = nil, nil   -- last frame's position (jump test)
 
 local function wp(a)
   return { kind = a.kind or 'airport', ident = a.ident, name = a.name, lat = a.lat, lon = a.lon, elevFt = a.elevFt }
@@ -242,11 +251,32 @@ local function wrapLeg()
   return { from = { lat = last.lat, lon = last.lon, ident = last.ident }, to = first, toIndex = 1 }
 end
 
--- `hops`: legs already moved on this frame (the update runs again on the new leg)
-function M.update(dt, flight, hops)
+-- the player's vehicle changed or respawned (core.lua): hold sequencing until its position is trusted
+function M.vehicleChanged()
+  holdFor, lastLat, lastLon = FIX_HOLD_S, nil, nil
+end
+
+-- whether this frame's position can be trusted for sequencing (see FIX_HOLD_S); once per frame
+local function fixTrusted(dt, f)
+  if not (f.lat and f.lon) then lastLat, lastLon = nil, nil; holdFor = FIX_HOLD_S; return false end
+  local jump = lastLat and geo.distance(lastLat, lastLon, f.lat, f.lon) or 0
+  lastLat, lastLon = f.lat, f.lon
+  if (f.gs or 0) > MAX_GS or jump > MAX_GS * (dt or 0) + JUMP_SLACK then
+    if holdFor <= 0 then
+      log('W', string.format('nav: position jumped %.0f m (gs %.0f m/s): holding the leg %d s', jump, f.gs or 0, FIX_HOLD_S))
+    end
+    holdFor = FIX_HOLD_S
+    return false
+  end
+  holdFor = holdFor - (dt or 0)
+  return holdFor <= 0
+end
+
+-- `hops`: legs already moved on this frame (the update runs again on the new leg, with trusted already decided)
+function M.update(dt, flight, hops, trusted)
   out = nil
-  hops = hops or 0
   local f = flight and flight.fields or {}
+  if not hops then hops, trusted = 0, fixTrusted(dt, f) end
   if not leg then return end
   if not (f.lat and f.lon) then out = { to = leg.to.ident, noPos = true }; return end
   local a, b = leg.from, leg.to
@@ -255,7 +285,9 @@ function M.update(dt, flight, hops)
 
   -- sequencing: the next leg once the remaining distance along this one is within the turn's lead distance
   local nxt = leg.toIndex and (nextLegFrom(leg.toIndex) or wrapLeg())
-  if nxt then
+  if not trusted then
+    -- (holding: no sequencing, no end of plan)
+  elseif nxt then
     local gs = f.gs or 0
     local r = gs * gs / (G * math.tan(math.rad(TURN_BANK)))
     local c1 = geo.bearing(b.lat, b.lon, a.lat, a.lon) + 180   -- (the course arriving at b)
@@ -266,10 +298,11 @@ function M.update(dt, flight, hops)
     -- for a frame, so a lead longer than every leg: with Repeat plan the hops went round the plan forever in one frame
     -- and hung the game (2026-12-06; the tail call below never overflows the stack).
     if (len - at <= lead or at >= len) and hops < #plan then
-      log('I', 'nav: next leg ' .. tostring(nxt.from.ident) .. ' -> ' .. tostring(nxt.to.ident))
+      log('I', string.format('nav: next leg %s -> %s (gs %.0f m/s, lead %.0f m, %.0f m of %.0f m along)',
+        tostring(nxt.from.ident), tostring(nxt.to.ident), gs, lead, at, len))
       leg = nxt
       changed()
-      return M.update(0, flight, hops + 1)
+      return M.update(0, flight, hops + 1, trusted)
     end
   elseif at >= len and not ended then
     ended = true

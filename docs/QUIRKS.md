@@ -165,6 +165,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 
+- (2026-12-07, #79) A vehicle being respawned or reloaded (Ctrl+R, `core_vehicle_manager.reloadVehicle`) reads a
+  huge velocity from the GE object (`veh:getVelocity()`) for a frame: about 36 km/s once, with the plane parked. A
+  physics reset (`obj:requestReset`) didn't do it. Anything derived from GE velocity (our `world` source's gs) needs a
+  plausibility check or a short hold after `onVehicleSpawned`.
 - (2026-12-07, #59) Replacing an extension's `onUpdate` at runtime (`ext.onUpdate = f`) had no effect: the game keeps
   the hook functions it found at load. To sample something every frame from a test, wrap a function that our own
   code looks up each frame instead (e.g. `package.loaded['beamngFlight/lights'].update`, called by the core).
