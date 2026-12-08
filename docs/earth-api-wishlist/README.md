@@ -31,6 +31,7 @@ need. One file per wish; this page says how the list works and indexes it by the
 | [Smooth weather and wind](weather-smoothing.md) | weather | behaviour | 1 | noted (#44) |
 | [Rebase hitch on fast jets](rebase-hitch.md) | world | behaviour | 1 | noted (#43) |
 | [Town texture load errors flooding the log](town-texture-errors.md) | world | behaviour | 1 | noted |
+| [Open a web page for an add-on](open-page.md) | world | API | 1 | noted |
 | [Core limit overridden by boosts](core-limit.md) | performance | behaviour | 1 | filed upstream (their #1643) |
 
 ## Template
