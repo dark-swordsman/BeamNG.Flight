@@ -1,7 +1,7 @@
 -- The UI app layouts for flying on BeamNG.Earth (#74, #84), so a new player sees the instruments without adding the
 -- app by hand, and gets a screen for flying rather than BeamNG.Earth's driving one (car apps: tacho, drag race,
 -- powertrain).
---   First start (no "BeamNG.Flight" layout file yet): make a fresh one, the base apps (ours, the game's messages and
+--   First start (no layout has our app yet: a new install, or the player deleted every one): make a fresh one, the base apps (ours, the game's messages and
 --   input hints) plus the ticked suggestions (BeamNG.Earth's credits, connection and status bar), and make it the
 --   layout BeamNG.Earth gets: the game's type map ('beamngEarth' -> our file), and at once if the player is on
 --   BeamNG.Earth now. The UI's Getting Started panel (shared/welcome.vue) then explains, and offers more:
@@ -11,7 +11,7 @@
 --   - back: the layout BeamNG.Earth used before ours (kept as BEFORE_KEY in settings.json at the first start; for a
 --     player who had our layout already, BeamNG.Earth's own), for a player who'd rather not have ours.
 --   Every layout made is a new file ("BeamNG.Flight", "BeamNG.Flight 2", ...): a layout the player has is never
---   changed or overwritten. Once the first file exists, nothing is chosen for the player again (switching to another
+--   changed or overwritten. While any layout has our app, nothing is chosen for the player again (switching to another
 --   layout in the game's UI Apps sticks).
 -- No BeamNG.Earth layout (BeamNG.Earth not installed): nothing happens, and the panel says so.
 -- Through the game's layout module, ui_appLayouts (lua/ge/extensions/ui/appLayouts.lua: getAvailableLayouts,
@@ -23,7 +23,6 @@ local M = {}
 
 local EARTH_TYPE = 'beamngEarth'
 local TITLE = 'BeamNG.Flight'
-local FILE = '/settings/ui_apps/layouts/beamng_flight.uilayout.json'   -- what createLayout names TITLE (first one)
 local APP = 'beamngFlight'                                             -- app.json appName
 -- always in a fresh layout: ours, and the game's messages (topLeftApps hosts the Messages app: without it no game
 -- message shows, ours included) and input hints
@@ -155,17 +154,16 @@ local function makeCopy(L, file)
 end
 
 local function firstStart(L)
-  if FS:fileExists(FILE) then return finish('ok', FILE .. ' exists (left as the player has it)') end
+  -- (any layout with our app, whatever its file or type: the player has set up already, or added it by hand)
+  for _, l in ipairs(L.getAvailableLayouts()) do
+    if hasApp(l, APP) then return finish('ok', tostring(l.filename) .. ' has the app (layouts left as the player has them)') end
+  end
   if not earthLayout(L) then return finish('inactive', 'no BeamNG.Earth layout (type ' .. EARTH_TYPE .. '): nothing made') end
   local before = earthLayout(L)
   if store then store.set(BEFORE_KEY, before.filename) end   -- (for "switch back", before ours takes its place)
   local picks = {}
   for _, s in ipairs(SUGGESTIONS) do picks[s.app] = s.on end
   local file = makeFresh(L, picks)
-  if file ~= FILE then
-    -- (another name: the game's file naming changed; it's made, but the next start would make another)
-    return finish('error', 'createLayout made ' .. tostring(file) .. ', expected ' .. FILE)
-  end
   local now = use(L, file)
   finish('ok', 'made ' .. file .. (now and ', in use now' or ', used from the next BeamNG.Earth start'))
   if ui_message then
