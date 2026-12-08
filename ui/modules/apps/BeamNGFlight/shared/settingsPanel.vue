@@ -73,7 +73,7 @@ onBeforeUnmount(() => clearTimeout(resetTimer))
 /* one height for every tab (about what UI LAYOUTS needs), so switching tabs doesn't resize it; more scrolls inside */
 .settings { height: min(46em, 80vh); }
 .tabs { display: flex; gap: 4px; margin-bottom: 6px; }
-.tab { color: var(--bnf-dim); }
+.tab { color: var(--bnf-dim); font-size: 15px; padding: 3px 12px; }
 .tab.on { color: var(--bnf-text); background: var(--bnf-sel); box-shadow: inset 0 -2px 0 var(--bnf-bug); }
 .body { overflow-y: auto; min-height: 0; flex: 1; }
 .tog { min-width: 7em; color: var(--bnf-dim); }

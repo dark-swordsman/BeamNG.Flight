@@ -12,13 +12,17 @@
     <p v-if="!data" class="dim">Asking the game for its layouts…</p>
     <p v-else-if="data.inactive" class="dim">{{ data.inactive }}.</p>
     <template v-else>
-      <p class="dim">A UI layout is the set of the game's UI apps on screen. BeamNG.Flight's are made for flying: none of
-        the car apps. The game's UI Apps menu switches them too.</p>
-      <h5>USED ON BEAMNG.EARTH</h5>
-      <div v-for="l in flightLayouts" :key="l.file" class="row" :class="{ cur: l.file === data.used }">
-        <span class="name">{{ l.title }}</span>
-        <span v-if="l.file === data.used" class="tag">IN USE</span>
-        <span v-else class="bnf-btn" title="BeamNG.Earth uses this layout" @click="layout('use', l.file)">USE</span>
+      <p class="dim">A UI layout is the set of the game's UI apps on screen; BeamNG.Flight's are made for flying, with
+        none of the car apps.</p>
+      <h5>FLIGHT LAYOUTS</h5>
+      <p class="dim">Layouts with the BeamNG.Flight instruments. BeamNG.Earth shows the one IN USE (or pick one in the
+        game's UI Apps → HUD Layouts).</p>
+      <div class="list" data-scroll>
+        <div v-for="l in flightLayouts" :key="l.file" class="row" :class="{ cur: l.file === data.used }">
+          <span class="name">{{ l.title }}</span>
+          <span v-if="l.file === data.used" class="tag">IN USE</span>
+          <span v-else class="bnf-btn" title="BeamNG.Earth uses this layout" @click="layout('use', l.file)">USE</span>
+        </div>
       </div>
 
       <h5>NEW FRESH LAYOUT</h5>
@@ -31,7 +35,7 @@
       <h5>COPY A LAYOUT</h5>
       <p class="dim">One of yours with BeamNG.Flight added. Its car apps come along: remove them in UI Apps → Edit apps.</p>
       <!-- (a list, not a <select>: the game's UI doesn't open a select's popup) -->
-      <div class="copylist" data-scroll>
+      <div class="list" data-scroll>
         <div v-for="l in data.layouts" :key="l.file" class="row">
           <span class="name">{{ l.title }}<span v-if="!l.earth" class="dim">  ({{ l.type }})</span></span>
           <span class="bnf-btn" title="a new layout: this one plus BeamNG.Flight" @click="layout('copy', l.file)">COPY</span>
@@ -65,10 +69,14 @@ onMounted(() => layout("list"))
 </script>
 
 <style scoped>
-.row.cur { background: var(--bnf-bug-bg); box-shadow: inset 3px 0 0 var(--bnf-bug); }
-.tag { font-weight: bold; color: var(--bnf-bug); font-size: 12px; }
-.copylist { max-height: 12em; overflow-y: auto; border: 1px solid var(--bnf-line); border-radius: 3px; padding: 2px; }
-.copylist .row:hover { background: var(--bnf-sel); }
+/* the two lists (flight layouts, layouts to copy): bordered, their rows half again as tall as a plain row, text and
+   buttons scaled with them */
+.list { max-height: 15em; overflow-y: auto; border: 1px solid var(--bnf-line); border-radius: 3px; padding: 2px; }
+.list .row { font-size: 16px; padding: 5px 6px; }
+.list .row:hover { background: var(--bnf-sel); }
+.list .bnf-btn { font-size: 14px; padding: 4px 12px; }
+.row.cur, .row.cur:hover { background: var(--bnf-bug-bg); box-shadow: inset 3px 0 0 var(--bnf-bug); }
+.tag { font-weight: bold; color: var(--bnf-bug); font-size: 14px; padding: 0 12px; }
 .msg { color: var(--bnf-bug); margin-top: 8px; }
 .msg.err { color: var(--bnf-warn); }
 </style>

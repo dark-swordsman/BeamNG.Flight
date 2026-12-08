@@ -203,10 +203,10 @@ onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.r
   border: 1px solid var(--bnf-bug-line);
 }
 .bnf-window .head { display: flex; align-items: center; margin-bottom: 6px; letter-spacing: .06em; }
-.bnf-window .head b { flex: 1; font-size: 14px; }
+.bnf-window .head b { flex: 1; font-size: 18px; }
 .bnf-window .body { overflow-y: auto; min-height: 0; flex: 1; }
 .bnf-window p { margin: 4px 0; line-height: 1.4; }
-.bnf-window h5 { margin: 10px 0 2px; font-size: 12px; letter-spacing: .06em; }
+.bnf-window h5 { margin: 12px 0 3px; font-size: 15px; letter-spacing: .06em; }
 .bnf-window .dim { color: var(--bnf-dim); }
 .bnf-window .row { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 3px; }
 .bnf-window .row .name { flex: 1; }
