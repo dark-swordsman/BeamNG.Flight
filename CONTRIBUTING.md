@@ -96,7 +96,7 @@ Everything in the repo is public. In code, comments, docs and commit messages:
 - no real names, emails or machine names (your git author line is your own call);
 - nothing copied from logs or settings that identifies your machine or account.
 
-Check your staged changes before committing, e.g. `git diff --cached | grep -nE '/home/|Users|@'`.
+Check your staged changes before committing, e.g. `git diff --cached | grep -nE 'home/|Users|@'`.
 
 ## Releases
 
