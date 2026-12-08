@@ -12,6 +12,11 @@ real-world terrain, and meant to work with any plane mod that uses the game's `a
 
 BeamNG's own physics flies the plane; this mod adds what's around it.
 
+> [!IMPORTANT]
+> **Unofficial.** BeamNG.Flight is a fan-made mod. It isn't affiliated with, endorsed by or supported by BeamNG GmbH
+> (BeamNG.drive) or the BeamNG.Earth project. Please don't send its bugs to them:
+> [open an issue here](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose).
+
 > [!WARNING]
 > **Vibecoded:** this is AI slop. Use at your own risk.
 
@@ -51,8 +56,9 @@ reports welcome.
 
 ## Quick start
 
-1. **The instruments.** With BeamNG.Earth, the mod makes a "BeamNG.Flight" UI layout (your BeamNG.Earth layout plus
-   the instruments) and switches to it the first time. Elsewhere, add the app yourself: UI apps editor
+1. **The instruments.** With BeamNG.Earth, the mod makes a "BeamNG.Flight" UI layout for flying (the instruments and
+   BeamNG.Earth's own apps, no car apps) and switches to it the first time; the Getting Started panel explains, and
+   can switch back. The plane icon's **SETTINGS** make, copy and pick layouts. Elsewhere, add the app yourself: UI apps editor
    (**UI Apps > Edit apps**), **Add app**, **BeamNG.Flight**, save. The PFD sits bottom middle, the autopilot panel
    next to it, the MFD top right.
 2. **Alt+0** hides or shows the instruments.
@@ -79,7 +85,6 @@ Known limits for now:
 
 - Made for BeamNG.Earth: elsewhere you get the instruments and the autopilot, but no meaningful airports or map.
 - Planes without a profile get the autopilot's lateral modes only.
-- The instruments can't be moved yet, only resized (SYS page).
 
 **Found a bug? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose)**
 Questions, ideas and plane requests: [Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions).
