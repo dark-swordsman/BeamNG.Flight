@@ -9,12 +9,10 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. Onboarding milestone (making the mod usable by others, 2026-12-06): Discussions #70. (#69 wiki mirror deferred, kept open; #9
-   movable layout done 2026-12-07; #75 and #76, the guide in the game's HELP page, done 2026-12-07.)
-2. #59 approach lights, REIL, sequenced flashers
-3. #60 beacon
-4. #61 ATIS (first radio function)
-5. #4 rudder / yaw damper
+1. #59 approach lights, REIL, sequenced flashers
+2. #60 beacon
+3. #61 ATIS (first radio function)
+4. #4 rudder / yaw damper
 
 No versions or releases until the mod is usable: the first release comes when it does what it's supposed to and
 feels like it makes sense (dark decides). Status: 1, 2 and 3b done (2026-12-04), 3 started (spec: `feature-specs/airports.md`; runway markers wait until after 3b).
