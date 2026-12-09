@@ -98,6 +98,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-08, #28) Speech: the UI browser has `window.speechSynthesis`, but on the native Linux build it lists
   0 voices (so nothing would speak); untested on Windows, where Chromium normally uses the system's voices. Lua can
   play sound files through an `SFXEmitter` given a `fileName` (BeamNG.Earth's ambience.lua does).
+- (2026-12-08, #61) The UI browser runs Web Audio (`AudioContext` state `running`, 48 kHz) but has no WebAssembly
+  (`typeof WebAssembly` is undefined); plain JS is JIT-fast (one resonator over 20 s of 22 kHz audio: 26 ms; GE
+  LuaJIT: 3 ms). So a synthesizer in JS or Lua is fast enough, but WASM builds (espeak-ng's) won't load. Web Audio
+  plays through the browser's output, outside the game's volume sliders (untested by ear).
 - (2026-12-04) GE Lua's `io.open` goes through the game's virtual file system: an absolute path outside it (a
   file in the home folder) reads as "No such file or directory", and `os.getenv('HOME')` is nil. Data from outside
   the game has to be put in a mod or the user folder first. `readFile(vfsPath)` read a 6.7 MB file in 7 ms; parsing
