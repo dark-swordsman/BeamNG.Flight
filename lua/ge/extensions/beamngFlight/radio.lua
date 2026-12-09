@@ -60,6 +60,7 @@ local rxIn, volIn, resendIn = 0, 0, 0
 local master = 1               -- game master x Intercom x trim (before the pause)
 local paused = false
 local dirty = true             -- something the UI should hear about changed
+local forced = nil             -- tests: the signal every receiver gets (M.forceSignal), nil = the real one
 
 -- COM receivers: { active, standby (kHz), volume (0-1), squelch (true: overridden, the hiss is heard), monitor
 -- (listen to standby too: stored, not heard yet) }
@@ -157,6 +158,8 @@ local function fade(x)
 end
 
 -- the strongest station on kHz for a plane at lat / lon, altM (m MSL): station, signal (0-1); nil, 0 for none
+-- LATER: signal from path loss (an estimated power per station kind, about -6 dB per doubling of distance) instead of
+-- the service volume's fixed edge: the volumes are protected ones, real signals carry past them at altitude (#104)
 local function receive(khz, lat, lon, altM)
   local list = byFreq and byFreq[khz]
   if not list then return nil, 0 end
@@ -164,7 +167,9 @@ local function receive(khz, lat, lon, altM)
   local altFt = altM / FT
   for _, st in ipairs(list) do
     local dNm = geo.distance(lat, lon, st.lat, st.lon) / NM
-    if dNm < st.rangeNm then   -- (the service volume bounds the reach: farther ones need no more work)
+    if forced then   -- (tests: the nearest station on the frequency, at the forced signal)
+      if not best or dNm < bestS then best, bestS = st, dNm end
+    elseif dNm < st.rangeNm then   -- (the service volume bounds the reach: farther ones need no more work)
       details(st)
       local hFt = math.max(0, altFt - st.elevFt)
       local losNm = 1.23 * (math.sqrt(hFt) + math.sqrt(ANTENNA_FT))
@@ -172,6 +177,10 @@ local function receive(khz, lat, lon, altM)
       local s = fade(dNm / reach) * fade(hFt / st.ceilingFtAgl)
       if s > bestS then best, bestS = st, s end
     end
+  end
+  if forced then
+    if best then details(best) end
+    return best, best and forced or 0
   end
   return best, bestS
 end
@@ -268,6 +277,14 @@ function M.audioError(err)
   err = err and tostring(err) or nil
   if err ~= audioErr then log(err and 'E' or 'I', 'radio: ' .. (err or 'audio out ok')) end
   audioErr = err
+end
+
+-- tests: every receiver hears the nearest station on its frequency at signal s (0-1), whatever the distance; nil
+-- ends it. To hear the fading effects parked: python3 dev/remote.py lua 'package.loaded["beamngFlight/radio"].forceSignal(0.2)'
+function M.forceSignal(s)
+  s = tonumber(s)
+  forced = s and math.max(0, math.min(1, s)) or nil
+  rxIn, dirty = 0, true
 end
 
 -- what a receiver on khz would hear at lat / lon, altM (m MSL): the station's label and the signal (tests, and later

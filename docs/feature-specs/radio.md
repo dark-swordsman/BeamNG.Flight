@@ -124,5 +124,5 @@ companion.
 1. **Game time vs. real time for loops** (later, dark 2026-12-08): the message position follows the game clock, but
    speech plays at real speed; on slow motion or a time jump, re-sync at the next item boundary or ignore it.
    `LATER:` in the code when it's built.
-2. **The fade curve**: the 70% / edge shape and how much quieter / noisier; tune by ear against real recordings near
+2. **The fade curve** (a path-loss model instead of the fixed edge: #104): the 70% / edge shape and how much quieter / noisier; tune by ear against real recordings near
    the edge of a range.

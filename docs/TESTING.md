@@ -23,7 +23,7 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   the remote (`[=[ ]=]` around the JS when it contains `]]`); or `console.log` from `executeJS` and grep the log.
 - The radio (#97): tune with `beamngFlight_core.radio('active', 125.6)` (also `'standby'`, `'swap'`, `'squelch'`,
   `'volume'`); what a receiver would hear anywhere: `package.loaded['beamngFlight/radio'].receiveAt(khz, lat, lon,
-  altM)` (label, signal); what the UI plays: `window.__bnfRadioInfo()` through the probe above (context state, the
+  altM)` (label, signal); a forced signal to hear the fade parked: `...forceSignal(0.15)` (`nil` ends it); what the UI plays: `window.__bnfRadioInfo()` through the probe above (context state, the
   clip, each channel's station and voice / hiss / volume gains).
 - The plane on a runway, lined up for takeoff: `beamngFlightDev_remote.lineUp('KAPA', '17L', 150)` (m past the
   threshold). Far away it teleports through BeamNG.Earth first and lines up once the world has loaded. Tell dark
