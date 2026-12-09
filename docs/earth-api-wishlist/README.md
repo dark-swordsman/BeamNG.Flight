@@ -31,6 +31,7 @@ need. One file per wish; this page says how the list works and indexes it by the
 | [Smooth weather and wind](weather-smoothing.md) | weather | behaviour | 1 | noted (#44) |
 | [Cloud cover and cloud base in the weather](cloud-base.md) | weather | API | 1 | noted (#59) |
 | [Weather at a place, not only at the player](weather-at-place.md) | weather | API | 1 | worked around (companion, #107) |
+| [One repository for a mod and its companion](addon-mod-and-companion.md) | add-ons | behaviour | 1 | drafted for dark to file (#107) |
 | [Rebase hitch on fast jets](rebase-hitch.md) | world | behaviour | 1 | noted (#43) |
 | [Town texture load errors flooding the log](town-texture-errors.md) | world | behaviour | 1 | noted |
 | [Open a web page for an add-on](open-page.md) | world | API | 1 | noted |
