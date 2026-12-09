@@ -1,6 +1,10 @@
 -- Airports, their runways and radio frequencies from OurAirports (docs/feature-specs/airports.md). Loads
--- data/airports.tsv, built by tools/build_airports.py (its docstring has the format), a slice per frame: parsing it
--- all at once froze the game for ~0.4 s (docs/QUIRKS.md). Keeps only what lookups need per airport (ident, type,
+-- data/airports.tsv, built by tools/build_airports.py (its docstring has the format), as a job of the frame scheduler
+-- (#111; scheduler.lua): parsing it all at once froze the game for ~0.4 s (docs/QUIRKS.md), so it pauses every
+-- PARSE_YIELD_LINES lines and takes ~1.5 s of frames at the scheduler's budget.
+-- LATER: one slice in most loads still takes ~15 ms (the rest ~0.1 ms), at a different place each time: likely the
+-- game's Lua heap (a garbage-collector step or the interned-string table growing, both over all of GE Lua's memory),
+-- which slicing can't reach; fewer strings made while loading would make it rarer (#111) Keeps only what lookups need per airport (ident, type,
 -- lat / lon, where its lines are); the rest of a record is read from the file text when asked for (get).
 -- Record types it doesn't know are skipped, so the builder can add new ones: the navaids' N lines (#20) are in the
 -- file already and not read yet.
@@ -8,10 +12,12 @@
 local M = {}
 
 local geo = require('beamngFlight/geo')
+local scheduler = require('beamngFlight/scheduler')
 
 local FILE = '/lua/ge/extensions/beamngFlight/data/airports.tsv'
 local FORMAT_VERSION = '2'
-local SLICE_S = 0.004       -- parse time per frame while loading
+local PARSE_YIELD_LINES = 256   -- lines between pauses while loading (~0.1 ms of parsing)
+local LOAD_DUE_S = 5        -- the load's deadline: everything airport waits on it, but no frame should stutter for it
 local CELL = 1              -- grid cell size, degrees of lat and lon
 
 local log = function() end
@@ -40,9 +46,8 @@ local function addCode(c, i)
   end
 end
 
--- parse lines until the time slice is used up; true when the whole file is done
-local function parseSlice()
-  local stop = os.clock() + SLICE_S
+-- parse the whole file, calling yield every PARSE_YIELD_LINES lines (the scheduler's coroutine.yield)
+local function parse(yield)
   local len = #text
   local count = 0
   while pos <= len do
@@ -75,9 +80,8 @@ local function parseSlice()
     end
     pos = e + 1
     count = count + 1
-    if count % 256 == 0 and os.clock() > stop then return false end
+    if count % PARSE_YIELD_LINES == 0 then yield() end
   end
-  return true
 end
 
 -- ---- API ---------------------------------------------------------------------------------------------
@@ -98,22 +102,28 @@ function M.init(logFn)
   log('I', string.format('airports: loading %s airports, %s runways, %s frequencies (data built %s)', nAp, nRw, nFq,
     built))
   text, pos, t0 = s, (s:find('\n', 1, true) or #s) + 1, os.clock()
+  -- the tables made at their full size from the header's counts: growing them as they fill rehashes them whole,
+  -- several ms in one slice at each doubling (#111)
+  local okNew, tnew = pcall(require, 'table.new')   -- (LuaJIT's; plain tables if it's missing)
+  if okNew then
+    local na, nq = tonumber(nAp) or 0, tonumber(nFq) or 0
+    ident, kind, lat, lon, lineAt = tnew(na, 0), tnew(na, 0), tnew(na, 0), tnew(na, 0), tnew(na, 0)
+    kidsFrom, kidsTo = tnew(na, 0), tnew(na, 0)
+    fqAirport, fqType, fqKhz = tnew(nq, 0), tnew(nq, 0), tnew(nq, 0)
+    codes = tnew(0, na * 2)
+  end
   setStatus('loading', nil)
-end
-
--- called every frame; parses a slice while loading
-function M.update()
-  if status.state ~= 'loading' then return end
-  local ok, done = pcall(parseSlice)
-  if not ok then
-    setStatus('error', 'parse failed near byte ' .. tostring(pos) .. ': ' .. tostring(done))
-    text = nil
-    return
-  end
-  if done then
-    setStatus('ok', nil)
-    log('I', string.format('airports: %d loaded in %.1f s of frames', n, os.clock() - t0))
-  end
+  local ok, why = scheduler.add({ id = 'airports', name = 'airport loader', inS = LOAD_DUE_S,
+    co = function() parse(coroutine.yield) end,
+    onDone = function()
+      setStatus('ok', nil)
+      log('I', string.format('airports: %d loaded in %.1f s of frames', n, os.clock() - t0))
+    end,
+    onError = function(e)
+      setStatus('error', 'parse failed near byte ' .. tostring(pos) .. ': ' .. tostring(e))
+      text = nil
+    end })
+  if not ok then setStatus('error', 'loading: ' .. tostring(why)) end
 end
 
 -- { state = 'loading' | 'ok' | 'error' | 'inactive', reason, count }: for the UI and the log
