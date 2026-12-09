@@ -32,11 +32,18 @@ local function out(level, msg) log(level, 'beamngFlightDev', 'bench: ' .. msg) e
 local job = nil   -- the running benchmark: { name, step(dt) } ; nil when idle
 
 -- frame time while a step runs, against the idle baseline
-local function newFrames() return { n = 0, sum = 0, max = 0 } end
-local function addFrame(f, dt) f.n = f.n + 1; f.sum = f.sum + dt; if dt > f.max then f.max = dt end end
+-- plus the engine's own CPU time and GPU wait for the frame (what the game's telemetry reads, $fps::*)
+local function newFrames() return { n = 0, sum = 0, max = 0, cpu = 0, cpuMax = 0, wait = 0 } end
+local function addFrame(f, dt)
+  f.n = f.n + 1; f.sum = f.sum + dt; if dt > f.max then f.max = dt end
+  local cpu = tonumber(getConsoleVariable('$fps::cpuTime')) or 0
+  f.cpu = f.cpu + cpu; if cpu > f.cpuMax then f.cpuMax = cpu end
+  f.wait = f.wait + (tonumber(getConsoleVariable('$fps::waitForGPU')) or 0)
+end
 local function frameText(f)
   if f.n == 0 then return 'no frames' end
-  return string.format('frame avg %.1f ms, max %.1f ms (%d frames)', f.sum / f.n * 1000, f.max * 1000, f.n)
+  return string.format('frame avg %.1f ms, max %.1f ms; CPU avg %.2f ms, max %.2f ms; GPU wait %.2f ms (%d frames)',
+    f.sum / f.n * 1000, f.max * 1000, f.cpu / f.n, f.cpuMax, f.wait / f.n, f.n)
 end
 
 -- ---- companion <-> Lua ---------------------------------------------------------------------------------------

@@ -271,10 +271,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-08, #48; BeamNG.Earth 1.11.3, native Linux) A companion's Python (`--run-addon`) is a frozen CPython
   3.12.16 with `ctypes`, `ssl`, `certifi`, `asyncio`, `threading`, `subprocess`, `sqlite3`, but without `audioop`
   and `wave` (stripped). Its ctypes loads the system's sound libraries (PipeWire, Pulse, ALSA; Opus here, not
-  guaranteed). Moving data costs little: companion <-> GE Lua over TCP 127.0.0.1 ran at 118 MB/s in and 35 MB/s out
-  for ~1.5 ms of each frame; Lua -> UI (guihooks or executeJS, base64) ~6 ms of Lua per MB a frame, nothing lost up
-  to 1 MB a frame; UI -> Lua engineLua calls ran at only ~15 a second (the UI's animation frames). Numbers and
-  how to rerun: dev/companion_probe/README.md.
+  guaranteed). Moving data costs little (BeamNG.drive 0.40.6, 60 fps): companion <-> GE Lua over TCP 127.0.0.1 ran
+  at 250-316 MB/s in and 72 MB/s out for ~1.5 ms of each frame; Lua -> UI (guihooks or executeJS, base64) ~5-7 ms of
+  Lua per MB a frame, nothing lost, frame rate held up to ~256 KB a frame; the UI's requestAnimationFrame (so UI ->
+  Lua calls made from it) runs at half the game's frame rate. Numbers and how to rerun: dev/companion_probe/README.md.
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
   (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta, v1.13 in 1.11.0-beta). `api.ready()`, `api.pose()` → `{ lat,
   lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
