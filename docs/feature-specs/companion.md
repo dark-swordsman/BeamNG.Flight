@@ -43,8 +43,9 @@ BeamNG.Earth's Add-ons page, as of 1.11.3 (its `server/addons.py`, read at the t
 - BeamNG.Earth's curated list and the local list key entries by id, so two entries can name the same repository (the
   mod's `.zip` and the companion's `.py`): what our local test entry does.
 - So one release with both files stays (no second repository); the companion reaches players through BeamNG.Earth: a
-  pull request so Add from GitHub gives both entries for such a release, or entries in its curated list. Set aside
-  for now (dark, 2026-12-09); until then it's for testers, through the local list.
+  pull request so Add from GitHub gives both entries for such a release, or entries in its curated list. Asked for
+  upstream as one add-on carrying both (TecnaGamer/BeamNG.Earth#1679, 2026-12-09); until then the companion is
+  developed locally and reaches testers through the local list.
 
 ## Rules for companion code
 

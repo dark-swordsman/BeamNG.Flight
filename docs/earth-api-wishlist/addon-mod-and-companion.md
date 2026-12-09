@@ -1,6 +1,6 @@
 # One repository for a mod and its companion
 
-Theme: add-ons. Kind: behaviour. State: drafted 2026-12-09, for dark to file (dark posts it himself).
+Theme: add-ons. Kind: behaviour. State: filed upstream 2026-12-09 (TecnaGamer/BeamNG.Earth#1679).
 
 **Wanted:** "Add from GitHub" (and the lists) to take a game mod and its companion from one repository, as one add-on whose release has a `.zip`
 and a `.py`. Today it makes one entry per repository and a `.zip` wins (`server/addons.py`, `add_repo`), so a mod
@@ -23,5 +23,5 @@ words), the proposal (an optional `companion` part on a `beamng-mod` entry, in e
 opt-in through `beamngEarth_addon.json`; one card with a "Program beside the game" section; mod and program updated
 together from one release, removed together), a separate decision for the program (said before adding, its own
 Install and a warning-style notice, never installed with the mod), smaller points (a way for a mod to ask whether its
-program runs; docs/ADDONS.md's missing Add from GitHub section). Full text in the chat of 2026-12-09; the posted issue
-is the record once filed (link it here).
+program runs; docs/ADDONS.md's missing Add from GitHub section). The posted issue is the record:
+https://github.com/TecnaGamer/BeamNG.Earth/issues/1679
