@@ -24,3 +24,4 @@ docs/references/local/
 
 # ATIS voice samples and LiveATC recordings (#61): local reference only, LiveATC audio may not be redistributed
 dev/voice/samples/
+.claude/speak-voice
