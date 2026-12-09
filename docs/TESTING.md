@@ -49,7 +49,7 @@ Automating whole test runs (the smoke test first) is #92.
   companion/build/beamng-flight-companion.py` (Linux: the AppImage). Only one at a time:
   stop it before starting it from the Add-ons page (same port).
 - From the Add-ons page, before it's in BeamNG.Earth's list: an entry in BeamNG.Earth's local list,
-  `<data>/addons/local.json` (`<data>`: BeamNG.Earth's `cacheDir`, docs/QUIRKS.md), with `local: {file, tag}` naming
+  `<data>/addons/local.json` (`<data>`: BeamNG.Earth's data folder, `~/.cache/beamng-earth/` on Linux; not its `cacheDir`, docs/QUIRKS.md), with `local: {file, tag}` naming
   the packed file (`companion/build/`) (BeamNG.Earth's docs/ADDONS.md, "The local list"). Install copies the file: build and install
   again after an edit.
 - In game: `state.json`'s `companion` (link state, its version) and `metar` (count, box, `ageS`, station ids);

@@ -467,9 +467,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   (`pressureHpa`, `elevM`), cloud cover per level (`cover.low/mid/high`, %) and the cloud base (`baseM`, `baseAglM`).
   For airport weather we use real METARs through our companion instead (docs/feature-specs/companion.md), so the
   world's weather and the ATIS can disagree.
-- (2026-12-09) BeamNG.Earth's data folder is its setting `cacheDir` (`~/.cache/beamng-earth/app.json`), not always
-  `~/.cache/beamng-earth/`: the add-ons (`addons/`, the local list `addons/local.json`) and the airport data live
-  there.
+- (2026-12-09) BeamNG.Earth has two folders: its data folder, always `~/.cache/beamng-earth/` (Windows:
+  `%LOCALAPPDATA%\beamng-earth`; `apppaths.data_dir`), holding `app.json`, logs and the add-ons (`addons/`: installed
+  companions and the local list `addons/local.json`); and its download cache, the setting `cacheDir` in `app.json`
+  (the default is the same folder), holding the airport data and the add-ons page's GitHub answers (also an `addons/`
+  folder, of hashed `.json` files: not where the local list goes).
 - (2026-12-09, #107; BeamNG.Earth 1.11.3, its `server/addons.py` at the tag) "Add from GitHub" on the Add-ons page
   makes one entry per repository from its newest stable release (pre-releases skipped): a game mod if it has any
   `.zip`, a companion only if it has a `.py` and no `.zip`; pasting a repository already listed opens that entry. The
