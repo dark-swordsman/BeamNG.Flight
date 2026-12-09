@@ -217,6 +217,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   can't be read). Approach lights on their light plane (lights.lua `lightPlane`) stay clear. Also: right after the camera
   jumps somewhere, `groundHeight` can answer from coarse data (heights 3.5 m off from a later build) or nil.
 
+- (2026-12-09, #107) LuaSocket in GE Lua, non-blocking TCP client: `settimeout(0)` then `connect` returns
+  `nil, 'timeout'` while in progress (even on 127.0.0.1); `socket.select(nil, {c}, 0)` says when it's writable, and
+  `c:getpeername()` nil then means refused. `receive(n)` with nothing waiting gives `nil, 'timeout', partial`: keep
+  the partial data. Nothing blocks the frame (lua/ge/extensions/beamngFlight/companion.lua).
+
 ## BeamNG.drive: what a vehicle tells you about flight
 
 - (2026-12-07, #79) A vehicle being respawned or reloaded (Ctrl+R, `core_vehicle_manager.reloadVehicle`) reads a
@@ -455,3 +460,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
     fills the table it is given (returns nothing); `VariableRegistry.get('$fps::cpuTime' / '$fps::waitForGPU', -1)`;
     `Engine.getCurrentFpsLimitReason()` (vsync, foreground / background caps, focus). `$fps::gpuTime` read -1 (off).
     BeamNG.Earth's `frameprofile.lua` reads the same.
+- (2026-12-09, #61, #107) BeamNG.Earth's weather is only ever the weather at the player: its server (compiled, no
+  source in the AppImage) sends Open-Meteo's current conditions at the player every 10 min or 25 km (`weather.lua`
+  header); nothing asks it for another place. Its internal message (`beamngEarth_weather.current()`) has more than
+  `api.weather()`: wind direction (`wind.fromDeg`), dew point (`dewC`), surface pressure at the weather point's ground
+  (`pressureHpa`, `elevM`), cloud cover per level (`cover.low/mid/high`, %) and the cloud base (`baseM`, `baseAglM`).
+  For airport weather we use real METARs through our companion instead (docs/feature-specs/companion.md), so the
+  world's weather and the ATIS can disagree.
+- (2026-12-09) BeamNG.Earth's data folder is its setting `cacheDir` (`~/.cache/beamng-earth/app.json`), not always
+  `~/.cache/beamng-earth/`: the add-ons (`addons/`, the local list `addons/local.json`) and the airport data live
+  there.

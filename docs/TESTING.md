@@ -41,3 +41,18 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   jump); `remote.papi()` doesn't.
 
 Automating whole test runs (the smoke test first) is #92.
+
+## The companion add-on
+
+- Run it by hand: `python3 companion/beamng_flight_companion.py`, or as players get it, with BeamNG.Earth's Python:
+  `<BeamNG.Earth app> --run-addon companion/beamng_flight_companion.py` (Linux: the AppImage). Only one at a time:
+  stop it before starting it from the Add-ons page (same port).
+- From the Add-ons page, before it's in BeamNG.Earth's list: an entry in BeamNG.Earth's local list,
+  `<data>/addons/local.json` (`<data>`: BeamNG.Earth's `cacheDir`, docs/QUIRKS.md), with `local: {file, tag}` naming
+  the script in the repo (BeamNG.Earth's docs/ADDONS.md, "The local list"). Install copies the file: install again
+  after an edit.
+- In game: `state.json`'s `companion` (link state, its version) and `metar` (count, box, `ageS`, station ids);
+  one report: `python3 dev/remote.py lua 'return package.loaded["beamngFlight/metar"].get("KDEN")'`. Log lines
+  tagged `companion:` / `metar:`; the companion's own output in its console or `run.log` beside the installed copy.
+- Ports, all on 127.0.0.1: 51930 the companion (shipped); dev only: 51917 remote, 51918 debug page, 51919 cpucap,
+  51920 the companion probe.

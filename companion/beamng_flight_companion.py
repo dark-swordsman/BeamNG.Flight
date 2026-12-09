@@ -279,15 +279,14 @@ def serve(port):
         sys.exit(1)
     srv.listen(2)
     log("I", f"BeamNG.Flight companion {VERSION} (protocol {PROTO}) on 127.0.0.1:{port}")
-    current = None
     while True:
         conn, addr = srv.accept()
-        if current:
-            log("I", "a new game connection replaces the old one")
-            current.close()
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        current = Link(conn, addr)
-        threading.Thread(target=read_game, args=(current, services), name="game", daemon=True).start()
+        threading.Thread(target=read_game, args=(Link(conn, addr), services), name="game", daemon=True).start()
+
+
+_game = {"link": None}         # the game's connection: the last one that said hello
+_game_lock = threading.Lock()
 
 
 def read_game(link, services):
@@ -315,13 +314,19 @@ def read_game(link, services):
                     continue
                 if msg.get("t") == "hello":
                     log("I", f"game says hello: mod {msg.get('mod')}, protocol {msg.get('proto')}")
+                    with _game_lock:   # (only a connection that says hello takes over: a stray one changes nothing)
+                        old, _game["link"] = _game["link"], link
+                    if old and old is not link:
+                        log("I", "a new game connection replaces the old one")
+                        old.close()
                     link.send({"t": "hello", "proto": PROTO, "version": VERSION,
                                "services": [s.name for s in services]})
                     for s in services:
                         s.connected(link)
                     continue
-                for s in services:
-                    s.on_message(msg)
+                if _game["link"] is link:
+                    for s in services:
+                        s.on_message(msg)
     except OSError as e:
         log("W", f"game link: {e}")
     link.close()

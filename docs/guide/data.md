@@ -1,0 +1,28 @@
+# Data and network
+
+What BeamNG.Flight sends and receives, and to where. In short: the mod itself never goes on the internet. Only the
+optional companion program does, to fetch real weather reports, and it sends nothing about you.
+
+## The mod in the game
+
+- **No internet connections.** The game's Lua can't make any, and the mod doesn't try.
+- **BeamNG.Earth's data.** The map, imagery, terrain heights and the weather the world shows come from BeamNG.Earth,
+  which downloads them itself under its own terms. BeamNG.Flight only reads what BeamNG.Earth already has, through its
+  modding interface. See BeamNG.Earth's own documentation for what it fetches.
+- **Install and updates.** BeamNG.Earth's Add-ons page downloads BeamNG.Flight's releases from GitHub
+  (github.com/dark-swordsman/BeamNG.Flight) when you install or update it.
+- **Settings** stay on your computer, in BeamNG's user folder (`settings/beamngFlight/`).
+
+## The companion program (optional)
+
+A small program beside the game, installed and started from BeamNG.Earth's Add-ons page ("BeamNG.Flight companion").
+It fetches what the game can't. Without it the mod works, minus those features.
+
+| what | where | sent | received | how often |
+|---|---|---|---|---|
+| The link to the game | 127.0.0.1, port 51930 (this computer only, never the network) | the plane's latitude and longitude, every 5 s | weather reports | while both run |
+| Real weather reports (METARs) for the radio's ATIS | aviationweather.gov (the US National Weather Service's Aviation Weather Center) | a box of latitude / longitude around the plane (about 90 NM each way) | the reports of the weather stations in it | every 5 minutes, and after a long move or a teleport |
+
+The requests to aviationweather.gov carry no account, name or key: only the area and the program's name and version
+(its "user agent", as the site asks). Like any web request, the site sees your IP address. To stop it: Stop the
+companion on the Add-ons page (and untick "Starts with BeamNG.Earth"), or remove it.

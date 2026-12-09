@@ -60,6 +60,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - The sim is the world: anything worked out from the flight (ETA, timers, departure time, later fuel and logs) uses
   game time and the game's clock, which can be stopped, paused, slowed or set anywhere. Real time is only a display
   option. Same for place: "local" means the sim's place and time zone, not the computer's.
+- Every connection is listed: anything that adds or changes a network or local connection (the companion's sources,
+  its port, what is sent) updates the player guide's data and network chapter, `docs/guide/data.md`, in the same
+  commit.
 - Keep it small. Prefer the simplest thing that works; don't add settings, options or abstractions until a second
   user needs them.
 

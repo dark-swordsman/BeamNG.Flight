@@ -23,8 +23,8 @@ aviationweather.gov --HTTPS--> companion (beamng-flight-companion.py, 127.0.0.1:
                           GE Lua: companion.lua (the link) -> metar.lua (the METAR store) -> ATIS (#61)
 ```
 
-- The companion listens on 127.0.0.1 only (port 51930, `--port` to change it); one game at a time (a new connection
-  replaces the old). Lua connects, retries every 5 s while it isn't there, and says why: "companion not running" is a
+- The companion listens on 127.0.0.1 only (port 51930, `--port` to change it); one game at a time (a new
+  connection that says hello replaces the old; one that doesn't changes nothing). Lua connects, retries every 5 s while it isn't there, and says why: "companion not running" is a
   normal state (`inactive`), not an error.
 - Shipped as a second asset of each GitHub release, `beamng-flight-companion.py`, stamped with the release's version
   (`tools/release.sh`). The source is `companion/beamng_flight_companion.py` (not a game folder: not in the zip).

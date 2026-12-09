@@ -30,8 +30,9 @@ fix-only release in between is named by hand (`tools/release.sh 0.2.1`).
    the issues closed since: grouped by feature for players, small steps folded into the feature they belong to,
    internal work (docs, tools, refactors) left out or in one line. dark reads and approves them.
 2. **Dry run**: `tools/release.sh stable --dry-run` (or `X.Y.Z`). It checks Lua, JS and JSON syntax, the in-game guide,
-   personal info, that shipped code never uses the dev-only mod, and the zip's layout, then builds the zip in a temp
-   folder and prints its path.
+   personal info, that shipped code never uses the dev-only mod, and the zip's layout, then builds the zip and the
+   companion add-on (`beamng-flight-companion.py`, its version written in) in a temp folder and prints their paths.
+   Check that the data and network chapter (`docs/guide/data.md`) still lists every connection the release makes.
 3. **Smoke test**, below, with that zip.
 4. **Release**: `tools/release.sh stable --notes-file NOTES.md` once dark says so.
 
