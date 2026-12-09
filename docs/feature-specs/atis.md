@@ -1,8 +1,8 @@
 # ATIS (#61)
 
 The first radio function: an airport's recorded information broadcast (ATIS: automatic terminal information
-service), spoken by a synthetic voice that sounds like the automated US broadcasts of the 2000s-2010s. Sources:
-`docs/references/radios.md`. Status: planned 2026-12-08 with dark; not built yet.
+service), spoken by a synthetic voice that sounds like the automated US broadcasts of today (KLAX, KLGA, KJFK).
+Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not built yet.
 
 ## Decided
 
