@@ -51,7 +51,8 @@ The release zip as a player gets it on a first install: no symlinked development
    MFD's HELP page opens. Anything odd counts.
 4. A plane from another mod: `python3 tools/smoke.py plane cl215 vehicles/cl215/unbranded.pc`, then
    `check --version X.Y.Z --model cl215`. The PFD reads; the autopilot engages or shows `inactive` with a reason.
-5. Another map: `python3 tools/smoke.py map west_coast_usa`, spawn a plane, `check --version X.Y.Z`. The PFD works.
+5. Another map: `python3 tools/smoke.py map west_coast_usa`, spawn a plane, `check --version X.Y.Z`. Our layout is
+   BeamNG.Earth's only, so here the game's own layout shows: add the BeamNG.Flight app by hand. The PFD works.
 6. Close the game, `python3 tools/smoke.py log` once more (the log is complete then), then
    `python3 tools/smoke.py restore`.
 
