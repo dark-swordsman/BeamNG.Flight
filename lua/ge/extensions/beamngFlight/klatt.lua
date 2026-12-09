@@ -83,6 +83,20 @@ local PH = {
   dZ = { k = 'A', f = { 260, 1800, 2820 }, b = { 60, 80, 270 }, fr = { 0, 0.5, 0.3, 0.3, 0.2, 0 }, vo = 1 },
   _ = { k = 'P' }, ['_:'] = { k = 'P' },
 }
+-- The rest of the sounds espeak-ng's English uses (in airport names, mostly): r-coloured vowels glide into 3 (the
+-- vowel of "her"), the syllabic and end-of-word variants are their plain sounds, foreign sounds the nearest English one.
+PH['A@'] = D({ 700, 1220, 2600 }, { 470, 1270, 1540 })   -- "car"
+PH['O@'] = D({ 600, 990, 2570 }, { 470, 1270, 1540 })    -- "or"
+PH['U@'] = D({ 450, 1100, 2350 }, { 470, 1270, 1540 })   -- "tour"
+PH['i@3'] = D({ 310, 2020, 2960 }, { 470, 1270, 1540 })  -- "near"
+PH['aI@'] = D({ 660, 1200, 2550 }, { 500, 1500, 2500 })  -- "fire" (said "fy-uh")
+PH['aI3'] = D({ 660, 1200, 2550 }, { 470, 1270, 1540 })
+PH.aa = PH.a                                              -- "bath" (en-us: as "cat")
+PH['A~'] = PH.A                                           -- French nasal vowel
+PH['l#'] = PH.l; PH['n-'] = PH.n; PH['r-'] = PH.r          -- syllabic / word-final variants
+PH.t2 = PH.t                                              -- t before a nasal
+PH['?'] = { k = 'P' }                                     -- glottal stop: a short silence
+PH.x = PH.h                                               -- "ch" of Maastricht
 local NO_FR = { 0, 0, 0, 0, 0, 0 }
 
 -- A two-pole resonator (one formant). peak: about unity gain at the resonance (the parallel branch); else unity at
@@ -136,7 +150,7 @@ function M.new(input, opts)
     local first = raw:sub(1, 1)
     local stress = first == "'" and 2 or first == ',' and 1 or 0
     local name = (first == "'" or first == ',' or first == '"') and raw:sub(2) or raw
-    local p = PH[name]
+    local p = PH[name] or (name:sub(1, 1) == '_' and PH._) or nil   -- (espeak's pauses all start with _)
     if not p then
       if not unknown[name] then unknown[name] = true; log('W', 'klatt: unknown phoneme ' .. name .. ', said as @') end
       p = PH['@']

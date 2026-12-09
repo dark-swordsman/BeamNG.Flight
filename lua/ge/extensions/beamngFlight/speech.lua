@@ -9,13 +9,15 @@
 --   the synthesizer (klatt.lua) in time slices, a few ms of each frame, so no frame is held up; the soonest needed
 --   goes first. A finished item is kept (a few dozen, the oldest dropped) and sent to the UI as 16-bit samples in
 --   base64 ('BeamNGFlightSpeech', sent by core.lua).
--- - For now items carry espeak-ng's phonemes, timing and pitch, made offline (data/speech_test.lua): the seven test
---   items every text station says until the front end (text to phonemes, our own timing and pitch) exists.
+-- - An item's sound is made from its text by the front end (speechtext.lua: words to phonemes from a table made at
+--   build time, phrase timing and the voice's tune) and the synthesizer. Until ATIS writes real messages (#61) every
+--   text station says the seven test items below.
 
 local M = {}
 
 local ffi = require('ffi')
 local klatt = require('beamngFlight/klatt')
+local text = require('beamngFlight/speechtext')   -- the front end: sentences to phonemes, timing and pitch
 
 local SLICE_S = 0.003          -- render time per frame (LATER: the frame scheduler decides, #106)
 local CACHE_MAX = 32           -- finished items kept (~44 KB of samples a second of speech each)
@@ -121,24 +123,33 @@ function M.update()
   send(key, entry.rate, entry.n, entry.data)
 end
 
--- The test broadcast every text station says until the front end exists: its items registered, and the message as
--- the radio describes it to the UI: { items = { { key, durS, text } }, gapS }. 600 ms between items (dark, 2026-12-09, by ear;
--- 750 at first, from a real broadcast: docs/feature-specs/atis.md).
+-- The test broadcast every text station says until ATIS writes real ones (#61): its items registered, and the message
+-- as the radio describes it to the UI: { items = { { key, durS, text } }, gapS }. 600 ms between items (dark,
+-- 2026-12-09, by ear; 750 at first, from a real broadcast: docs/feature-specs/atis.md).
+local TEST_TEXTS = {
+  'Los Angeles International Airport information Quebec, one niner five three zulu.',
+  'Wind two five zero at one one.',
+  'Visibility one zero.',
+  'Sky condition, few clouds at two thousand five hundred.',
+  'Temperature one six, dew point zero one.',
+  'Altimeter three zero zero one.',
+  'Advise on initial contact you have information Quebec.',
+}
 local testMessage = nil
 -- (each load of this module names its items anew: the UI keeps decoded items by key, so after a reload, with the
 -- synthesizer perhaps changed, it asks for fresh ones rather than playing the old)
 local GEN = string.format('%x', math.floor(os.clock() * 1000) % 0x100000)
 function M.testMessage()
   if testMessage then return testMessage end
-  local ok, data = pcall(require, 'beamngFlight/data/speech_test')
-  if not ok or type(data) ~= 'table' then
-    setStatus('error', 'data/speech_test.lua: ' .. tostring(data))
-    return nil
-  end
   local list = {}
-  for i, input in ipairs(data) do
+  for i, s in ipairs(TEST_TEXTS) do
+    local input, why = text.compose(s)
+    if not input then
+      setStatus('error', 'test message: ' .. (type(why) == 'table' and ('no pronunciation for ' .. table.concat(why, ', ')) or tostring(why)))
+      return nil
+    end
     local key = 'test:' .. i .. '@' .. GEN
-    list[i] = { key = key, durS = M.register(key, input), text = input.text }
+    list[i] = { key = key, durS = M.register(key, input), text = s }
   end
   testMessage = { items = list, gapS = 0.6 }
   return testMessage

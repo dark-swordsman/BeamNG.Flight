@@ -23,6 +23,6 @@ A/B against the real one) and the LAX recordings with spectrograms (`recordings/
 not be redistributed.
 
 The radio's test clip (#97) is gone (2026-12-09): every text station now says the seven test items of
-`klatt/items.txt`, rendered in game by our Klatt (`lua/ge/extensions/beamngFlight/speech.lua`) from espeak-ng's
-phonemes, timing and pitch (`klatt/export_test.py` writes them to `lua/ge/extensions/beamngFlight/data/speech_test.lua`),
-until the front end exists (#95).
+`klatt/items.txt` through the game's own speech engine (`lua/ge/extensions/beamngFlight/speech.lua`: front end
+`speechtext.lua` with the pronunciation table from `tools/build_speech.py`, synthesizer `klatt.lua`), until ATIS
+writes real messages (#61). `klatt/say.lua` says any sentence with it outside the game.

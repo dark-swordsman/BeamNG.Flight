@@ -39,7 +39,8 @@ local cabin = require('beamngFlight/cabin')     -- cabin sound filter (SYS DEBUG
 package.loaded['beamngFlight/radio'] = nil
 local radio = require('beamngFlight/radio')     -- stations, reception, COM receivers (#97)
 package.loaded['beamngFlight/klatt'] = nil
-package.loaded['beamngFlight/data/speech_test'] = nil
+package.loaded['beamngFlight/data/pronounce'] = nil
+package.loaded['beamngFlight/speechtext'] = nil
 package.loaded['beamngFlight/speech'] = nil
 local speech = require('beamngFlight/speech')   -- the radio's voice, rendered here, played by the UI (#95)
 

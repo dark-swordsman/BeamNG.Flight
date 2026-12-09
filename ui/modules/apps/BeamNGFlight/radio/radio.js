@@ -57,6 +57,7 @@ const TICK_MS = 100, AHEAD_S = 0.25, MAX_EVENTS = 20   // the scheduler: how oft
 const SPEECH = {
   keep: 32,                // spoken items kept decoded (a few seconds each; the test message has 7)
   askAgainS: 1,            // an item asked for and not come is asked for again after this long
+  firstS: 0.25,            // the item under way when tuning in: needed within this (dark, 2026-12-09: 200-250 ms)
 }
 
 // what the UI knows of the radios: the last message from Lua (the RADIO page reads it later, #99), and trouble here
@@ -172,7 +173,7 @@ function planSpeech(ch) {
     const buf = items.get(it.key)
     if (!buf) {
       const last = asked.get(it.key)
-      if (last === undefined || now - last > SPEECH.askAgainS) { asked.set(it.key, now); speechWant(it.key, at - now) }
+      if (last === undefined || now - last > SPEECH.askAgainS) { asked.set(it.key, now); speechWant(it.key, Math.max(SPEECH.firstS, at - now)) }
       continue
     }
     if (at > now + AHEAD_S) continue   // (started nearer the time)

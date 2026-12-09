@@ -45,11 +45,12 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
 
 ## Open (decide before building)
 
-1. **Synthesizer in game** (#95): espeak-ng compiled to plain JS (Emscripten with WASM off: the UI has no WebAssembly),
-   run in the UI. Check first: it builds, it reproduces klatt 2 with `atis1`, its size. espeak-ng is GPL-3: ship it
-   as a separate GPL file beside our MIT code, or relicense (dark's call). Alternative: our own Klatt synthesizer in
-   Lua or JS with pronunciations made at build time by espeak-ng: no GPL, game audio, much more work and a voice to
-   tune again (#95).
+1. ~~Synthesizer in game~~ (#95, decided and built 2026-12-09): our own Klatt synthesizer in game Lua
+   (`klatt.lua`, atis1's formant scale and strengths), front end `speechtext.lua`: pronunciations and per-word timing
+   from a table made at build time by espeak-ng (`tools/build_speech.py`: the vocabulary in `tools/speech_words.txt`
+   and every word of the names of airports with a weather frequency; espeak-ng isn't shipped), phrase-end lengthening
+   and comma pauses measured from espeak, the tune by rule. A name with a word not in the table: say the ICAO code
+   instead (dark, 2026-12-09). Rendered in Lua, played by the UI (`speech.lua`, `radio.js`).
 2. **The radio around it**: docs/feature-specs/radio.md (draft): ATIS is a looping text station heard on COM 1,
    its first slice.
 3. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.

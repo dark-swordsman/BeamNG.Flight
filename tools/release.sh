@@ -111,6 +111,9 @@ fi
 AIRPORTS=lua/ge/extensions/beamngFlight/data/airports.tsv
 echo "building airport data from OurAirports"
 python3 tools/build_airports.py || die "tools/build_airports.py failed"
+PRONOUNCE=lua/ge/extensions/beamngFlight/data/pronounce.lua
+echo "building the speech engine's pronunciation table (needs espeak-ng here; never shipped)"
+python3 tools/build_speech.py || die "tools/build_speech.py failed"
 
 # ---- build: tracked files of the game folders, plus the generated data ------------------------------
 # Built outside the repo: during development the repo is linked into the game's mods/unpacked/, and the game mounts
@@ -118,7 +121,7 @@ python3 tools/build_airports.py || die "tools/build_airports.py failed"
 out=$(mktemp -d)
 zip_path="$out/$ASSET"
 # (docs kept next to code, e.g. planes/<model>.md, stay out: ':!*.md')
-{ git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md'; printf '%s\0' "$AIRPORTS" LICENSE; } | python3 -c '
+{ git ls-files -z -- "${GAME_DIRS[@]}" ':!*.md'; printf '%s\0' "$AIRPORTS" "$PRONOUNCE" LICENSE; } | python3 -c '
 import sys, zipfile
 files = [f for f in sys.stdin.buffer.read().decode().split("\0") if f]
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
