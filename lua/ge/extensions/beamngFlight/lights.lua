@@ -1265,6 +1265,11 @@ end
 -- rebases (2026-12-06), but BeamNG.Earth saw frames slow after heavy Forest churn (trees.lua); if a long flight shows
 -- it, move each Forest with the rebase's transform instead (setPosRot, as trees.lua does) and place later items in
 -- its frame.
+-- LATER (#111): all of this runs in the rebase's one frame, outside the frame scheduler: every built airport's
+-- TSStatics moved and its Forest items remade (~5 us each, plus the moves: a few ms near a big airport, not measured
+-- in flight yet). Measure it on the dev page's chart across a rebase; if it spikes, make the remake a job per airport
+-- (until it's done the old Forest's lights stand off by the rebase's shift, so hide or empty it first), or, cheaper,
+-- move the Forest itself as the LATER above says, which leaves no items to remake.
 function M.rebased()
   local api = earth()
   if not api then return end
