@@ -4,7 +4,7 @@ One radio system that every radio feature plugs into: ATIS first (#61), then nav
 (#49), other players' voices. Stations transmit, receivers tune them, an audio panel picks what the pilot hears and
 where the mic goes, and the UI plays it through a radio-sounding chain. Sources: `docs/references/radios.md`.
 
-Status: draft, 2026-12-08 (shape and decisions 1-3 agreed with dark; the rest to review).
+Status: agreed with dark, 2026-12-08 (reception rate proposed).
 
 ## How real units do it (what we follow)
 
@@ -42,16 +42,24 @@ stations (GE Lua)  ->  reception (GE Lua)  ->  receivers + audio panel (GE Lua, 
    - `file`: a recorded clip (fallback voice, test tones).
    - `morse`: an identifier keyed in Morse (VOR / ILS / NDB idents; with #48's NAV radios).
    - `external`: audio from outside the game, arriving in frames (other players, a companion program).
-2. **Reception** (GE Lua, about 2 Hz): for each receiver's active (and monitored) frequency, the stations on it, their
-   distance and whether the plane is within line of sight (1.23 × (√h_plane + √h_station) NM) and service volume.
-   Signal 0-1: full inside ~70% of the range, falling to 0 at its edge. The strongest station wins.
-3. **Receivers** (GE Lua): `com1 = { active, standby, volume, squelch, monitor }`, later `com2`, `nav1/2`, `adf`,
-   `mkr`. Kept across reloads like the autopilot bugs. Each gets the station it hears and the signal.
+2. **Reception** (GE Lua, 4 Hz, and at once for a receiver that's just been tuned, swapped or set to monitor): for
+   each receiver's active (and monitored) frequency, the stations on it (looked up by frequency), their distance and
+   whether the plane is within line of sight (1.23 × (√h_plane + √h_station) NM, the station's height from its
+   airport's elevation; terrain shadowing later) and service volume. Signal 0-1: full inside ~70% of the range,
+   falling to 0 at its edge. The strongest station wins. The UI hears of a receiver only when its station or signal
+   changes noticeably. The rate is about what you'd hear, not cost (a few stations per frequency, microseconds):
+   at 250 kt the plane moves ~130 m a second against a 20-60 NM range, and Web Audio glides between updates. NAV
+   needles (#98) are different: every frame for the one tuned station.
+3. **Receivers** (GE Lua): one generic COM receiver, `{ active, standby, volume, squelch, monitor }`, made as many
+   times as the plane has COM radios (`com = { [1] = ..., [2] = ... }`; airliners have three or four); later NAV,
+   ADF and MKR receivers the same way. Kept across reloads like the autopilot bugs. Each gets the station it hears
+   and the signal. The audio panel works over whatever receivers exist.
 4. **Audio panel** (GE Lua): `{ mic = 'com1', rx = { com1 = true, ... }, monitor = false }`. Choosing a mic radio
    turns on its receive. At first: COM 1 only, mic and receive on.
 5. **Audio out** (UI, Web Audio): one channel per receiver being heard. Each channel: the station's audio, then the
-   radio chain (band 280-2700 Hz with a steep top, compression; tuned for ATIS in docs/feature-specs/atis.md), hiss
-   that grows as the signal fades (and when squelch is overridden), the receiver's volume, then the master volume.
+   radio chain (band 280-2700 Hz with a steep top, compression; tuned for ATIS in docs/feature-specs/atis.md), then
+   the signal: as it weakens the voice gets quieter and the static a little louder (dark, 2026-12-08; the curve tuned
+   by ear), static alone when squelch is overridden, the receiver's volume, then the master volume.
 
 ## Decided
 
@@ -69,6 +77,13 @@ stations (GE Lua)  ->  reception (GE Lua)  ->  receivers + audio panel (GE Lua, 
    constraint, about a frame of delay per hop (dev/companion_probe/README.md).
 5. **Multiplayer relay**: assume a dedicated server for now (audio is small); BeamMP or our own server decided when
    the feature gets close (dark, 2026-12-08). What goes over the network is listed in the data chapter (#96).
+6. **Radio panel: an MFD page first** (RADIO; dark, 2026-12-08, #99), built so it can also become a panel of its own
+   later (the UI system may be reworked down the line).
+7. **COM is generic** (dark, 2026-12-08): one receiver type, as many instances as the plane has. The first slice
+   makes one; a second is one more instance once the RADIO page shows it.
+8. **Fading signal**: lower volume, a little more static (dark, 2026-12-08), both in the UI's chain.
+9. **Line of sight** from the station's airport elevation; terrain shadowing later (agreed 2026-12-08).
+10. **Reception at 4 Hz**, at once on tuning (proposed 2026-12-08: costs nothing; faster changes nothing audible).
 
 ## The two contracts
 
@@ -97,18 +112,15 @@ guihooks (cheaper than executeJS at size; ~270 bytes a frame per voice at 60 fps
 
 ## First slice (for #61)
 
-COM 1 only, audio panel fixed to COM 1; stations: each airport's ATIS (or AWOS / ASOS) frequency from our data (#37)
+One generic COM receiver (COM 1), audio panel fixed to it; stations: each airport's ATIS (or AWOS / ASOS) frequency from our data (#37)
 as a looping `text` station; reception; one audio-out channel with the radio chain and the volume rule; tuning from a
-temporary control (the MFD's airport info, or a dev command) until the radio panel exists. No transmit, no NAV, no
+temporary control (the MFD's airport info, or a dev command) until the RADIO page exists (#99). No transmit, no NAV, no
 companion.
 
 ## Open
 
-1. **Radio panel UI**: an MFD page, its own panel next to the AP controller, or both (real cockpits: a separate radio
-   or the integrated display's softkeys). Own issue.
-2. **COM 2** in the first slice or later (cheap once COM 1 works; matters with monitor mode and ATC).
-3. **Game time vs. real time for loops**: the message position follows the game clock (decided style: "the sim is the
-   world"), but speech plays at real speed; on slow motion or a time jump, re-sync at the next item boundary.
-4. **Signal model**: the 70% / edge fade is a guess; check against how ATIS sounds at the edge of its range.
-5. **Where the line of sight is measured from**: station elevation from airport data; terrain shadowing later
-   (BeamNG.Earth's ground heights).
+1. **Game time vs. real time for loops** (later, dark 2026-12-08): the message position follows the game clock, but
+   speech plays at real speed; on slow motion or a time jump, re-sync at the next item boundary or ignore it.
+   `LATER:` in the code when it's built.
+2. **The fade curve**: the 70% / edge shape and how much quieter / noisier; tune by ear against real recordings near
+   the edge of a range.
