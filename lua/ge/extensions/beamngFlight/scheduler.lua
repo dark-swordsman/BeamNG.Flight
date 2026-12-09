@@ -27,6 +27,9 @@ local M = {}
 local frametime = require('beamngFlight/frametime')
 
 local SOFT_MS = 3              -- all jobs together, per frame (docs/SETTINGS.md)
+-- LATER: a budget that adapts (dark, 2026-12-09): more while frames are going well, within about 4-8 ms; we only see
+-- our own time, not the rest of the frame (rendering, physics, other programs), so a fixed limit until we know how
+-- this plays with the rest of BeamNG
 local HARD_MS = 8              -- a job about to miss its deadline may go on to this
 local MAX_STEPS = 64           -- steps per frame at most (bounded: each step is one call to a job)
 local MAX_JOBS = 64            -- jobs waiting at once; more are refused
