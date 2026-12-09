@@ -155,11 +155,21 @@ fi
 # ---- publish ----------------------------------------------------------------------------------------
 if [ -z "$notes_file" ]; then   # (a dev build: its commits since the previous tag of either channel)
   notes_file=$(mktemp)
-  trap 'rm -f "$notes_file"' EXIT
+  generated=$notes_file
+  trap 'rm -f "$generated"' EXIT
   last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
   { echo "Dev build for testing: may have bugs; BeamNG.Earth's Add-ons page doesn't install it."
     echo; echo "## Changes since ${last:-the start}"; echo
     git log --format='- %s' ${last:+"$last"..HEAD}; } > "$notes_file"
+fi
+
+# the companion's install steps at the top of the notes, until BeamNG.Earth installs a mod and its companion together
+# (TecnaGamer/BeamNG.Earth#1679; docs/RELEASING.md): delete tools/release-notes-companion.md then
+if [ -f tools/release-notes-companion.md ]; then
+  with_companion=$(mktemp)
+  trap 'rm -f "$with_companion" ${generated:+"$generated"}' EXIT
+  { grep -v '^<!--' tools/release-notes-companion.md; echo; cat "$notes_file"; } > "$with_companion"
+  notes_file=$with_companion
 fi
 
 git push origin main   # (the tag's commits on GitHub's main too, not only under the tag)

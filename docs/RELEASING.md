@@ -24,6 +24,12 @@ fix-only release in between is named by hand (`tools/release.sh 0.2.1`).
     tools/release.sh dev --dry-run
     tools/release.sh dev
 
+**Companion install steps (every release, for now).** BeamNG.Earth can't yet install a mod and its companion from
+one repository (TecnaGamer/BeamNG.Earth#1679), so players add the companion by hand. `tools/release.sh` puts
+`tools/release-notes-companion.md` (the how-to) at the top of every release's notes, dev and stable, while that file
+exists. Keep it current when the companion's local-list entry changes; delete it once #1679 lands and the Add-ons
+page installs both (dark, 2026-12-09).
+
 ## Stable release
 
 1. **Notes.** The agent drafts them from `git log vLAST..HEAD` (`vLAST` the last stable tag, not a dev build) and

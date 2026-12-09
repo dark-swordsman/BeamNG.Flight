@@ -45,7 +45,8 @@ BeamNG.Earth's Add-ons page, as of 1.11.3 (its `server/addons.py`, read at the t
 - So one release with both files stays (no second repository); the companion reaches players through BeamNG.Earth: a
   pull request so Add from GitHub gives both entries for such a release, or entries in its curated list. Asked for
   upstream as one add-on carrying both (TecnaGamer/BeamNG.Earth#1679, 2026-12-09); until then the companion is
-  developed locally and reaches testers through the local list.
+  developed locally and reaches testers through the local list. Each release's notes carry the steps for that
+  (`tools/release-notes-companion.md`, put in by `tools/release.sh`; delete it when #1679 lands: docs/RELEASING.md).
 
 ## Rules for companion code
 
