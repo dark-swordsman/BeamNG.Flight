@@ -32,8 +32,8 @@ fixed message order; each maker supplied its own voice.
     recordings): head size 115 (Paul 100), F4 3300 / F5 3850 Hz, bandwidths B4 200 / B5 240, breathiness 0,
     smoothness 12, richness 86, average pitch 89 Hz, pitch range 80%. Our espeak-ng "harry" variant starts from these
     (formants 1-3 at 85%, pitch 74-104 Hz; measured median 90 Hz).
-- **Fonix DECtalk 5.01-E1 User Guide**, SpeechFX, 2012 (the copy dark found; a Parallax / Mouser datasheet copy is at
-  <https://www.mouser.com/datasheet/2/321/30016-Emic-Epson-Fonix-DECTalk-501-Users-Guide-370413.pdf>).
+- **Fonix DECtalk 5.01-E1 User Guide**, SpeechFX, 2012. A copy: <https://manualzz.com/doc/7326177/dectalk-5.01-e1-user-guide>
+  (refuses scripts; opens in a browser).
   - "Changing Gender and Head Size" (p. 36-37): head size 115 = a vocal tract 15% longer, formants scaled to about
     85%; Harry's deep voice comes partly from head size 115.
   - "Changing Voice Quality" (p. 38-39): smoothness tilts the voicing spectrum (0 brilliant, 100 smooth, up to
