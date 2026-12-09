@@ -25,7 +25,7 @@
       </div>
       <div class="label">FREQUENCIES</div>
       <div v-if="!freqs.length" class="dim">none listed</div>
-      <!-- LATER: select one and put it in the COM's standby (#97), like a real unit's database lookup -->
+      <!-- LATER: select one and put it in the COM's standby (#99), like a real unit's database lookup -->
       <div v-for="(f, i) in freqs" :key="'f' + i" class="frq">
         <b class="ftype">{{ f.type }}</b>
         <span class="mhz">{{ f.mhz }}</span>

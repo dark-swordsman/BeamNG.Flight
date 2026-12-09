@@ -4,6 +4,7 @@
        autopilot  autopilot/autopilot.vue  the AP panel
        MFD        mfd/mfd.vue              pages (mfd/map.vue, fpl.vue, ...: MAP, FPL, PLANS, NRST, DTO, INFO, SYS, HELP)
                                            and softkeys
+     radio/: the radio's audio out (radio.js, #97): Web Audio, started here, fed by 'BeamNGFlightRadio'.
      shared/: settings, units, formatting and calls into Lua (common.js), the map's styles (mapStyle.js), the layout.
      Layout (#9): each instrument sits in a Placed box (shared/placed.vue) at the place and size the player gave it
      (shared/layout.js, kept in settings.json). The dock (shared/dock.vue), our small icon, opens a taskbar: a tab per
@@ -56,6 +57,7 @@ import SettingsPanel from "./shared/settingsPanel.vue"
 import Pfd from "./pfd/pfd.vue"
 import Autopilot from "./autopilot/autopilot.vue"
 import Mfd from "./mfd/mfd.vue"
+import { startRadio, stopRadio, radioMessage } from "./radio/radio.js"
 
 defineOptions({ inheritAttrs: false })
 
@@ -77,6 +79,8 @@ events.on("BeamNGFlightState", data => {
   if (!logged) { logged = true; console.log("beamngFlight " + BUILD + ": first state (vue)") }
 })
 events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
+// the radios and what they hear (radio.lua), made into sound by radio/radio.js
+events.on("BeamNGFlightRadio", radioMessage)
 events.on("BeamNGFlightSettings", msg => {
   const values = (msg && msg.values) || {}
   applySettings(msg); applyLayout(values)
@@ -142,13 +146,14 @@ onMounted(() => {
   cover()
   hello(true)
   setting("get")
+  startRadio()
   again = setInterval(() => {
     hello(true); cover(); readScreen()   // (a GE Lua reload forgets the app is open)
     if (LAYOUT.editing) LAYOUT.blockers = findBlockers(root.value)
     if (!SYS.versions.game) setting("get")   // (asked before Lua was loaded)
   }, 2000)
 })
-onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.removeEventListener("resize", onResize); LAYOUT.editing = false; hello(false) })
+onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.removeEventListener("resize", onResize); LAYOUT.editing = false; hello(false); stopRadio() })
 </script>
 
 <style scoped>

@@ -89,5 +89,11 @@ For the radio system (docs/feature-specs/radio.md, #48). Added 2026-12-08.
   - p. 6: NAV receiver audio (idents) selected by its own buttons.
   - p. 7: marker beacon lamps and tones: outer 400 Hz dashes (blue), middle alternating (amber), inner 3000 Hz dots
     (white); the receiver is always on, MKR selects its audio.
+- **Aeronautical Information Manual (AIM)**, FAA, current edition, 7-1-10 "Weather Observing Programs" (AWOS, ASOS).
+  <https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap7_section_1.html> (the site refuses some
+  scripts; a browser user agent works).
+  - "ASOS/AWOS transmissions on a discrete VHF radio frequency are engineered to be receivable to a maximum of 25 NM
+    from the ASOS/AWOS site and a maximum altitude of 10,000 feet AGL": radio.lua's service volume for AWOS / ASOS
+    (#97).
 - **Radio line of sight**: the usual approximation for VHF, range in NM about 1.23 × (√h1 + √h2) with the heights in
   feet. Standard radio-horizon formula; secondary (no FAA document found yet that states it; to cite one).

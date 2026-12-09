@@ -20,6 +20,7 @@ local text, pos             -- the file, and where parsing is
 local n = 0
 local ident, kind, lat, lon, lineAt = {}, {}, {}, {}, {}
 local kidsFrom, kidsTo = {}, {}  -- byte span of an airport's own lines (runways, frequencies) after its A line
+local nf, fqAirport, fqType, fqKhz = 0, {}, {}, {}   -- every frequency line: its airport, type, kHz (the radio's stations, #97)
 local codes = {}            -- upper-case ident / ICAO / IATA / GPS code -> airport index (first one wins)
 local grid = {}             -- cell key -> list of airport indices
 local t0
@@ -63,6 +64,14 @@ local function parseSlice()
     elseif (c == 82 or c == 70) and n > 0 then   -- 'R' (runway) or 'F' (frequency): belongs to airport n
       if not kidsFrom[n] then kidsFrom[n] = pos end
       kidsTo[n] = e - 1
+      if c == 70 then
+        local ty, khz = text:match('^F\t([^\t]*)\t([^\t\n]*)', pos)
+        khz = tonumber(khz)
+        if khz then
+          nf = nf + 1
+          fqAirport[nf], fqType[nf], fqKhz[nf] = n, ty, math.floor(khz)
+        end
+      end
     end
     pos = e + 1
     count = count + 1
@@ -228,6 +237,10 @@ function M.get(i)
   end
   return a
 end
+
+-- every frequency in the data (~30k), for the radio's stations (radio.lua): three lists of the same length, the
+-- airport index, OurAirports' type ('ATIS', 'TWR', ...) and kHz (integer). Read only; empty until loaded.
+function M.freqs() return fqAirport, fqType, fqKhz end
 
 -- cheap per-airport reads (no record parse)
 function M.ident(i) return ident[i] end

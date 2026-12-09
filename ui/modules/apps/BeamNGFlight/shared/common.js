@@ -207,6 +207,13 @@ export function latLonText(lat, lon) {
 function core(fn, args) {
   useBridge().api.engineLua("if beamngFlight_core then beamngFlight_core." + fn + "(" + args.join(", ") + ") end")
 }
+// the radios: beamngFlight_core.radio(cmd, a, n) (lua/ge/extensions/beamngFlight/radio.lua): 'get', 'standby' /
+// 'active' kHz, 'swap', 'volume' 0-1, 'squelch' true / false; n = the COM (default 1)
+export function radio(cmd, a, n) {
+  core("radio", [JSON.stringify(cmd)].concat(a !== undefined ? [JSON.stringify(a)] : []).concat(n !== undefined ? [String(Number(n))] : []))
+}
+// the radio's audio out reports trouble (radio/radio.js; null when fine), shown on the PFD's status line
+export function radioAudio(err) { core("radioAudio", [err ? JSON.stringify(String(err)) : "nil"]) }
 // the autopilot: beamngFlight_core.ap(cmd, number) (lua/ge/extensions/beamngFlight/autopilot.lua)
 export function ap(cmd, arg) { core("ap", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
 // a plane mod's page in the game's mod repository, by its repository id (the HELP page's plane links, #89):

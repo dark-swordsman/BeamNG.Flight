@@ -81,3 +81,7 @@ dock's tabs or that tab; stored as `layout` in settings.json (one JSON string; b
 | Airport lights: brightness pass (s) | 1 | `CFG.materialsS`, same file |
 | Airport lights: sequenced flashers, time between flashers / how long each stays lit (s) | 1/60 / 1/30 | `SFL.stepS`, `SFL.holdS`, same file |
 | Airport lights: how a halo shrinks with distance (real size to 12 px, then ^0.25, at least 5 px) | | `tools/halo_dae.py` defaults and `CURVE` in lights.lua (must match) |
+| Radio: reception rate, service volumes, antenna height, where the signal starts to fade | 4 Hz; ATIS 60 NM / 25,000 ft AGL, AWOS / ASOS 25 NM / 10,000 ft; 30 ft; 70 % | `RX_EVERY_S`, `VOLUMES`, `ANTENNA_FT`, `FULL_FRAC`, `lua/ge/extensions/beamngFlight/radio.lua` |
+| Radio sound: band, compressor, voice and hiss levels by signal | 280-2700 Hz; -23 dB, ratio 6; voice -12 dB and hiss -40 to -28 dB at the edge, -22 dB squelch open | `AUDIO`, `ui/modules/apps/BeamNGFlight/radio/radio.js` |
+| COM radios: frequencies, volume, squelch (no panel yet: #99; dev command `beamngFlight_core.radio`) | active 121.500, standby 118.000, volume 0.8, squelch automatic | kept in `/settings/beamngFlight/radio.json` (like a real radio, through a power cycle); defaults in `newCom`, `lua/ge/extensions/beamngFlight/radio.lua` |
+| Radio volume trim (dB, over the game's master x Intercom; not on the page yet) | 0 | `radioTrimDb` in settings.json, read by Lua (`radio.lua` readVolume) |

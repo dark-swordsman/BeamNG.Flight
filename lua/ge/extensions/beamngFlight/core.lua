@@ -36,6 +36,8 @@ package.loaded['beamngFlight/fuel'] = nil
 local fuel = require('beamngFlight/fuel')       -- infinite fuel (SYS DEBUG)
 package.loaded['beamngFlight/cabin'] = nil
 local cabin = require('beamngFlight/cabin')     -- cabin sound filter (SYS DEBUG)
+package.loaded['beamngFlight/radio'] = nil
+local radio = require('beamngFlight/radio')     -- stations, reception, COM receivers (#97)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -71,6 +73,7 @@ local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog),
 local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and the versions (SYS page), when asked
 local UI_LAYOUTS_EVENT = 'BeamNGFlightLayouts'     -- the UI layouts for the Getting Started panel, when asked
 local UI_PLANES_EVENT = 'BeamNGFlightPlanes'       -- the planes to start with, for the Getting Started panel, when asked
+local UI_RADIO_EVENT = 'BeamNGFlightRadio'         -- the radios and what they hear (radio.lua), when it changes
 local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
@@ -97,6 +100,7 @@ local lastLightsErr = nil
 local lastLayoutErr = nil
 local lastFuelErr = nil
 local lastCabinErr = nil
+local lastRadioErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -536,6 +540,21 @@ function M.timer(cmd, arg)
   if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
 end
 
+-- radio commands (beamngFlight/radio.lua): 'get' (send the state), 'standby' / 'active' frequency (kHz or MHz), 'swap', 'volume' 0-1,
+-- 'squelch' true / false; n = the COM (default 1). Until the RADIO page (#99), from the dev remote:
+-- python3 dev/remote.py lua 'beamngFlight_core.radio("active", 124.65)'. A refusal shows in the MFD's message line.
+function M.radio(cmd, a, n)
+  local ok, err = pcall(radio.command, cmd, a, n)
+  if not ok then log('E', 'radio ' .. tostring(cmd) .. ': ' .. tostring(err)) end
+  if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
+end
+
+-- the UI's radio audio reports trouble (or nil: fine); shown on the PFD's status line through radio.status()
+function M.radioAudio(err)
+  local ok, e = pcall(radio.audioError, err)
+  if not ok then log('E', 'radio.audioError: ' .. tostring(e)) end
+end
+
 -- from the vehicle-side autopilot (beamngFlight_ap)
 function M.apReport(vehId, kind, msg)
   local ok, err = pcall(autopilot.report, vehId, kind, msg, shared)
@@ -580,6 +599,8 @@ function M.onExtensionLoaded()
   local lok, lerr = pcall(lights.init, function(level, msg) log(level, msg) end, airports)
   if not lok then log('E', 'lights.init: ' .. tostring(lerr)) end
   pcall(layout.init, function(level, msg) log(level, msg) end, settings)
+  local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings)
+  if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
 end
 
 -- BeamNG.Earth moved the world's origin (its API's event): the airport lights follow
@@ -664,6 +685,19 @@ function M.onUpdate(dtReal, dtSim)
     local ys = layout.status()
     if lastLayoutErr or ys.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'layout', name = 'UI layout', state = 'error', reason = lastLayoutErr or ys.reason }
+    end
+    -- the radios (a part of their own): reception, and their state to the UI when it changed. Sent whether or not the
+    -- panel said hello: the radio's sound lives in the UI and should follow a tuning at once.
+    local rok, rerr = pcall(function()
+      radio.update(dtReal, dtSim, state.fields, shared.paused)
+      local msg = radio.message(dtReal)
+      if msg then guihooks.trigger(UI_RADIO_EVENT, msg) end
+    end)
+    if not rok and tostring(rerr) ~= lastRadioErr then log('E', 'radio: ' .. tostring(rerr)) end   -- (once)
+    lastRadioErr = not rok and tostring(rerr) or nil
+    local rs = radio.status()
+    if lastRadioErr or rs.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'radio', name = 'Radio', state = 'error', reason = lastRadioErr or rs.reason }
     end
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()

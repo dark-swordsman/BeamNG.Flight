@@ -4,7 +4,9 @@ One radio system that every radio feature plugs into: ATIS first (#61), then nav
 (#49), other players' voices. Stations transmit, receivers tune them, an audio panel picks what the pilot hears and
 where the mic goes, and the UI plays it through a radio-sounding chain. Sources: `docs/references/radios.md`.
 
-Status: agreed with dark, 2026-12-08 (reception rate proposed).
+Status: agreed with dark, 2026-12-08 (reception rate proposed). First slice built (#97, 2026-12-09): stations,
+reception, COM 1 and the audio out; a test clip stands in for the voice until #95, tuning by a dev command until
+#99 (dark's choices).
 
 ## How real units do it (what we follow)
 

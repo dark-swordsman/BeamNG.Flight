@@ -21,6 +21,10 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   end return t(n, d) end; beamngFlight_core.planes(); guihooks.trigger = t; return dumps(got)`.
 - Reading UI state from the page: `be:executeJS` with `bngApi.engineLua('probe=...')`, then read `probe` through
   the remote (`[=[ ]=]` around the JS when it contains `]]`); or `console.log` from `executeJS` and grep the log.
+- The radio (#97): tune with `beamngFlight_core.radio('active', 125.6)` (also `'standby'`, `'swap'`, `'squelch'`,
+  `'volume'`); what a receiver would hear anywhere: `package.loaded['beamngFlight/radio'].receiveAt(khz, lat, lon,
+  altM)` (label, signal); what the UI plays: `window.__bnfRadioInfo()` through the probe above (context state, the
+  clip, each channel's station and voice / hiss / volume gains).
 - A vehicle respawn: `core_vehicle_manager.reloadVehicle(0)` (`obj:requestReset` isn't one).
 - Opening a game menu: `extensions.ui_router.navigate(route, params)` (docs/QUIRKS.md); tell dark first, it takes
   over their screen.

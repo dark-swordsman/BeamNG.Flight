@@ -106,6 +106,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
   master volume and keeps playing while the game is paused. Lua can read the volume settings
   (`settings.getValue('AudioMasterVol')`, `'AudioIntercomVol'`, ...) to follow them by hand.
+- (2026-12-09, #97) The UI's Web Audio decodes an Ogg Opus file from our mod: `fetch('/ui/modules/apps/<App>/x.ogg')`
+  (a VFS path from the root) then `decodeAudioData` (a 15 KB, 9.5 s clip, 16 kHz mono). A new `AudioContext` starts
+  `running` with no click needed. An app's module is evaluated again when the app remounts (its files edited), so an
+  `AudioContext` it made keeps playing under the new one unless it's closed: keep it on `window` and close the old
+  one first (radio/radio.js).
 - (2026-12-08, #48) The UI's browser can't open a microphone (BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): `navigator.mediaDevices` lists the audio inputs, but
   `getUserMedia({audio: true})` is refused (`NotAllowedError: Permission denied`). A WebSocket to 127.0.0.1 never
   opens either (no event, no cancel line in the log), like `fetch` (2026-12-04). So voice in or out of the game goes

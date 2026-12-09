@@ -21,3 +21,9 @@ the same message: `https://datis.clowd.io/api/<icao>` (redirects to atis.info).
 Local samples (gitignored, `dev/voice/samples/`): the tuned voices (`voices/`, 20-23 are the LAX info Q tests, 21/23
 A/B against the real one) and the LAX recordings with spectrograms (`recordings/`). Not in git: LiveATC audio may
 not be redistributed.
+
+The radio's test clip (#97, `ui/modules/apps/BeamNGFlight/radio/test-voice.ogg`, played by every text station until
+the speech engine exists, #95): three items with the setup above (espeak-ng 1.52, `en-us+atis1`, `-s 150`, one call
+each: "Automated weather information.", "Voice not available yet.", "This is a radio test."), joined with 750 ms of
+silence and 2 s at the end, then `ffmpeg -filter_complex "...concat...,aresample=16000,loudnorm=I=-16:TP=-1:LRA=11"
+-ac 1 -c:a libopus -b:a 24k`. No EQ to the target tone (the radio's band does most of it).
