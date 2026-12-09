@@ -273,9 +273,9 @@ function ftRender() {
 // the scheduler's jobs (from /state.json's frameTimes.jobs, fetched by the tree's poll)
 function ftJobs(j) {
   if (!j) return
+  const w = Array.isArray(j.waiting) ? j.waiting : []   // (an empty Lua table comes as {})
   ftEl("ftJobs").textContent = `jobs: budget ${j.softMs} ms a frame (up to ${j.hardMs} ms to make a deadline) · done ${j.done} · late ${j.late}` +
-    (j.lastLate ? ` (last: ${j.lastLate})` : "") + ` · failed ${j.failed} · waiting ${(j.waiting || []).length}` +
-    ((j.waiting || []).length ? ": " + j.waiting.join(", ") : "")
+    (j.lastLate ? ` (last: ${j.lastLate})` : "") + ` · failed ${j.failed} · waiting ${w.length}` + (w.length ? ": " + w.join(", ") : "")
 }
 async function ftPoll() {
   ftTimer = null
