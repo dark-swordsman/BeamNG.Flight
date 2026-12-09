@@ -484,3 +484,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-09, #61) OurAirports often lists an airport's weather broadcast twice on one frequency, as ATIS and as ASOS
   (KORD 135.400, KDPA 124.800: the automated station speaks there while the tower is closed). radio.lua keeps one
   station per airport and frequency, the ATIS.
+- (2026-12-09, #111) Engine calls from GE Lua, measured while moving work onto our frame scheduler: making a TSStatic
+  (createObject, shape, register, position) ~0.4 ms each, even from a pool of hidden ones; a material's
+  `flush()` + `reload()` ~0.15 ms; a Forest item ~5 us. Showing a few hundred hidden TSStatics at once took ~11 ms in
+  one frame. Parsing in small slices still gives one ~15 ms slice now and then at a different place each run, with
+  more of them when big tables grow as they fill (sizing them up front with LuaJIT's `table.new` left fewer): the
+  heap's work, not ours.

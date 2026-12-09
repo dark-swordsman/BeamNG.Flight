@@ -108,3 +108,49 @@ auto-throttle only fly them.
 - The data the navigator plans with (airports, later navaids and procedures, #20 #39) stays in its own modules.
   The UI for entering it is per aircraft class (#51): a GA navigator's flight plan page (our MFD FPL) or an airliner's
   CDU.
+
+## Frame time: every-frame parts and background jobs (#106, #111)
+
+All our Lua runs on the game's main thread, so every millisecond we take is a millisecond of the frame. Two kinds of
+work, both timed on the dev page's frame chart (`frametime.lua`):
+
+- **Every-frame parts** (`core.onUpdate`, each through `frametime.part`): what must happen this frame (the flight
+  state, the autopilot, radio reception, the lights' sides, PAPI colours and flashers). Keep them cheap; they get no
+  budget, they just cost.
+- **Jobs** (`scheduler.lua`): anything that can be spread over frames. One shared budget (4 ms soft, 8 ms for a job
+  about to miss its deadline), earliest deadline first, paced so a job due later takes small slices.
+
+Splitting work into a job, what we learned moving the radio stations, the airport loader and the lights (#111):
+
+1. **Write it as a plain loop in a coroutine** (`co = function() ... end`) and yield every so often. Aim for
+   0.1-0.5 ms between yields. Measure an item's cost first: calls into the engine cost far more than Lua (QUIRKS:
+   a TSStatic ~0.4 ms, a material reload ~0.15 ms, a Forest item ~5 us). When items differ, count cost instead of
+   items (`lights.lua`'s `OBJ_YIELD` / `STATIC_COST`). A nested loop needs yields inside too: one big runway's layout
+   was 5 ms between per-runway yields.
+2. **Report progress**: `coroutine.yield(share done, 0-1)` lets the scheduler pace it to its deadline. A repeated job
+   with no natural progress (a search) sets `pace = true` and is paced by how long the last ones took. Without either
+   it takes the whole budget, which shows as a spike even when it's under it (the nearest search did, 2-6 ms).
+3. **Deadline = when the result is really needed.** It orders the jobs, and pacing aims to finish about half way to
+   it, so a tight deadline means big slices and a loose one slow results (the airport load: 5 s, done in ~3 s).
+4. **Don't let anyone see half-done work**: build into locals and swap them in when done (radio stations), or keep a
+   flag readers check (`a.built`, `airports.ready()`).
+5. **Waiting for something outside** (ground heights, a reply): `coroutine.yield('wait')`, skipped for the rest of the
+   frame. Never spin, and cap the waiting loop (`MAX_WAIT_FRAMES`: AGENTS.md's bounded loops).
+6. **The world changes between yields**: a rebase, the level ending, our code reloading. Cancel the job where that
+   happens (`scheduler.cancel(id)`: lights in `dropAirport`, `levelEnded`), and check before touching the world after
+   a yield (`lights.lua`'s `pauseJob` / `worldReady`).
+7. **`onDone` runs in the frame that finishes the job**: keep it a hand-over. Heavier result handling goes in the job
+   (the nearest list reads its airports' records inside the job).
+8. **One id per piece of work**: adding a job with a waiting job's id replaces it (a newer brightness pass, a newer
+   search); `hurry` brings a deadline closer.
+9. **Avoid bursts after the job**: what the job makes should be right when made (lights are made showing the side
+   facing the camera; switching hundreds at the end was 11 ms in one frame), and every-frame code should touch only
+   what changed.
+
+What slicing can't fix: a pause of ~15-20 ms now and then that lands in whichever part is running, most often while
+loading (our heap growing; likely Lua's garbage collector or string table, which work over all of GE Lua's memory).
+Making fewer strings and tables in hot loops makes them rarer: big tables sized up front (`table.new`, the airport
+loader: fewer slow slices), strings made once (`lights.lua`'s ground keys).
+
+To measure a job: the dev page's chart ('job: <name>'), or sample `http://127.0.0.1:51918/state.json` (each part's
+avgMs / maxMs over the last window) while making the work happen, e.g. after reloading our code (TESTING.md).

@@ -1091,7 +1091,7 @@ local function switchSides()
       if changed then
         for _, l in ipairs(a.lights) do
           if l.obj and l.set and not l.flash then
-            -- (only the ones that change: setting hidden costs the engine even when it's the same)
+            -- (only the ones that change: each switch is engine work, and after a rebase or a mode change most stay)
             local h = setHidden(a, l)
             if h ~= l.hid then l.obj.hidden, l.hid = h, h end
           end

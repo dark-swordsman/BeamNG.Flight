@@ -58,6 +58,7 @@ dock's tabs or that tab; stored as `layout` in settings.json (one JSON string; b
 | Radar altitude shown below (ft above ground) | 2500 | `SETTINGS.raMaxFt`, same file |
 | Nearest airports: how many, how often (s) | 10, 1 | `NEAREST_N`, `NEAREST_EVERY_S`, `lua/ge/extensions/beamngFlight/direct.lua` |
 | Frame scheduler: time per frame for background jobs / most a job may take to make its deadline (ms) | 4 / 8 | `SOFT_MS`, `HARD_MS`, `lua/ge/extensions/beamngFlight/scheduler.lua` |
+| Frame scheduler: paced jobs aim to finish this far ahead of their deadline (x the pace needed) / their least slice a frame (ms) | 2 / 0.25 | `PACE_MARGIN`, `MIN_SLICE_MS`, same file |
 | Airport kinds hidden from the nearest list | heliports (the +HELI button shows them) | `HIDDEN_BY_DEFAULT`, same file |
 
 ## Not yet a setting (hard-coded; make it one when the panel comes)
