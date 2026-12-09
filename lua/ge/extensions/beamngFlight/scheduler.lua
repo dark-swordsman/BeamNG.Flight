@@ -26,7 +26,7 @@ local M = {}
 
 local frametime = require('beamngFlight/frametime')
 
-local SOFT_MS = 3              -- all jobs together, per frame (docs/SETTINGS.md)
+local SOFT_MS = 4              -- all jobs together, per frame (docs/SETTINGS.md)
 -- LATER: a budget that adapts (dark, 2026-12-09): more while frames are going well, within about 4-8 ms; we only see
 -- our own time, not the rest of the frame (rendering, physics, other programs), so a fixed limit until we know how
 -- this plays with the rest of BeamNG
