@@ -393,6 +393,7 @@ local function applySettings()
   nav.setRepeat(settings.get().repeatPlan == true)
   fuel.set(settings.get().infiniteFuel == true)
   cabin.set(settings.get().cabinFilter)
+  radio.setOff(settings.get().radioOff == true)
 end
 
 -- settings from the SYS page (beamngFlight/settings.lua): 'get' (send them), 'set' key value (nil: the default). Both

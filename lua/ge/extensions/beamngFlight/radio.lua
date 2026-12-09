@@ -20,6 +20,9 @@
 -- - Volume: the game's master volume x its Intercom slider (the co-driver voice channel, the nearest thing to a
 --   headset) x our trim (dB, setting radioTrimDb), 0 while the game is paused: the UI's sound is outside the game's
 --   mixer (docs/QUIRKS.md), so it follows the game's sliders by hand.
+-- - Off (the MFD's SYS page, DEBUG: Radio OFF, setting radioOff): no reception is worked out and every receiver hears
+--   nothing, so the UI stops its sound and asks for no speech; master volume 0 silences the squelch hiss too. The
+--   frequencies and volumes are kept. For testing (e.g. timing the frame without the radio, #106).
 
 local M = {}
 
@@ -60,6 +63,7 @@ local rxIn, volIn, resendIn = 0, 0, 0
 local master = 1               -- game master x Intercom x trim (before the pause)
 local paused = false
 local dirty = true             -- something the UI should hear about changed
+local off = false             -- turned off (M.setOff, SYS DEBUG)
 local forced = nil             -- tests: the signal every receiver gets (M.forceSignal), nil = the real one
 
 -- COM receivers: { active, standby (kHz), volume (0-1), squelch (true: overridden, the hiss is heard), monitor
@@ -220,6 +224,11 @@ function M.update(dtReal, dtSim, fields, isPaused)
   if isPaused ~= paused then paused = isPaused; dirty = true end
   volIn = volIn - dtReal
   if volIn <= 0 then volIn = VOLUME_EVERY_S; readVolume() end
+  if off then
+    setStatus('inactive', 'turned off (SYS DEBUG)')
+    for i in ipairs(com) do heard['com' .. i] = { st = nil, signal = 0, rt = 0 } end
+    return
+  end
   if not byFreq then
     if not airports.ready() then
       local as = airports.status()
@@ -275,8 +284,17 @@ function M.message(dtReal)
         ageS = simT + st.ageOffset,
       } or nil }
   end
-  return { status = M.status(), rx = rx, panel = panel, master = paused and 0 or master, paused = paused,
+  return { status = M.status(), rx = rx, panel = panel, master = (paused or off) and 0 or master, paused = paused, off = off,
     stations = nStations }
+end
+
+-- turn the radios off (true) or on again (SYS DEBUG); the UI hears of it at once
+function M.setOff(v)
+  v = v == true
+  if v == off then return end
+  off, dirty = v, true
+  rxIn = 0   -- (on again: reception at once, not at the next tick)
+  log('I', 'radio: turned ' .. (off and 'off' or 'on'))
 end
 
 -- the part's state; trouble in the UI's audio out (M.audioError) counts as an error too
