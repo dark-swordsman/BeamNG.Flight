@@ -9,18 +9,15 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. Milestone pass (dark, 2026-12-08; a fresh session): sort "Later" and the unassigned issues into new milestones by
-   what most flight sims have (radios and ATIS, ILS and approaches, flight plans and navigation data, charts, airport
-   features, schedules, ATC, traffic, systems...), checked against real avionics docs; agree them with dark, then
-   update this file and GitHub's milestones.
-2. #61 ATIS (first radio function)
-3. #4 rudder / yaw damper
+1. #61 ATIS (first radio function, opens milestone 5)
+2. #4 rudder / yaw damper
 
 Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
 dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
 BeamNG.Earth's server).
 
-Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 out 2026-12-08 (#82). Status: 1 to 4 and 3b done (milestones closed 2026-12-08); 5 (approaches) not started.
+Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 out 2026-12-08 (#82). Status: 1 to 4 and 3b done (milestones closed 2026-12-08). Milestones 5 to 12 set in the milestone pass with dark
+(2026-12-08), to be adjusted as we dig in.
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX 920 first, any `airplaneSurfaces` plane in principle. Knots, feet,
@@ -33,11 +30,22 @@ Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 ou
    direct-to, airport info; day / night themes from one style model. Spec: `feature-specs/nav-unit.md`.
 4. **Navigation and flight plans.** Waypoints (airports or lat / lon); course deviation indicator; an autopilot mode
    that follows the plan along great-circle legs; our own route line (BeamNG.Earth's GPS plans on roads only).
-5. **Approaches.** A synthetic 3° glide path to any runway end; approach mode; maybe autoland.
-6. **Later.** Settings panel (`docs/SETTINGS.md` lists what goes in it); editable instrument layout (move / resize the PFD and
-   panels inside the full-screen app); Navaids (OurAirports `navaids.csv`), fuel planning, flight logging, metric units. Long term: a radio layer
-   (COM / NAV radios, VOR / ILS / NDB reception, #48), ATC and voice (#49), more from other sims (#50), avionics themes and logic per aircraft with GA / airliner /
-   other defaults (#51).
+5. **Radios and nav data.** ATIS first: a COM radio's state (active / standby), airport frequencies, a text
+   broadcast from the weather. Then the radio layer (#48): NAV radios, VOR / ILS / NDB / DME reception, navaids, fixes
+   and airways (#39), shipped like the airport data.
+6. **Approaches.** A synthetic 3° glide path to any runway end; approach mode, coupling to an ILS from 5 too; maybe
+   autoland.
+7. **Systems.** Engine and systems display (engines, fuel, electrical, flaps / gear / trim / surfaces, #36), the plane
+   functions panel (#26), one alert list (#35), fuel planning. More complex systems per aircraft class later (#51).
+8. **Autopilot refinements.** Rudder / yaw damper, auto-trim, per-plane fixes, default keys, flight director.
+9. **Charts and airports.** Charts drawn from data (#93), airport beacon, lights fixes.
+10. **Flight plans, vertical.** Altitude constraints, VNAV, managed speed (#54).
+11. **Weather.** Wind on the PFD, BeamNG.Earth's weather steps, weather on the map.
+12. **Traffic and ATC.** Traffic targets and alerts (#34), ATC and voice (#49).
+
+Alongside, in no fixed order: **Player UI** (settings, key bindings, layouts, units) and **Dev and quality** (testing,
+CI, performance, code structure). **Later**: not scheduled (flight model idea, logbook, other maps, aircraft classes,
+the ideas list #50).
 
 Throughout: keep systems swappable (`docs/ARCHITECTURE.md`), so a change in BeamNG, BeamNG.Earth or a plane mod, or a
 better way of getting a value, touches one module.
