@@ -107,6 +107,81 @@ function M.final(code, endId, dist, glide)
   return 'no runway end ' .. tostring(endId)
 end
 
+-- lineUp(code, runwayEnd, distM): the player's plane on that runway end, distM past the threshold (default 150) on the
+-- centre line, facing down the runway, parking brake on. Far away (> 3 km), it first teleports there through
+-- BeamNG.Earth (api.teleport: the world loads, the player is set down somewhere near, some seconds later), then lines
+-- up once the world is ready (onUpdate, given up after LINEUP_WAIT_S). How the placing works: spawn.safeTeleport(veh,
+-- pos, quatFromDir(forward, up)) with the forward direction from two points along the runway in game coordinates
+-- (api.toGame), the height from api.groundHeight + 0.5 m (BeamNG.Earth's busparked.lua places its buses the same way).
+--   python3 dev/remote.py lua 'return beamngFlightDev_remote.lineUp("KAPA", "17L")'
+local LINEUP_WAIT_S = 60
+local lineUpWait = nil   -- { code, endId, dist, left (s) } while a teleport is under way
+
+local function runwayEnd(code, endId)
+  local A = beamngFlight_core and beamngFlight_core.airports()
+  if not (A and A.ready()) then return nil, 'no airports' end
+  local i = A.find(code)
+  if not i then return nil, 'no airport ' .. tostring(code) end
+  for _, r in ipairs(A.get(i).runways) do
+    for k, e in ipairs(r.ends) do
+      if e.ident == endId then
+        if not (e.lat and r.ends[3 - k].lat) then return nil, 'runway end ' .. endId .. ' has no coordinates' end
+        return e, r.ends[3 - k]
+      end
+    end
+  end
+  return nil, 'no runway end ' .. tostring(endId)
+end
+
+local function placeOnRunway(e, o, dist)
+  local api = rawget(_G, 'beamngEarth_api')
+  local veh = getPlayerVehicle(0)
+  if not (api and veh) then return 'no BeamNG.Earth or no vehicle' end
+  local x1, y1 = api.toGame(e.lat, e.lon, 0)
+  local x2, y2 = api.toGame(o.lat, o.lon, 0)
+  local dx, dy = x2 - x1, y2 - y1
+  local len = math.sqrt(dx * dx + dy * dy)
+  local ux, uy = dx / len, dy / len
+  local x, y = x1 + ux * dist, y1 + uy * dist
+  local z = api.groundHeight(x, y) or be:getSurfaceHeightBelow(vec3(x, y, veh:getPosition().z + 500))
+  if not z or z < -1e6 then return 'no ground height there yet: call again' end
+  spawn.safeTeleport(veh, vec3(x, y, z + 0.5), quatFromDir(vec3(ux, uy, 0), vec3(0, 0, 1)))
+  veh:queueLuaCommand('input.event("parkingbrake", 1, 2)')
+  return string.format('lined up on %s, %d m past the threshold', e.ident, dist)
+end
+
+function M.lineUp(code, endId, dist)
+  dist = dist or 150
+  local e, o = runwayEnd(code, endId)
+  if not e then return o end
+  local api = rawget(_G, 'beamngEarth_api')
+  if not api then return 'no BeamNG.Earth' end
+  local p = api.pose()
+  local far = not (p and p.lat) or require('beamngFlight/geo').distance(p.lat, p.lon, e.lat, e.lon) > 3000
+  if not far then lineUpWait = nil; return placeOnRunway(e, o, dist) end
+  local ok, err = api.teleport(e.lat, e.lon, code .. ' ' .. endId)
+  if not ok then return 'teleport refused: ' .. tostring(err) end
+  lineUpWait = { code = code, endId = endId, dist = dist, left = LINEUP_WAIT_S, settle = 2 }
+  return 'teleporting to ' .. code .. ' ' .. endId .. '; lines up when the world is loaded'
+end
+
+-- the second half of lineUp after a teleport: the world ready and the player near the runway, then 2 s to settle
+local function stepLineUp(dt)
+  local w = lineUpWait
+  if not w then return end
+  w.left = w.left - dt
+  if w.left <= 0 then lineUpWait = nil; out('E', 'remote: lineUp gave up waiting for the teleport'); return end
+  local api = rawget(_G, 'beamngEarth_api')
+  local e, o = runwayEnd(w.code, w.endId)
+  local p = api and api.pose()
+  if not (e and api.ready() and p and p.lat) then return end
+  if require('beamngFlight/geo').distance(p.lat, p.lon, e.lat, e.lon) > 3000 then return end
+  w.settle = w.settle - dt
+  if w.settle > 0 then return end
+  lineUpWait = nil
+  out('I', 'remote: ' .. placeOnRunway(e, o, w.dist))
+end
+
 -- papi(code, runwayEnd, distM, deg): the free camera distM in front of that end's PAPI bar, deg above its beam plane
 -- (the units' own height), looking along the runway: exact angles for testing the boxes, e.g. deg = an aim + 1/60
 --   python3 dev/remote.py lua 'return beamngFlightDev_remote.papi("KDEN", "16R", 1000, 3)'
@@ -192,6 +267,8 @@ end
 
 function M.onUpdate(dtReal)
   pcall(stepScaleTest, dtReal or 0)
+  local lok, lerr = pcall(stepLineUp, dtReal or 0)
+  if not lok then lineUpWait = nil; out('E', 'remote: lineUp: ' .. tostring(lerr)) end
   if deferred then local n = deferred; deferred = nil; extensions.reload(n); return end
   if not udp then return end
   for _ = 1, 10 do   -- (a few per frame at most)

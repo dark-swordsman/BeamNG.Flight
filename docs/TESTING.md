@@ -25,6 +25,9 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   `'volume'`); what a receiver would hear anywhere: `package.loaded['beamngFlight/radio'].receiveAt(khz, lat, lon,
   altM)` (label, signal); what the UI plays: `window.__bnfRadioInfo()` through the probe above (context state, the
   clip, each channel's station and voice / hiss / volume gains).
+- The plane on a runway, lined up for takeoff: `beamngFlightDev_remote.lineUp('KAPA', '17L', 150)` (m past the
+  threshold). Far away it teleports through BeamNG.Earth first and lines up once the world has loaded. Tell dark
+  first: it moves their plane.
 - A vehicle respawn: `core_vehicle_manager.reloadVehicle(0)` (`obj:requestReset` isn't one).
 - Opening a game menu: `extensions.ui_router.navigate(route, params)` (docs/QUIRKS.md); tell dark first, it takes
   over their screen.
