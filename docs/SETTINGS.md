@@ -73,6 +73,7 @@ dock's tabs or that tab; stored as `layout` in settings.json (one JSON string; b
 - Autopilot disconnect on stick input: threshold (profile `limits.override`, 0.3), or off.
 - Autopilot climb / descent rate in ALT (profile `limits.maxVs`), maximum bank in HDG (`limits.bank`): per plane
   today; a user cap on top might make sense.
+- Radio volume trim (dB, default 0), on top of the game's master × Intercom volume (#61, docs/feature-specs/atis.md).
 - UI update rate (`UI_SEND_S` in `lua/ge/extensions/beamngFlight/core.lua`, 30 Hz): lower for slow machines.
 | Airport lights: radius round the camera / dropped beyond (m) | 40000 / 44000 | `CFG.radiusM`, `CFG.dropM`, `lua/ge/extensions/beamngFlight/lights.lua` |
 | Airport lights: halo size near (m) | 1.6 | `CFG.halo`, same file |

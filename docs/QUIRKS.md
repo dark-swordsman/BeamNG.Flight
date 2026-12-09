@@ -101,7 +101,15 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
 - (2026-12-08, #61) The UI browser runs Web Audio (`AudioContext` state `running`, 48 kHz) but has no WebAssembly
   (`typeof WebAssembly` is undefined); plain JS is JIT-fast (one resonator over 20 s of 22 kHz audio: 26 ms; GE
   LuaJIT: 3 ms). So a synthesizer in JS or Lua is fast enough, but WASM builds (espeak-ng's) won't load. Web Audio
-  plays through the browser's output, outside the game's volume sliders (untested by ear).
+  plays through the browser's output, outside the game's volume sliders.
+- (2026-12-08, #61) Web Audio from the UI is heard in game (tested by ear, native Linux): it's its own OS audio
+  stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
+  master volume and keeps playing while the game is paused. Lua can read the volume settings
+  (`settings.getValue('AudioMasterVol')`, `'AudioIntercomVol'`, ...) to follow them by hand.
+- (2026-12-08, #61) The game's mixer has an Intercom channel (`AudioIntercomVol`, its own slider in the audio
+  options, default 0.8; `core/settings/audio.lua`) made for the rally co-driver's pacenotes:
+  `Engine.Audio.intercomPlayPacenote({filename = ...})` plays a sound file on it and returns a channel id,
+  `Engine.Audio.intercomStopPacenote(id)` stops it (`gameplay/rally/audioManager.lua`). Whole files only.
 - (2026-12-04) GE Lua's `io.open` goes through the game's virtual file system: an absolute path outside it (a
   file in the home folder) reads as "No such file or directory", and `os.getenv('HOME')` is nil. Data from outside
   the game has to be put in a mod or the user folder first. `readFile(vfsPath)` read a 6.7 MB file in 7 ms; parsing

@@ -26,6 +26,10 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
     The samples were -26 to -27 LUFS (too quiet); the LAX recording -21 LUFS. Volume is then the radio's job.
   - The voice's tone belongs to the voice; band, compression, hiss and volume belong to the radio (later: signal
     strength and distance change them).
+- **Playback: Web Audio in the UI** (dark, 2026-12-08): heard in game, but outside the game's mixer (it ignores
+  master volume and plays while paused; docs/QUIRKS.md). So the radio follows the game itself: volume = master ×
+  Intercom (the game's co-driver voice slider, the nearest thing to a headset) × our own trim in dB (default 0, for
+  players who keep pacenotes at a level they like), and the radio goes quiet while the game is paused.
 - **Message format**: follow the ASOS/AWOS voice rules (docs/references/radios.md): location, "information"
   letter, zulu time, then each element with its spoken label ("wind three five zero at six", "visibility one zero",
   "temperature one six, dew point zero one", "altimeter three zero two niner"), missing elements said as "missing",
@@ -43,10 +47,7 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
    as a separate GPL file beside our MIT code, or relicense (dark's call). Alternative: our own Klatt synthesizer in
    Lua or JS with pronunciations made at build time by espeak-ng: no GPL, game audio, much more work and a voice to
    tune again (#95).
-2. **Playback**: Web Audio in the UI works (tested silently) but plays outside the game's volume sliders; follow
-   the game's volume ourselves, or write a .wav from Lua and play it through an SFXEmitter (untested whether a file
-   written at runtime plays). Listen in game before choosing.
-3. **The radio around it**: a minimal COM receiver (active / standby, the airport's ATIS frequency from our data)
+2. **The radio around it**: a minimal COM receiver (active / standby, the airport's ATIS frequency from our data)
    as the first piece of the radio layer (#48): stations, receivers, audio panel, audio out. Shape to settle in a
    radio spec, from real audio panels and receivers.
-4. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.
+3. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.
