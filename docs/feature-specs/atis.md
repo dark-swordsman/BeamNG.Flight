@@ -11,7 +11,8 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
 - **Sound** (tuned by ear and by measurement against a LAX recording, dark: "very close... good enough to roll
   with"):
   - espeak-ng, klatt 2 mode, voice variant `dev/voice/atis1` (pitch 72-118 Hz; formants 1-3 at 85-86% with F1/F2
-    strengthened, the top weakened), rate 150 words a minute.
+    strengthened, the top weakened), rate 180 words a minute (dark, 2026-12-09: 20% faster than the 150 measured
+    from the LAX recording; heard with our own Klatt, #95, "perfect as is" otherwise).
   - One synthesizer call per ATIS item, ending in a full stop: the voice starts low, rises and falls at the end of
     each item, as the real one does. 750 ms of silence between items (measured 0.9-1.2 s to -30 dB; heard as
     ~750 ms).

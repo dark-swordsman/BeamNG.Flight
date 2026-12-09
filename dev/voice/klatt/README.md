@@ -1,8 +1,8 @@
 # Klatt prototype (#95)
 
 Development only. A first formant synthesizer of our own, to hear whether it can replace espeak-ng in game
-(espeak-ng compiled to JS is too slow in the UI: docs/QUIRKS.md, 2026-12-09). dark, 2026-12-09: "actually sounds
-good"; "Quebec" needs work. The real one goes into game Lua (LuaJIT is ~9 times faster than the UI's JS).
+(espeak-ng compiled to JS is too slow in the UI: docs/QUIRKS.md, 2026-12-09). dark, 2026-12-09: with timing and pitch
+from `atis1` (not the default voice), "perfect as is", at 180 words a minute. The real one goes into game Lua (LuaJIT is ~9 times faster than the UI's JS).
 
 - `klatt.mjs`: the synthesizer (Node). Klatt-style: a glottal pulse with a spectral tilt through cascade resonators
   F1-F5 and a nasal pole/zero for voiced sounds; noise through parallel resonators (peak-normalized) for
@@ -12,7 +12,7 @@ good"; "Quebec" needs work. The real one goes into game Lua (LuaJIT is ~9 times 
 - Timing and pitch still come from espeak-ng: `pho.c` prints its phoneme events (name, start sample) with the
   `en-us+atis1` voice and writes espeak's audio; `run.py` tracks the pitch of that audio (autocorrelation, 10 ms) and
   feeds both to `klatt.mjs`. In game, timing and pitch need rules of our own, and pronunciations made at build time.
-- `run.py ESPEAK_NATIVE_BUILD`: renders `items.txt` (a LAX-style ATIS, one item a line) both ways into
+- `run.py ESPEAK_NATIVE_BUILD [RATE]` (words a minute, default 180: the spec's rate): renders `items.txt` (a LAX-style ATIS, one item a line) both ways into
   `dev/voice/samples/klatt/`: `klatt_*` and `espeak_*`, `_dry` and `_radio` (the game's radio chain offline: clip
   at -16 LUFS, band 280-2700 Hz as radio.js, compressor -23 dB / 6:1, faint hiss).
 

@@ -1,6 +1,7 @@
-// prints espeak-ng phoneme events (name, start sample) for a text, and writes the audio as raw s16 to argv[2]
+// pho TEXT OUT.raw DATA_DIR [RATE]: prints espeak-ng phoneme events (name, start sample) for a text, and writes the audio as raw s16 to argv[2]
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <espeak-ng/speak_lib.h>
 static FILE *out; static long total = 0;
 static int cb(short *wav, int n, espeak_EVENT *ev) {
@@ -22,7 +23,7 @@ int main(int argc, char **argv) {
   if (!v) { fprintf(stderr, "no atis1 voice at %s\n", path); return 1; }
   fclose(v);
   espeak_SetVoiceByName("en-us+atis1");
-  espeak_SetParameter(espeakRATE, 150, 0);
+  espeak_SetParameter(espeakRATE, argc > 4 ? atoi(argv[4]) : 150, 0);   // words a minute
   espeak_Synth(argv[1], strlen(argv[1]) + 1, 0, POS_CHARACTER, 0, espeakCHARS_UTF8, NULL, NULL);
   espeak_Synchronize();
   printf("T %ld\n", total);

@@ -1,5 +1,6 @@
 # Render the ATIS items with espeak-ng (atis1) and with the prototype Klatt, both through the game's radio chain.
-#   python3 run.py ESPEAK_NATIVE_BUILD   (see README.md; output in dev/voice/samples/klatt/, gitignored)
+#   python3 run.py ESPEAK_NATIVE_BUILD [RATE]   (see README.md; output in dev/voice/samples/klatt/, gitignored)
+# RATE: words a minute, default 180 (dark, 2026-12-09: 20% faster than the 150 measured from the LAX recording)
 import json, os, subprocess, sys
 import numpy as np
 
@@ -11,6 +12,7 @@ items = [l.strip() for l in open(f"{HERE}/items.txt") if l.strip()]
 
 # espeak-ng's phoneme events (timing) and its own atis1 audio (the pitch track), per item, from pho.c
 build = sys.argv[1]
+rate = sys.argv[2] if len(sys.argv) > 2 else "180"
 data = os.path.join(D, "data")
 if not os.path.isdir(data):   # a data folder with our voice added
     os.makedirs(data)
@@ -18,7 +20,7 @@ if not os.path.isdir(data):   # a data folder with our voice added
     subprocess.run(["cp", os.path.join(HERE, "..", "atis1"), os.path.join(data, "espeak-ng-data", "voices", "!v")], check=True)
 for i, text in enumerate(items, 1):
     with open(f"{D}/e{i}.pho", "w") as f:
-        subprocess.run([f"{D}/pho", text, f"{D}/e{i}.raw", data], stdout=f, check=True)
+        subprocess.run([f"{D}/pho", text, f"{D}/e{i}.raw", data, rate], stdout=f, check=True)
 
 
 def pitch_track(x):
