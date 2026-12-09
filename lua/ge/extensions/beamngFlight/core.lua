@@ -49,6 +49,7 @@ package.loaded['beamngFlight/metar'] = nil
 local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
 package.loaded['beamngFlight/magvar'] = nil
 package.loaded['beamngFlight/atis'] = nil
+package.loaded['beamngFlight/frametime'] = nil
 local frametime = require('beamngFlight/frametime')   -- every part of a frame run safely and timed (#106)
 local atis = require('beamngFlight/atis')       -- weather stations' messages from the METARs (#61)
 
@@ -244,6 +245,8 @@ function M.getState() return state end
 
 -- the parts' times per frame over the last second (frametime.lua; the dev page shows them)
 function M.frameTimes() return frametime.report() end
+-- and frame by frame, those after frame number since (the dev page's chart)
+function M.frames(since) return frametime.frames(since) end
 
 -- the airport database (beamngFlight/airports.lua); for consumers in GE
 function M.airports() return airports end

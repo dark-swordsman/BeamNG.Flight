@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- BeamNG.Flight debug page (development only), served by beamngFlightDev_web (web.lua next to this file). Polls
-     /state.json and shows it as a tree: objects fold (the open ones stay open), values that just changed flash. -->
+     /state.json and shows it as a tree: objects fold (the open ones stay open), values that just changed flash. Above it,
+     our frame times frame by frame (/frames.json, #106): a stacked chart by part, the spread of frame times, a table. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -25,6 +26,26 @@
   .num { color: var(--num); } .str { color: var(--str); } .bool { color: var(--bool); } .nil { color: var(--dim); }
   .flash { background: var(--flash); transition: background 0s; }
   .fade { transition: background .8s; }
+  /* frame times (#106): colors are the dataviz reference palette's dark steps, checked with its validator */
+  #ft { margin: 8px 16px 0; padding: 10px 12px; background: #191919; border: 1px solid #2a2f38; border-radius: 4px;
+    --t1: #efefef; --t2: #9c9c9c; --grid: #2c2c2c;
+    --s-lights: #338ced; --s-airports: #e76624; --s-radio: #00a888; --s-speech: #d28e05; --s-terrain: #e24d8b;
+    --s-ui: #0aac23; --s-nav: #9887ef; --s-other: #6b6b6b; }
+  #ft summary { color: var(--key); cursor: pointer; }
+  #ft .bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 8px 0; color: var(--t2); }
+  #ft .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #ft .lg { color: var(--t1); }
+  #ft .stat b { color: var(--t1); font-weight: normal; }
+  #ft canvas { display: block; width: 100%; }
+  #ft .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  #ft h4 { margin: 4px 0; font-weight: normal; color: var(--t1); }
+  #ft h4 span { color: var(--t2); }
+  #ft table { border-collapse: collapse; margin-top: 10px; }
+  #ft td, #ft th { padding: 1px 12px 1px 0; text-align: right; color: var(--t1); }
+  #ft th { color: var(--t2); font-weight: normal; }
+  #ft td:first-child, #ft th:first-child { text-align: left; }
+  #ftTip { position: fixed; pointer-events: none; display: none; background: #232831; border: 1px solid #39404c;
+    border-radius: 3px; padding: 6px 8px; white-space: pre; z-index: 9; color: #efefef; }
 </style>
 </head>
 <body>
@@ -35,6 +56,22 @@
   <label>filter <input id="filter" size="16" placeholder="key name"></label>
   <span id="status">connecting…</span>
 </header>
+<details id="ft" open>
+  <summary>Frame times <span class="n">(our parts, frame by frame: the last 600 frames)</span></summary>
+  <div class="bar" id="ftLegend"></div>
+  <div class="bar">
+    <span class="stat" id="ftStats"></span>
+    <label>scale <select id="ftScale"><option value="0" selected>auto</option><option>2</option><option>5</option><option>10</option><option>20</option><option>50</option></select> ms</label>
+  </div>
+  <h4>Our work per frame, stacked by part <span>(gray line: the game's whole frame, cut off past the scale; a white tick: our frame past the scale)</span></h4>
+  <canvas id="ftFrames" height="220"></canvas>
+  <div class="row2">
+    <div><h4>Our work per frame <span>(frames per bucket)</span></h4><canvas id="ftHistOurs" height="140"></canvas></div>
+    <div><h4>Game frame time <span>(frames per bucket)</span></h4><canvas id="ftHistGame" height="140"></canvas></div>
+  </div>
+  <table id="ftTable"></table>
+</details>
+<div id="ftTip"></div>
 <main id="tree"></main>
 <script>
 "use strict"
@@ -107,8 +144,163 @@ pauseBtn.onclick = () => {
   pauseBtn.textContent = paused ? "Resume" : "Pause"
   pauseBtn.classList.toggle("on", paused)
   if (!paused && !timer) poll()
+  if (!paused && !ftTimer) ftPoll()
 }
 poll()
+// ---- frame times (#106): /frames.json?since=N gives the frames after N as [seq, game ms, ours ms, part ms...] with
+// the part names; kept here as a rolling 600. Each part keeps its color by name (never by rank); parts without one
+// are summed as "other".
+const FT_KEEP = 600, FT_NAMED = ["lights", "airports", "radio", "speech", "terrain", "ui", "nav"]
+const ftEl = id => document.getElementById(id)
+const ftCss = getComputedStyle(ftEl("ft"))
+const ftColor = name => ftCss.getPropertyValue("--s-" + name).trim()
+const ftSeries = FT_NAMED.concat(["other"])
+let ftNames = [], ftFrames = [], ftSeq = 0, ftTimer = null, ftView = null
+
+// a frame's ms per series: [ours, game, by series...]
+function ftSplit(f) {
+  const v = new Array(ftSeries.length).fill(0)
+  for (let i = 0; i < ftNames.length; i++) {
+    const k = FT_NAMED.indexOf(ftNames[i])
+    v[k < 0 ? ftSeries.length - 1 : k] += f[i + 3] || 0
+  }
+  return v
+}
+function pct(sorted, q) { return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0 }
+function ms(v) { return v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3) }
+function ftCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = Number(c.getAttribute("height"))
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.style.height = h + "px" }
+  const g = c.getContext("2d"); g.setTransform(c.width / w, 0, 0, c.width / w, 0, 0); g.clearRect(0, 0, w, h)
+  g.font = "11px ui-monospace, Menlo, Consolas, monospace"
+  return [g, w, h]
+}
+function niceMax(v) { for (const n of [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]) if (v <= n) return n; return 1000 }
+// recessive grid with ms labels at the left
+function ftGrid(g, w, top, plotH, max, left) {
+  g.strokeStyle = ftCss.getPropertyValue("--grid"); g.fillStyle = ftCss.getPropertyValue("--t2"); g.lineWidth = 1
+  for (let i = 0; i <= 4; i++) {
+    const y = Math.round(top + plotH - plotH * i / 4) + 0.5
+    g.beginPath(); g.moveTo(left, y); g.lineTo(w, y); g.stroke()
+    g.fillText(ms(max * i / 4).replace(/\.?0+$/, "") + " ms", 0, y + 4)
+  }
+}
+function ftDrawFrames() {
+  const [g, w, h] = ftCanvas(ftEl("ftFrames")), left = 58, top = 6, plotH = h - top - 8
+  const n = ftFrames.length, colW = (w - left) / FT_KEEP
+  const fixed = Number(ftEl("ftScale").value)
+  let peak = 0
+  for (const f of ftFrames) peak = Math.max(peak, f[2])   // (auto: to our work; the game's line is cut at the top)
+  const max = fixed || niceMax(peak || 1)
+  ftGrid(g, w, top, plotH, max, left)
+  const x0 = left + (FT_KEEP - n) * colW   // (the newest frame at the right)
+  for (let j = 0; j < n; j++) {
+    const v = ftSplit(ftFrames[j]), x = x0 + j * colW
+    let y = top + plotH
+    for (let k = 0; k < v.length; k++) {
+      if (v[k] <= 0) continue
+      const hh = Math.min(v[k] / max * plotH, y - top)
+      g.fillStyle = ftColor(ftSeries[k]); g.fillRect(x, y - hh, Math.max(colW, 1), hh)
+      y -= hh
+    }
+    if (ftFrames[j][2] > max) { g.fillStyle = ftCss.getPropertyValue("--t1"); g.fillRect(x, top - 4, Math.max(colW, 1), 3) }   // (clipped: past the scale)
+  }
+  // the game's whole frame, a 2 px line
+  g.strokeStyle = "#9c9c9c"; g.lineWidth = 2; g.beginPath()
+  for (let j = 0; j < n; j++) {
+    const x = x0 + (j + 0.5) * colW, y = top + plotH - Math.min(ftFrames[j][1] / max, 1) * plotH
+    j ? g.lineTo(x, y) : g.moveTo(x, y)
+  }
+  g.stroke()
+  if (ftView !== null && ftView >= 0 && ftView < n) {   // (the hovered frame)
+    g.strokeStyle = "#efefef"; g.lineWidth = 1; const x = Math.round(x0 + (ftView + 0.5) * colW) + 0.5
+    g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + plotH); g.stroke()
+  }
+  ftEl("ftFrames")._geo = { x0, colW, n }
+}
+function ftDrawHist(id, values, color) {
+  const [g, w, h] = ftCanvas(ftEl(id)), left = 58, top = 6, plotH = h - top - 18
+  if (!values.length) return
+  const sorted = values.slice().sort((a, b) => a - b), hi = niceMax(pct(sorted, 0.99) || 0.5)
+  const B = 40, bw = hi / B, counts = new Array(B + 1).fill(0)   // (the last bucket: past the range)
+  for (const v of values) counts[Math.min(B, Math.floor(v / bw))]++
+  const cmax = Math.max(...counts), pw = (w - left) / (B + 1)
+  g.strokeStyle = ftCss.getPropertyValue("--grid"); g.fillStyle = ftCss.getPropertyValue("--t2"); g.lineWidth = 1
+  for (let i = 0; i <= 2; i++) {
+    const y = Math.round(top + plotH - plotH * i / 2) + 0.5
+    g.beginPath(); g.moveTo(left, y); g.lineTo(w, y); g.stroke()
+    g.fillText(String(Math.round(cmax * i / 2)), 0, y + 4)
+  }
+  for (let b = 0; b <= B; b++) {
+    if (!counts[b]) continue
+    const hh = Math.max(2, counts[b] / cmax * plotH), x = left + b * pw
+    g.fillStyle = b === B ? ftColor("other") : color
+    g.beginPath(); g.roundRect(x + 1, top + plotH - hh, Math.max(1, pw - 2), hh, [Math.min(4, (pw - 2) / 2), Math.min(4, (pw - 2) / 2), 0, 0]); g.fill()
+  }
+  g.fillStyle = ftCss.getPropertyValue("--t2")
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const lbl = ms(hi * t).replace(/\.?0+$/, "") + (t === 1 ? "+" : "")
+    g.textAlign = t === 0 ? "left" : t === 1 ? "right" : "center"
+    g.fillText(lbl, t === 1 ? w : left + t * B * pw, h - 3)
+  }
+  g.textAlign = "left"
+  {
+  }
+}
+function ftRender() {
+  const ours = ftFrames.map(f => f[2]), game = ftFrames.map(f => f[1])
+  const so = ours.slice().sort((a, b) => a - b), sg = game.slice().sort((a, b) => a - b)
+  ftEl("ftStats").innerHTML = ftFrames.length ? `ours: median <b>${ms(pct(so, .5))}</b> · 95% <b>${ms(pct(so, .95))}</b> · 99% <b>${ms(pct(so, .99))}</b> · worst <b>${ms(so[so.length - 1])}</b> ms` +
+    ` &nbsp; game frame: median <b>${ms(pct(sg, .5))}</b> · 95% <b>${ms(pct(sg, .95))}</b> · worst <b>${ms(sg[sg.length - 1])}</b> ms` : "no frames yet"
+  ftEl("ftLegend").innerHTML = ftSeries.map(s => `<span class="lg"><span class="sw" style="background:${ftColor(s)}"></span>${s}</span>`).join("")
+  ftDrawFrames()
+  ftDrawHist("ftHistOurs", ours, ftColor("lights"))
+  ftDrawHist("ftHistGame", game, "#9c9c9c")
+  // the table: every part (not just the colored ones), heaviest first
+  const rows = ftNames.map((name, i) => {
+    const v = ftFrames.map(f => f[i + 3] || 0), s = v.slice().sort((a, b) => a - b), sum = v.reduce((a, b) => a + b, 0)
+    return { name, avg: sum / Math.max(1, v.length), p95: pct(s, .95), max: s[s.length - 1] || 0, sum }
+  }).sort((a, b) => b.sum - a.sum)
+  const total = rows.reduce((a, r) => a + r.sum, 0) || 1
+  ftEl("ftTable").innerHTML = "<tr><th>part</th><th>average ms</th><th>95% ms</th><th>worst ms</th><th>share</th></tr>" +
+    rows.map(r => `<tr><td><span class="sw" style="background:${ftColor(FT_NAMED.includes(r.name) ? r.name : "other")}"></span>${r.name}</td>` +
+      `<td>${ms(r.avg)}</td><td>${ms(r.p95)}</td><td>${ms(r.max)}</td><td>${(100 * r.sum / total).toFixed(0)}%</td></tr>`).join("")
+}
+async function ftPoll() {
+  ftTimer = null
+  if (paused) return
+  try {
+    const r = await fetch("/frames.json?since=" + ftSeq, { cache: "no-store" })
+    const d = await r.json()
+    const fr = d.frames || []
+    if (fr.length && fr[fr.length - 1][0] < ftSeq) { ftFrames = []; ftSeq = 0 }   // (our code was reloaded: counting starts over)
+    if (d.names) ftNames = d.names
+    for (const f of fr) if (f[0] > ftSeq) { ftFrames.push(f); ftSeq = f[0] }
+    if (ftFrames.length > FT_KEEP) ftFrames.splice(0, ftFrames.length - FT_KEEP)
+    if (ftEl("ft").open) ftRender()
+  } catch (e) { /* the state poll reports a game that doesn't answer */ }
+  if (!paused) ftTimer = setTimeout(ftPoll, 250)
+}
+// hover: the frame under the pointer and what it was made of
+ftEl("ftFrames").addEventListener("mousemove", e => {
+  const geo = ftEl("ftFrames")._geo, tip = ftEl("ftTip")
+  if (!geo) return
+  const rect = e.target.getBoundingClientRect(), j = Math.floor((e.clientX - rect.left - geo.x0) / geo.colW)
+  if (j < 0 || j >= geo.n) { tip.style.display = "none"; ftView = null; ftDrawFrames(); return }
+  ftView = j
+  const f = ftFrames[j], parts = ftNames.map((n, i) => [n, f[i + 3] || 0]).filter(p => p[1] >= 0.005).sort((a, b) => b[1] - a[1])
+  tip.textContent = `frame ${f[0]}\ngame frame  ${ms(f[1])} ms\nours        ${ms(f[2])} ms\n` + parts.map(p => `  ${p[0].padEnd(12)}${ms(p[1])}`).join("\n")
+  tip.style.display = "block"
+  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + "px"
+  tip.style.top = (e.clientY + 14) + "px"
+  ftDrawFrames()
+})
+ftEl("ftFrames").addEventListener("mouseleave", () => { ftEl("ftTip").style.display = "none"; ftView = null; ftDrawFrames() })
+ftEl("ftScale").onchange = () => ftRender()
+ftEl("ft").addEventListener("toggle", () => { if (ftEl("ft").open) ftRender() })
+window.addEventListener("resize", () => ftRender())
+ftPoll()
+
 </script>
 </body>
 </html>

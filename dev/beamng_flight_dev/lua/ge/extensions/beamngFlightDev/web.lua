@@ -1,7 +1,8 @@
 -- beamngFlightDev_web (development only, never released): a debug page for a browser on this machine,
 -- http://127.0.0.1:51918/. GE Lua serves it with LuaSocket (the game's own UI can't reach localhost; a browser can).
 -- '/' is the page (web.html next to this file), '/state.json' the live data: beamngFlight_core's flight state, its
--- parts' times per frame (frameTimes) and the dev tools' switches. Listens on 127.0.0.1 only; never blocks a frame (each client is read a little per frame).
+-- parts' times per frame (frameTimes) and the dev tools' switches; '/frames.json?since=N' the frame-by-frame times
+-- for the page's frame chart. Listens on 127.0.0.1 only; never blocks a frame (each client is read a little per frame).
 
 local M = {}
 
@@ -39,6 +40,13 @@ local function handle(sock, request)
     else reply(sock, '500 Internal Server Error', 'text/plain', 'no ' .. PAGE_FILE) end
   elseif path == '/state.json' then
     local ok, body = pcall(jsonEncode, snapshot())
+    if ok then reply(sock, '200 OK', 'application/json', body)
+    else reply(sock, '500 Internal Server Error', 'text/plain', 'jsonEncode: ' .. tostring(body)) end
+  elseif path == '/frames.json' then
+    -- our frame times frame by frame, after frame number `since` (?since=N): the page's frame chart (#106)
+    local core = rawget(_G, 'beamngFlight_core')
+    local since = tonumber(request:match('^GET%s+[^%s?]*%?[^%s]*since=(%d+)') or 0)
+    local ok, body = pcall(function() return jsonEncode(core and core.frames and core.frames(since) or {}) end)
     if ok then reply(sock, '200 OK', 'application/json', body)
     else reply(sock, '500 Internal Server Error', 'text/plain', 'jsonEncode: ' .. tostring(body)) end
   else
