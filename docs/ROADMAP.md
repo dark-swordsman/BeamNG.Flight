@@ -9,8 +9,9 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #61 ATIS on the radio (docs/feature-specs/atis.md): real messages from the weather, said by the speech engine
-   (#95 done 2026-12-09: klatt.lua + speechtext.lua, table from tools/build_speech.py; #97 radio core done).
+1. #61 ATIS on the radio (docs/feature-specs/atis.md): real messages from real METARs, said by the speech engine
+   (#95 done 2026-12-09: klatt.lua + speechtext.lua; #97 radio core done; #107 done 2026-12-09: the companion add-on
+   fetches METARs around the plane, metar.lua holds them; BeamNG.Earth's own weather is at the player only).
 2. #106 frame scheduler (background work by deadline, one budget per frame; timing of every part), after ATIS.
 3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
 4. #4 rudder / yaw damper
