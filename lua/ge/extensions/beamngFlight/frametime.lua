@@ -4,8 +4,8 @@
 -- - times it: per part, the average and the worst ms per frame over the last full window (WINDOW_S of real time),
 --   plus the whole of our onUpdate (beginFrame / endFrame) and the game's own frame time for comparison.
 -- The last FRAMES_KEPT frames are kept one by one too (M.frames), for the dev page's frame chart.
--- The numbers are for the dev page (beamngFlightDev_web, /state.json: frameTimes) and, later, for the frame
--- scheduler's budget: what's left of a frame after the every-frame parts (#106).
+-- The numbers are for the dev tools' debug page (/state.json: frameTimes); the frame scheduler (scheduler.lua) runs
+-- each job's steps through M.part too, so its jobs show beside the every-frame parts (#106, #111).
 -- Times use os.clock(), a high-resolution wall clock in GE Lua (docs/QUIRKS.md).
 
 local M = {}
