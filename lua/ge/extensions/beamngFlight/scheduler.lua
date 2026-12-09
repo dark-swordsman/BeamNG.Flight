@@ -9,6 +9,9 @@
 --   forever, because their deadline comes closer.
 -- - The budget: SOFT_MS per frame for all jobs together. A job whose deadline is within the next frame (or past) may
 --   go on up to HARD_MS, to make it; past that it's late: logged, not a stutter.
+-- - A job waiting on something from outside (ground heights BeamNG.Earth hands out a few a second, a reply) says so:
+--   its step returns 'wait' (a coroutine yields 'wait') and it's left alone for the rest of the frame, so the budget
+--   goes to the next job. Its deadline still counts: waiting past it is late, like working past it.
 -- - A job has an id; a new job with the same id replaces the old one (a retune makes the old work pointless), and
 --   M.cancel(id) drops it.
 -- - Every step runs through frametime.part (its own pcall; its time shows on the dev page as 'job: <name>'), with the
@@ -39,11 +42,12 @@ local jobs = {}                -- id -> { id, name, due (os.clock time), step, o
 local nJobs = 0
 local stats = { done = 0, late = 0, failed = 0, lastLate = nil }
 local frameDt = 1 / 60         -- the last frame's real length (what "within the next frame" means)
+local frameNo = 0              -- counts M.update calls (a waiting job is skipped until the next one)
 
 function M.init(logFn) log = logFn or log end
 
 -- a job: { id, name (for the timings; jobs of a kind share it), inS (deadline, s from now), step = function(budget)
--- -> done, or co = function() ... coroutine.yield() ... return result end, onDone(result: a coroutine's return value),
+-- -> done (true / false, or 'wait': nothing to do until something from outside comes, skip it this frame), or co = function() ... coroutine.yield() ... return result end, onDone(result: a coroutine's return value),
 -- onError(err) }. Returns true, or false and
 -- why it was refused. A job with the id of a waiting one replaces it (keeping its place only if it's the same work).
 function M.add(j)
@@ -58,6 +62,7 @@ function M.add(j)
         local ok, r = coroutine.resume(co)
         if not ok then error(r, 0) end
         if coroutine.status(co) == 'dead' then return true, r end
+        if r == 'wait' then return 'wait' end
         if os.clock() >= stop then return false end
       end
       return false
@@ -87,11 +92,15 @@ function M.cancel(id)
   if jobs[id] then jobs[id], nJobs = nil, nJobs - 1 end
 end
 
-local function remove(j) jobs[j.id], nJobs = nil, nJobs - 1 end
+-- (only if it's still the one waiting: its own onDone / onError may have cancelled it, or added a new one by its id)
+local function remove(j)
+  if jobs[j.id] == j then jobs[j.id], nJobs = nil, nJobs - 1 end
+end
 
 -- every frame, after the every-frame parts: run jobs, nearest deadline first, within the budget
 function M.update(dtReal)
   frameDt = tonumber(dtReal) or frameDt
+  frameNo = frameNo + 1
   if nJobs == 0 then return end
   local start = os.clock()
   local soft, hard = start + SOFT_MS / 1000, start + HARD_MS / 1000
@@ -100,7 +109,9 @@ function M.update(dtReal)
     if now >= hard then break end
     -- the nearest deadline (a handful of jobs: a scan is cheaper than keeping a heap)
     local best
-    for _, j in pairs(jobs) do if not best or j.due < best.due then best = j end end
+    for _, j in pairs(jobs) do
+      if j.waitFrame ~= frameNo and (not best or j.due < best.due) then best = j end
+    end
     if not best then break end
     -- past the soft budget only for a job whose deadline is this frame or gone
     local urgent = best.due <= now + frameDt
@@ -109,6 +120,7 @@ function M.update(dtReal)
     -- (the step and, once done, its onDone, timed together: handing over the result is part of the job's cost)
     local ok, done = frametime.part('job: ' .. best.name, function(budget)
       local d, result = best.step(budget)
+      if d == 'wait' then return d end
       if d and best.onDone then best.onDone(result) end
       return d
     end, stop - now)
@@ -116,6 +128,8 @@ function M.update(dtReal)
       remove(best)
       stats.failed = stats.failed + 1
       if best.onError then pcall(best.onError, done) end
+    elseif done == 'wait' then
+      best.waitFrame = frameNo
     elseif done then
       remove(best)
       stats.done = stats.done + 1
@@ -134,7 +148,10 @@ end
 function M.report()
   local waiting = {}
   local now = os.clock()
-  for id, j in pairs(jobs) do waiting[#waiting + 1] = string.format('%s (%s) due in %.0f ms', j.name, tostring(id), (j.due - now) * 1000) end
+  for id, j in pairs(jobs) do
+    waiting[#waiting + 1] = string.format('%s (%s) due in %.0f ms%s', j.name, tostring(id), (j.due - now) * 1000,
+      j.waitFrame and j.waitFrame >= frameNo - 1 and ', waiting' or '')
+  end
   return { softMs = SOFT_MS, hardMs = HARD_MS, waiting = waiting, done = stats.done, late = stats.late,
     failed = stats.failed, lastLate = stats.lastLate }
 end

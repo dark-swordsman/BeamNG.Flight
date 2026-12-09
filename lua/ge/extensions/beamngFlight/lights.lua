@@ -23,6 +23,11 @@
 -- - Nothing is ever deleted (deleting Forests or many objects crashed the game three times, docs/QUIRKS.md): Forest
 --   items are removed a batch a frame and the empty Forest goes back to a pool; TSStatics are hidden and reused.
 --   Reloading our code adopts what the last load left (by name) and clears it the same way.
+-- - The work that isn't needed every frame runs as jobs of the frame scheduler (scheduler.lua, #111), in the shared
+--   budget: each airport's build ('lights build': plan its lights, wait for their ground heights, make the objects a
+--   few at a time, each light already showing its right side), emptying old Forests ('lights removals') and the
+--   brightness pass's material writes ('lights brightness'). Every frame, in M.update: which side of each set the
+--   camera is on, the PAPI's colours, the flashers.
 -- - A rebase (BeamNG.Earth moving the world's origin) moves the TSStatics and remakes the Forest items in a fresh
 --   Forest from the pool (items can't be moved; adding is ~5 us each), the old one emptied in batches.
 --
@@ -67,8 +72,6 @@ local CFG = {
   materialsS = 1,         -- how often brightness is worked out again (dark: 1 s)
   halo = 1.6,             -- the halo's size near (m): the shape's scale
   lift = 0.6,             -- the halo's centre above the ground (m)
-  removePerFrame = 300,   -- Forest items removed a frame at most (QUIRKS: batches are safe)
-  buildMsPerFrame = 2,    -- time a frame for making objects
   groundPerS = 150,       -- new ground heights asked a second (x 4 lattice corners; BeamNG.Earth's cap ~2000 for all)
   nightBase = 0.16,       -- brightness at night (green kept its colour up to ~0.16, QUIRKS; dark: 0.08 half as bright)
 }
@@ -244,6 +247,18 @@ local SHAPE_DIR = '/art/shapes/beamng_flight/'
 local NAME = 'bnfLights'
 local MAX_LIGHTS_PER_AIRPORT = 20000   -- (bounded: no airport has more)
 local MAX_ADOPT = 4096
+-- the scheduler's jobs (#111): how often each pauses, and their deadlines
+local OBJ_YIELD = 64            -- object cost between pauses: a TSStatic counts 16 (~0.4 ms, measured), a Forest
+                                --   item 1 (~5 us)
+local STATIC_COST = 16
+local LAYOUT_YIELD = 128        -- lights laid out between pauses (a big runway's ALSF-2: ~5 ms in one go)
+local GROUND_YIELD = 512        -- lights looked at between pauses while getting ground heights
+local REMOVE_YIELD = 100        -- Forest items removed between pauses (QUIRKS: removing in batches is safe)
+local WRITE_YIELD = 4           -- material writes between pauses (~0.15 ms each: flush and reload)
+local BUILD_DUE_MIN_S = 30      -- an airport's build is due when a plane at APPROACH_MPS would get there, at least
+local APPROACH_MPS = 130        --   this late (~250 kt; the ground heights' rate sets the pace anyway, not the CPU)
+local REMOVE_DUE_S = 10         -- old Forests emptied within this
+local MAX_WAIT_FRAMES = 10000000   -- (bounded: a job gives up after waiting this many frames, ~2 days)
 
 local log = function() end
 local status = { state = 'inactive', reason = 'not started' }
@@ -252,7 +267,7 @@ local itemData = {}         -- colour -> TSForestItemData
 local forestPool = {}       -- empty Forests to reuse
 local forestN = 0
 local staticPool = {}       -- colour -> hidden TSStatics to reuse
-local removals = {}         -- { forest, items, i }: Forest items being removed, a batch a frame
+local removals = {}         -- { forest, items, i }: Forest items being removed (the 'lights removals' job)
 local airports = {}         -- ident -> { ident, dist, lights, sets, forest, items, built, groundAsks }
 local unlit = {}            -- ident -> true: no lighted runway with coordinates (skipped)
 local refreshIn, materialsIn = 0, 0
@@ -266,6 +281,7 @@ local als = { on = false, sfl = false, full = false, gen = 0 }   -- approach lig
 local visOverride = nil     -- m: a test visibility (dev tools), nil = the weather's
 local flashT = 0            -- s of game time, for the flashers
 local A = nil               -- beamngFlight/airports.lua
+local scheduler = require('beamngFlight/scheduler')
 
 local function setStatus(st, reason)
   if status.state == st and status.reason == reason then return end
@@ -369,17 +385,19 @@ end
 
 local function setMaterial(name, c, b, perObject)
   local last = written[name]
-  if last and math.abs(b - last) <= 0.02 * math.max(b, last) + 1e-6 then return end
+  if last and math.abs(b - last) <= 0.02 * math.max(b, last) + 1e-6 then return false end
   local m = material(name, perObject)
   m:setField('diffuseColor', 0, string.format('%.5f %.5f %.5f 1', c[1] * b, c[2] * b, c[3] * b))
   m:flush()
   m:reload()
   written[name] = b
+  return true
 end
 
+-- true when it wrote the material (it changed enough to)
 local function setBrightness(kind, k, b)
   local K = KINDS[kind]
-  setMaterial('bnfLight_' .. kind .. '_L' .. k, K.rgb, b, K.perObject)
+  return setMaterial('bnfLight_' .. kind .. '_L' .. k, K.rgb, b, K.perObject)
 end
 
 -- every light's brightness, by the sun, the visibility and the distance its size level is drawn at
@@ -437,11 +455,14 @@ local function updateMaterials(api)
   I.yellow, I.green, I.red = I.white, I.white, I.white
   I.alshr, I.alshg, I.alsmg = I.alshw * ALS.redRel, I.alshw * ALS.greenRel, I.alsmw * ALS.greenRel
   local dist = { [CURVE] = levelDistances(CURVE), [BRIGHT_CURVE] = levelDistances(BRIGHT_CURVE) }
+  -- (the writes themselves as a job: each reloads a material, ~0.15 ms, and at dusk or after a load most of the ~180
+  -- change at once: ~28 ms in one frame before #111)
+  local writes = {}
   for kind, K in pairs(KINDS) do
     if not K.perObject then
       local d = dist[K.curve]
       for k = 0, K.curve.levels - 1 do
-        setBrightness(kind, k, I[kind] > 0 and base * lightBrightness(I[kind], d[k], Et, vis) or 0)
+        writes[#writes + 1] = { kind, k, I[kind] > 0 and base * lightBrightness(I[kind], d[k], Et, vis) or 0 }
       end
     end
   end
@@ -452,9 +473,22 @@ local function updateMaterials(api)
   local pBase = sunBase(e or -90)
   local pDist = dist[BRIGHT_CURVE]
   for k = 0, BRIGHT_CURVE.levels - 1 do
-    setBrightness('papi', k, pBase * lightBrightness(pI, pDist[k], pEt, vis, papiFloor(pDist[k], papiDay, vis)))
+    writes[#writes + 1] = { 'papi', k,
+      pBase * lightBrightness(pI, pDist[k], pEt, vis, papiFloor(pDist[k], papiDay, vis)) }
   end
   papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
+  -- (a newer pass replaces one not done yet: its values are the current ones)
+  scheduler.add({ id = 'lights:brightness', name = 'lights brightness', inS = CFG.materialsS,
+    co = function()
+      local n = 0
+      for _, w in ipairs(writes) do
+        if setBrightness(w[1], w[2], w[3]) then
+          n = n + 1
+          if n % WRITE_YIELD == 0 then coroutine.yield() end
+        end
+      end
+    end,
+    onError = function(e) log('E', 'lights: brightness: ' .. tostring(e)) end })
 end
 
 -- ---- objects: pools, adopting what a last load left ---------------------------------------------------------------
@@ -506,9 +540,14 @@ local function takeForest()
   return f
 end
 
--- a Forest's items removed a batch a frame, then the Forest back to the pool (never deleted: QUIRKS)
+-- a Forest's items removed by a job of the scheduler, a batch at a time, then the Forest back to the pool (never
+-- deleted: QUIRKS)
+local startRemovals
 local function releaseForest(f, items)
-  if f then removals[#removals + 1] = { forest = f, items = items or {}, i = #(items or {}) } end
+  if f then
+    removals[#removals + 1] = { forest = f, items = items or {}, i = #(items or {}) }
+    startRemovals()
+  end
 end
 
 local function takeStatic(colour)
@@ -557,24 +596,25 @@ local function adopt()
   if statics + forests > 0 then log('I', string.format('lights: adopted %d halos, %d Forests', statics, forests)) end
 end
 
-local function processRemovals()
-  local budget = CFG.removePerFrame
-  for _ = 1, #removals do
-    local r = removals[1]
-    if not r then break end
-    local fd = r.forest:getData()
-    local stop = math.max(0, r.i - budget)
-    for k = r.i, stop + 1, -1 do
-      fd:removeItem(r.items[k])
-      r.items[k] = nil
-    end
-    budget = budget - (r.i - stop)
-    r.i = stop
-    if r.i > 0 then break end
-    table.remove(removals, 1)
-    forestPool[#forestPool + 1] = r.forest
-    if budget <= 0 then break end
-  end
+-- the job emptying the queued Forests, oldest first (one job for all of them; started again when more come)
+function startRemovals()
+  if scheduler.has('lights:removals') then return end
+  scheduler.add({ id = 'lights:removals', name = 'lights removals', inS = REMOVE_DUE_S,
+    co = function()
+      for _ = 1, MAX_WAIT_FRAMES do   -- (bounded: each pass empties one Forest)
+        local r = removals[1]
+        if not r then return end
+        local fd = r.forest:getData()
+        for k = r.i, 1, -1 do
+          fd:removeItem(r.items[k])
+          r.items[k], r.i = nil, k - 1
+          if k % REMOVE_YIELD == 0 then coroutine.yield() end
+        end
+        table.remove(removals, 1)
+        forestPool[#forestPool + 1] = r.forest
+      end
+    end,
+    onError = function(e) log('E', 'lights: removing Forest items: ' .. tostring(e)) end })
 end
 
 -- ---- layout: where an airport's lights go, by the FAA's rules -----------------------------------------------------
@@ -716,11 +756,12 @@ end
 -- An airport's lights in game coordinates (z later, from the ground): { lights = { x, y, colour, set, side }, sets =
 -- { x, y, nx, ny }, flash = flasher groups }. A light with a set is a TSStatic shown when the camera is on its side of the set's line
 -- ('out': where n points, 'in': the other side); one without is steady (a Forest item).
-local function layout(apt, api)
+local function layout(apt, api, pause)
   local lights, sets, flash, systems = {}, {}, {}, {}
   local instrumentAirport = apt.kind == 'medium_airport' or apt.kind == 'large_airport'
   local function add(x, y, colour, set, side)
     if #lights >= MAX_LIGHTS_PER_AIRPORT then return nil end
+    if pause and #lights % LAYOUT_YIELD == LAYOUT_YIELD - 1 then pause() end
     local l = { x = x, y = y, colour = colour, set = set, side = side }
     lights[#lights + 1] = l
     return l
@@ -840,6 +881,7 @@ local function layout(apt, api)
         end
       end
     end
+    if pause then pause() end   -- (a job: a runway at a time)
   end
   return { lights = lights, sets = sets, flash = flash, systems = systems }
 end
@@ -854,7 +896,9 @@ local function hasLights(apt)
   return false
 end
 
+local startBuild   -- (below: build needs dropAirport, refresh needs startBuild)
 local function dropAirport(a)
+  scheduler.cancel('lights:' .. a.ident)   -- (its build, if it wasn't done)
   for _, l in ipairs(a.lights or {}) do
     if l.obj then releaseStatic(l.colour, l.obj); l.obj = nil end
   end
@@ -874,8 +918,12 @@ local function refresh(api)
     seen[id] = f.dist
     if not airports[id] and f.dist <= CFG.radiusM then
       local apt = A.get(f.i)
-      if apt and hasLights(apt) then airports[id] = { ident = id, apt = apt, dist = f.dist }
-      else unlit[id] = true end
+      if apt and hasLights(apt) then
+        airports[id] = { ident = id, apt = apt, dist = f.dist }
+        startBuild(airports[id])
+      else
+        unlit[id] = true
+      end
     elseif airports[id] then
       airports[id].dist = f.dist
     end
@@ -885,84 +933,125 @@ local function refresh(api)
   end
 end
 
--- one step of the nearest airport not built yet: lay out, then ground heights, then objects (a time budget a frame)
-local function buildStep(api)
-  local a = nil
-  for _, x in pairs(airports) do
-    if not x.built and (not a or x.dist < a.dist) then a = x end
+-- the world ready for our objects: BeamNG.Earth's API, not rebasing, the airports and a level; nil otherwise
+local function worldReady()
+  local api = earth()
+  if api and api.ready and api.ready() and not (api.rebasing and api.rebasing()) and A and A.ready()
+    and scenetree.MissionGroup then
+    return api
   end
-  if not a then return end
-  if not a.plan then
-    a.plan = layout(a.apt, api)
-    if not a.plan then return end          -- (no game coordinates yet)
-    a.lights, a.sets, a.flash, a.systems, a.next = a.plan.lights, a.plan.sets, a.plan.flash, a.plan.systems, 1
-    a.ground = {}
-    a.waitSince = os.clock()
-    if #a.lights == 0 then a.built = true; return end
+end
+
+-- inside a job: pause (the scheduler's yield), then wait (yield 'wait', a frame at a time) until the world is ready
+-- again; returns BeamNG.Earth's API. A rebase while a build waits drops the airport and its job (M.rebased), so a
+-- build never mixes coordinates from before and after one.
+local function pauseJob(waitFirst)
+  coroutine.yield(waitFirst and 'wait' or nil)
+  for _ = 1, MAX_WAIT_FRAMES do
+    local api = worldReady()
+    if api then return api end
+    coroutine.yield('wait')
   end
-  -- ground heights, a few a second for everyone (BeamNG.Earth's lattice cap). Read once: an airport's heights and its
-  -- approach lights' planes are worked out at build and never again (a rebase moves them exactly).
+  error('waited too long for BeamNG.Earth')
+end
+
+-- the side of set s the camera is on (true: outside, the approach side)
+local function outsideOf(s, cam) return (cam.x - s.x) * s.nx + (cam.y - s.y) * s.ny > 0 end
+
+-- whether a set's light is hidden: shown only to the side it faces, and an ALSF-2's 'full' lights only in full mode
+local function setHidden(a, l)
+  return ((l.side == 'out') ~= a.sets[l.set].outside) or (l.mode == 'full' and not als.full)
+end
+
+-- One airport's lights, built as a job of the frame scheduler: lay them out (a runway at a time), get their ground
+-- heights (a few a second for everyone: BeamNG.Earth's lattice cap; the job waits between), then make the objects a
+-- few at a time. Each set's light is made already showing or hidden for the camera's side, so nothing switches all at
+-- once when the airport is done (~11 ms for a big one before #111).
+local function build(a)
+  local api = worldReady() or pauseJob(true)
+  for _ = 1, MAX_WAIT_FRAMES do
+    a.plan = layout(a.apt, api, function() api = pauseJob() end)
+    if a.plan then break end
+    api = pauseJob(true)                   -- (no game coordinates yet)
+  end
+  if not a.plan then error('no layout') end
+  a.lights, a.sets, a.flash, a.systems = a.plan.lights, a.plan.sets, a.plan.flash, a.plan.systems
+  a.ground = {}
+  local waitSince = os.clock()
+  if #a.lights == 0 then a.built = true; return end
+  -- ground heights. Read once: an airport's heights and its approach lights' planes are worked out at build and never
+  -- again (a rebase moves them exactly).
   -- LATER: right after the camera jumps somewhere, BeamNG.Earth can answer from coarse ground data (KDEN, 2026-12-07:
   -- 3.5 m off from a later build), and that stays until the airport is built again. If it shows, check the heights
   -- once more after its area has finished loading (api.ready() round the airport) and move the lights that changed.
   -- (lights sharing a ground point, gx / gy, ask once: a bar of approach lights, a PAPI)
-  local missing = 0
-  for _, l in ipairs(a.lights) do
-    if not l.z then
-      local key = l.gx and string.format('%.1f:%.1f', l.gx, l.gy)
-      if key and a.ground[key] then
-        l.gz = a.ground[key]
-        l.z = l.gz + CFG.lift
-      elseif groundBudget >= 1 then
-        groundBudget = groundBudget - 1
-        local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
-        if z then
-          l.gz, l.z = z, z + CFG.lift
-          if key then a.ground[key] = z end
+  local slowLogged = false
+  for _ = 1, MAX_WAIT_FRAMES do
+    local missing = 0
+    for i, l in ipairs(a.lights) do
+      if i % GROUND_YIELD == 0 then api = pauseJob() end
+      if not l.z then
+        -- (the key made once: a big airport's pass runs every frame while it waits)
+        if l.gx and not l.gkey then l.gkey = string.format('%.1f:%.1f', l.gx, l.gy) end
+        local key = l.gkey
+        if key and a.ground[key] then
+          l.gz = a.ground[key]
+          l.z = l.gz + CFG.lift
+        elseif groundBudget >= 1 then
+          groundBudget = groundBudget - 1
+          local z = api.groundHeight(l.gx or l.x, l.gy or l.y)
+          if z then
+            l.gz, l.z = z, z + CFG.lift
+            if key then a.ground[key] = z end
+          else
+            missing = missing + 1
+          end
         else
           missing = missing + 1
         end
-      else
-        missing = missing + 1
       end
     end
-  end
-  if missing > 0 then
-    if not a.slowLogged and os.clock() - a.waitSince > 60 then
-      a.slowLogged = true
+    if missing == 0 then break end
+    if not slowLogged and os.clock() - waitSince > 60 then
+      slowLogged = true
       log('W', string.format('lights: %s still waits for %d ground heights', a.ident, missing))
     end
-    return
+    api = pauseJob(true)                   -- (more heights next frame: the budget refills in M.update)
   end
   -- approach lights onto their light planes (once, now every ground height is in)
-  if not a.planed then
-    for _, sys in ipairs(a.systems or {}) do lightPlane(sys) end
-    a.planed = true
-  end
-  -- objects, within the frame's time budget
-  local t0 = os.clock()
-  if not a.forest then a.forest, a.items = takeForest(), {} end
-  local fd = a.forest:getData()
+  for _, sys in ipairs(a.systems or {}) do lightPlane(sys) end
+  -- objects, a few between pauses; sets' lights showing their side from the start
+  a.alsGen = als.gen                       -- (a mode change during the build: switchSides redoes them after)
+  a.forest, a.items = takeForest(), {}
   local mat, p = MatrixF(true), vec3()
-  for i = a.next, #a.lights do
-    local l = a.lights[i]
+  local cam = core_camera.getPosition()
+  local cost = 0
+  for _, l in ipairs(a.lights) do
+    if cost >= OBJ_YIELD then
+      api, cost = pauseJob(), 0
+      cam = core_camera.getPosition()
+    end
+    cost = cost + ((l.set or l.papi) and STATIC_COST or 1)
     p:set(l.x, l.y, l.z)
     if l.set or l.papi then
       local o = takeStatic(l.colour)
       o:setPosition(p)
       o.scale = vec3(CFG.halo, CFG.halo, CFG.halo)
-      o.hidden = true                     -- (the set's side, or the PAPI's beam, shows it next frame)
-      l.obj, l.shown, l.rgb = o, false, nil
+      local hidden = true                  -- (a PAPI's beam or a flasher shows it from the next frame)
+      if l.set and not l.flash then
+        local s = a.sets[l.set]
+        if s.outside == nil then s.outside = outsideOf(s, cam) end
+        hidden = setHidden(a, l)
+      end
+      o.hidden = hidden
+      l.obj, l.hid, l.shown, l.rgb = o, hidden, false, nil
       if l.papi then a.papis = (a.papis or 0) + 1 end
     else
       mat:setPosition(p)
-      a.items[#a.items + 1] = fd:createNewItem(getItemData(l.colour), mat, CFG.halo)
+      a.items[#a.items + 1] = a.forest:getData():createNewItem(getItemData(l.colour), mat, CFG.halo)
     end
-    a.next = i + 1
-    if (os.clock() - t0) * 1000 > CFG.buildMsPerFrame then return end
   end
   a.built = true
-  for _, s in ipairs(a.sets) do s.outside = nil end
   local systems, tallest, steepest = {}, 0, 0
   for _, g in ipairs(a.flash or {}) do systems[g.kind] = (systems[g.kind] or 0) + 1 end
   for _, sys in ipairs(a.systems or {}) do
@@ -971,6 +1060,19 @@ local function buildStep(api)
   log('I', string.format('lights: %s built, %d lights (%d steady, %d sets, %d PAPI units; ends with ALSF-2 %d, ' ..
     'MALSR %d, REIL %d; light planes: tallest mast %.1f m, steepest +%.1f %%)', a.ident, #a.lights, #a.items, #a.sets,
     a.papis or 0, systems.sfl or 0, systems.rail or 0, systems.reil or 0, tallest, steepest * 100))
+end
+
+-- hand airport a's build to the scheduler, due by its distance (nearer first)
+function startBuild(a)
+  local ok, why = scheduler.add({ id = 'lights:' .. a.ident, name = 'lights build',
+    inS = math.max(BUILD_DUE_MIN_S, (a.dist or 0) / APPROACH_MPS),
+    co = function() build(a) end,
+    onError = function(e)
+      log('E', 'lights: building ' .. a.ident .. ': ' .. tostring(e))
+      if airports[a.ident] == a then dropAirport(a) end
+      unlit[a.ident] = true                -- (not tried again until our code reloads)
+    end })
+  if not ok then log('E', 'lights: building ' .. a.ident .. ': ' .. tostring(why)); airports[a.ident] = nil end
 end
 
 -- each frame: per set, which side of its line the camera is on; its lights switched only when that changes (or the
@@ -988,7 +1090,9 @@ local function switchSides()
       if changed then
         for _, l in ipairs(a.lights) do
           if l.obj and l.set and not l.flash then
-            l.obj.hidden = ((l.side == 'out') ~= a.sets[l.set].outside) or (l.mode == 'full' and not als.full)
+            -- (only the ones that change: setting hidden costs the engine even when it's the same)
+            local h = setHidden(a, l)
+            if h ~= l.hid then l.obj.hidden, l.hid = h, h end
           end
         end
       end
@@ -1119,6 +1223,8 @@ end
 -- next level starts from nothing, as on a fresh load. (#12: back on BeamNG.Earth after a grid map, lights stayed in
 -- error.)
 function M.levelEnded()
+  for id in pairs(airports) do scheduler.cancel('lights:' .. id) end
+  scheduler.cancel('lights:removals'); scheduler.cancel('lights:brightness')
   group, itemData, forestPool, forestN, staticPool, removals = nil, {}, {}, 0, {}, {}
   airports, unlit, written, refreshIn, materialsIn = {}, {}, {}, 0, 0
   night, lightsOn, papiNow = false, false, nil
@@ -1139,13 +1245,11 @@ function M.update(dtReal, dtSim)
   end
   if not (A and A.ready()) then return setStatus('inactive', 'airports not loaded') end
   if not scenetree.MissionGroup then return setStatus('inactive', 'no level') end
-  processRemovals()
   groundBudget = math.min(CFG.groundPerS, groundBudget + CFG.groundPerS * dtReal)
   refreshIn = refreshIn - dtReal
   if refreshIn <= 0 then refreshIn = CFG.refreshS; refresh(api) end
   materialsIn = materialsIn - dtReal
   if materialsIn <= 0 then materialsIn = CFG.materialsS; updateMaterials(api) end
-  buildStep(api)
   switchSides()
   updatePapi()
   lastDt = dtSim or dtReal
