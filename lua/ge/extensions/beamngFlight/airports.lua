@@ -80,7 +80,7 @@ local function parse(yield)
     end
     pos = e + 1
     count = count + 1
-    if count % PARSE_YIELD_LINES == 0 then yield() end
+    if count % PARSE_YIELD_LINES == 0 then yield(pos / len) end   -- (the share done: paces the job)
   end
 end
 
@@ -113,7 +113,7 @@ function M.init(logFn)
     codes = tnew(0, na * 2)
   end
   setStatus('loading', nil)
-  local ok, why = scheduler.add({ id = 'airports', name = 'airport loader', inS = LOAD_DUE_S,
+  local ok, why = scheduler.add({ id = 'airports', name = 'airport loader', inS = LOAD_DUE_S, pace = true,
     co = function() parse(coroutine.yield) end,
     onDone = function()
       setStatus('ok', nil)

@@ -31,27 +31,35 @@ end
 local function filter(i) return showAll or not HIDDEN_BY_DEFAULT[airports.kind(i)] end
 M.filter = filter   -- (the map hides what the nearest list hides)
 
--- the nearest list for position f, worked out as a job of the frame scheduler (#106): the search can look at a
--- thousand airports in a dense area (~2-4 ms), so it's spread over frames, due within NEAREST_EVERY_S (when the next
--- one starts; a newer search replaces one not done yet)
-local function refresh(f)
-  local la, lo = f.lat, f.lon
-  scheduler.add({ id = 'nearest', name = 'nearest airports', inS = NEAREST_EVERY_S,
-    co = function() return airports.nearest(la, lo, NEAREST_N, filter, nil, coroutine.yield) end,
-    onDone = function(found) M.setNearest(found) end,
-    onError = function(e) log('E', 'nearest airports: ' .. tostring(e)) end })
-end
-
--- the search's result (airports.nearest) made into the list for the panel
-function M.setNearest(found)
+-- the search's result (airports.nearest) made into the list for the panel; pause (optional) is called between
+-- airports (reading a record parses its lines: ~0.1 ms each)
+local function makeList(found, pause)
   local list = {}
   for _, n in ipairs(found or {}) do
+    if pause then pause() end
     local a = airports.get(n.i)
     list[#list + 1] = { ident = a.ident, name = a.name, kind = a.kind, city = a.city, dist = n.dist, brg = n.brg,
       rwyFt = longestRunwayFt(a) }
   end
-  nearest = list
+  return list
 end
+
+-- the nearest list for position f, worked out as a job of the frame scheduler (#106): the search can look at a
+-- thousand airports in a dense area (~2 ms) and reading the records found takes ~1 ms more, so it's a paced job
+-- (#111: spread over the second by how long the last searches took), due within NEAREST_EVERY_S (when the next one
+-- starts; a newer search replaces one not done yet)
+local function refresh(f)
+  local la, lo = f.lat, f.lon
+  scheduler.add({ id = 'nearest', name = 'nearest airports', inS = NEAREST_EVERY_S, pace = true,
+    co = function()
+      return makeList(airports.nearest(la, lo, NEAREST_N, filter, nil, coroutine.yield), coroutine.yield)
+    end,
+    onDone = function(list) nearest = list end,
+    onError = function(e) log('E', 'nearest airports: ' .. tostring(e)) end })
+end
+
+-- the list from a search's result (airports.nearest), at once (tests)
+function M.setNearest(found) nearest = makeList(found) end
 
 -- ---- called by the core ------------------------------------------------------------------------------
 

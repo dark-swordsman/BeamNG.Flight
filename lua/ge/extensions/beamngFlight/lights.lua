@@ -478,13 +478,13 @@ local function updateMaterials(api)
   end
   papiNow = { I = pI, Et = pEt, vis = vis, day = papiDay }
   -- (a newer pass replaces one not done yet: its values are the current ones)
-  scheduler.add({ id = 'lights:brightness', name = 'lights brightness', inS = CFG.materialsS,
+  scheduler.add({ id = 'lights:brightness', name = 'lights brightness', inS = CFG.materialsS, pace = true,
     co = function()
       local n = 0
-      for _, w in ipairs(writes) do
+      for i, w in ipairs(writes) do
         if setBrightness(w[1], w[2], w[3]) then
           n = n + 1
-          if n % WRITE_YIELD == 0 then coroutine.yield() end
+          if n % WRITE_YIELD == 0 then coroutine.yield(i / #writes) end
         end
       end
     end,
@@ -945,8 +945,8 @@ end
 -- inside a job: pause (the scheduler's yield), then wait (yield 'wait', a frame at a time) until the world is ready
 -- again; returns BeamNG.Earth's API. A rebase while a build waits drops the airport and its job (M.rebased), so a
 -- build never mixes coordinates from before and after one.
-local function pauseJob(waitFirst)
-  coroutine.yield(waitFirst and 'wait' or nil)
+local function pauseJob(waitFirst, progress)
+  coroutine.yield(waitFirst and 'wait' or progress)
   for _ = 1, MAX_WAIT_FRAMES do
     local api = worldReady()
     if api then return api end
@@ -1026,9 +1026,10 @@ local function build(a)
   local mat, p = MatrixF(true), vec3()
   local cam = core_camera.getPosition()
   local cost = 0
-  for _, l in ipairs(a.lights) do
+  for i, l in ipairs(a.lights) do
     if cost >= OBJ_YIELD then
-      api, cost = pauseJob(), 0
+      -- (the share done, for the scheduler's pacing: making objects is most of a build's work)
+      api, cost = pauseJob(false, 0.5 + 0.5 * i / #a.lights), 0
       cam = core_camera.getPosition()
     end
     cost = cost + ((l.set or l.papi) and STATIC_COST or 1)
@@ -1064,7 +1065,7 @@ end
 
 -- hand airport a's build to the scheduler, due by its distance (nearer first)
 function startBuild(a)
-  local ok, why = scheduler.add({ id = 'lights:' .. a.ident, name = 'lights build',
+  local ok, why = scheduler.add({ id = 'lights:' .. a.ident, name = 'lights build', pace = true,
     inS = math.max(BUILD_DUE_MIN_S, (a.dist or 0) / APPROACH_MPS),
     co = function() build(a) end,
     onError = function(e)

@@ -134,7 +134,7 @@ local function buildStations(yield)
   local list, count = {}, 0
   local byId = {}
   for k = 1, #fk do
-    if k % BUILD_YIELD_ROWS == 0 then yield() end
+    if k % BUILD_YIELD_ROWS == 0 then yield(k / #fk) end   -- (the share done: paces the job)
     local kind = KINDS[ft[k]]
     local i = fa[k]
     local id = kind and (airports.ident(i) .. ':' .. fk[k])
@@ -166,7 +166,7 @@ local building = false
 local function startBuild()
   building = true
   setStatus('inactive', 'building stations')
-  local ok, why = scheduler.add({ id = 'radio stations', name = 'radio stations', inS = BUILD_DUE_S,
+  local ok, why = scheduler.add({ id = 'radio stations', name = 'radio stations', inS = BUILD_DUE_S, pace = true,
     co = function() return buildStations(coroutine.yield) end,
     onDone = function(r)
       byFreq, nStations = r.byFreq, r.count
