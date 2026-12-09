@@ -47,7 +47,6 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
    as a separate GPL file beside our MIT code, or relicense (dark's call). Alternative: our own Klatt synthesizer in
    Lua or JS with pronunciations made at build time by espeak-ng: no GPL, game audio, much more work and a voice to
    tune again (#95).
-2. **The radio around it**: a minimal COM receiver (active / standby, the airport's ATIS frequency from our data)
-   as the first piece of the radio layer (#48): stations, receivers, audio panel, audio out. Shape to settle in a
-   radio spec, from real audio panels and receivers.
+2. **The radio around it**: docs/feature-specs/radio.md (draft): ATIS is a looping text station heard on COM 1,
+   its first slice.
 3. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.

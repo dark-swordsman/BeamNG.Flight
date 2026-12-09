@@ -1,7 +1,7 @@
 # Radios and automated voices: references
 
 How real automated weather broadcasts (ATIS, ASOS, AWOS) sound and are built, for ATIS (#61) and the radio layer
-(#48). Started 2026-12-08; the radio and audio panel sources come with the radio spec.
+(#48). Started 2026-12-08; receivers and audio panels at the end, for docs/feature-specs/radio.md.
 
 ## Automated voices
 
@@ -49,3 +49,42 @@ fixed message order; each maker supplied its own voice.
   end; silences between items 0.9-1.2 s (to -30 dB below the loud parts; heard as ~750 ms), between words within an
   item under 0.35 s, words mostly running together; band 300-2700 Hz with a sharp top; spectrum 15-18 dB stronger at
   300-400 Hz than at 1 kHz, falling steeply above 2 kHz.
+
+## Receivers, audio panels and stations
+
+For the radio system (docs/feature-specs/radio.md, #48). Added 2026-12-08.
+
+- **Aeronautical Information Manual (AIM)**, FAA, current edition, 4-1-13 "Automatic Terminal Information Service
+  (ATIS)". <https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_1.html>
+  - ATIS is "the continuous broadcast of recorded noncontrol information", on a discrete VHF frequency or a navaid's
+    voice channel: so it's always on, and tuning in mid-broadcast starts mid-message.
+  - Arrival ATIS: "normally a protected service volume of 20 NM to 60 NM from the ATIS site and a maximum altitude
+    of 25,000 feet AGL"; departure ATIS at most 5 NM and 100 ft AGL; usually receivable on the airport's surface.
+  - Updated with each official hourly and special weather report, and when the runway or approach in use changes
+    (new letter).
+- **GTR 225/225A/225B Pilot's Guide**, Garmin, 190-01182-00 Rev. D. <https://static.garmin.com/pumac/190-01182-00_d.pdf>
+  A typical panel-mounted COM radio.
+  - 1.1 (p. 1-1): 118.000 to 136.975 MHz in 25 kHz steps by default; 8.33 kHz steps as a configuration (Europe).
+  - 1.2 (p. 1-2): volume and automatic squelch on one knob; pressing it overrides the squelch ("SQ" shown).
+  - 2.1 (p. 2-1): a new frequency is tuned in the standby window (outer knob MHz, inner knob kHz) and made active with
+    the flip-flop key; tuning standby isn't blocked while transmitting; with a position source the nearest station's
+    identifier is shown for the tuned frequency.
+  - 2.2 (p. 2-2): monitor: listen to standby as well as active; when the active frequency receives a signal the radio
+    switches back to it.
+  - 2.5 (p. 2-5): holding flip-flop ~2 s puts the emergency channel (121.5) in active, the old active to standby.
+  - 3.2 (p. 3-2 to 3-6): recent and user frequency lists; database lookup of nearby airports', centres', flight
+    service and weather frequencies.
+- **PMA450B Pilot Guide**, PS Engineering, 202-450-0600 Rev. 11, April 2025.
+  <https://ps-engineering.com/assets/docs/PMA450B_PG.pdf> A typical audio selector panel.
+  - p. 3: when the panel is off or fails, the pilot's headset is wired straight to COM 1 (fail-safe).
+  - p. 3-4: the transmit buttons pick the COM the mic transmits on, and select that radio's receive too ("you will
+    never find yourself transmitting on a radio that you aren't listening to"); receive buttons add other radios to
+    listen to; the panel remembers a radio that was only being listened to.
+  - p. 4: split mode (pilot on COM 1, copilot on COM 2): a crew feature, not for us.
+  - p. 5: monitor mode: the radio selected for transmit mutes the other COM when it receives ("ATC communication will
+    instantly mute the weather broadcast").
+  - p. 6: NAV receiver audio (idents) selected by its own buttons.
+  - p. 7: marker beacon lamps and tones: outer 400 Hz dashes (blue), middle alternating (amber), inner 3000 Hz dots
+    (white); the receiver is always on, MKR selects its audio.
+- **Radio line of sight**: the usual approximation for VHF, range in NM about 1.23 × (√h1 + √h2) with the heights in
+  feet. Standard radio-horizon formula; secondary (no FAA document found yet that states it; to cite one).

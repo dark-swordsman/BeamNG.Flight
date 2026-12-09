@@ -9,8 +9,9 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #61 ATIS (first radio function, opens milestone 5): planned 2026-12-08 (docs/feature-specs/atis.md); start with
-   #95, the in-game speech engine (espeak-ng as plain JS)
+1. Radio system first (opens milestone 5; docs/feature-specs/radio.md, 2026-12-08), then ATIS on it:
+   #37 frequencies in our data, #97 radio core (COM 1, reception, audio out), #95 the in-game speech engine, then
+   #61 ATIS (docs/feature-specs/atis.md). Later in milestone 5: #99 radio panel UI, #98 NAV reception.
 2. #4 rudder / yaw damper
 
 Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
