@@ -102,6 +102,12 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   (`typeof WebAssembly` is undefined); plain JS is JIT-fast (one resonator over 20 s of 22 kHz audio: 26 ms; GE
   LuaJIT: 3 ms). So a synthesizer in JS or Lua is fast enough, but WASM builds (espeak-ng's) won't load. Web Audio
   plays through the browser's output, outside the game's volume sliders.
+- (2026-12-09, #95) Emscripten-compiled C runs very slowly in the UI browser. espeak-ng built to plain JS
+  (`-sWASM=0`, which is wasm2js output: large functions over typed arrays) synthesizes at about 0.35 s of UI-thread
+  time per second of speech in game, against 0.013 s in Node 22 (about 25 times slower); optimization levels (-O1 to
+  -Oz) make no difference. A plain JS loop is about 5 times slower there than in Node (2e7 integer steps over an
+  Int16Array: 866 ms against 165 ms). It's synchronous, so the whole UI stalls while it runs. The module loads fine
+  through `import()` (1.76 MB, 140 ms; from `executeJS` the URL needs `location.origin`, `local://local`).
 - (2026-12-08, #61) Web Audio from the UI is heard in game (tested by ear, native Linux, BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): it's its own OS audio
   stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
   master volume and keeps playing while the game is paused. Lua can read the volume settings
