@@ -158,11 +158,13 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   Messages app (and tasks, scoreboards, drag info), so a layout without it shows no messages at all. `inputHints` is
   the control hints. `ui_appLayouts.createLayout{ title, type, apps }` writes a new layout (file name from the title,
   lowercased, `_2`, `_3` added when taken).
-- (2026-12-08, #89) A mod's page in the game's own mod repository opens from Lua with
-  `core_repository.uiShowMod(modId)` (what the website's "open in game" links run, `core/commandhandler.lua`): it
-  hides the UI's menu state and goes to `menu.mods.details`. The id is the repository's (`modID` in `mods/db.json`,
-  e.g. `MP1FNK6XS`), not the forum's resource number (`modData.resource_id`); the page fetches it with
-  `core_repository.requestMod(modId)`.
+- (2026-12-08, #89) Menus since 0.40 go through the game's router: `extensions.ui_router.navigate(route, params)`
+  returns `{ success, reason, data }`; routes in `<game>/lua/ge/extensions/ui/router/routes/` (in a level, the pause
+  menu's: `pause.mods.details` with `{ modId }` opens a mod's repository page, Esc returns to the game). The older
+  way, `core_repository.uiShowMod(modId)` (what the website's "open in game" links still run), sends an Angular
+  `ShowMod` event that no longer opens anything. `core_repository` is only loaded while its menu is open;
+  `extensions.<name>` loads a module on demand. The repository's id is `modID` in `mods/db.json` (e.g.
+  `MP1FNK6XS`), not the forum's `modData.resource_id`.
 - (2026-12-08, #84) A `<select>` in a UI app doesn't open its dropdown (the game's UI draws off-screen and native
   popups never show): use a list of clickable rows instead.
 - (2026-12-07, #59) Far terrain is drawn coarser than it is: lights 0.6-3 m above BeamNG.Earth's ground height,

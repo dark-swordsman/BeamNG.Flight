@@ -119,6 +119,7 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   Starting a new issue or task: set the title, `set` its goals (clears the timer) and `start` the timer. During it,
   `split` as each goal is done, and change the list with `add` / `insert` / `edit` / `remove` (`set` would clear the
   timer). The API's address is in the gitignored `dev/goals.url`.
+- Check what you can yourself first, by script (`docs/TESTING.md`: recipes for the remote, UI events, screenshots).
 - Testing happens in game, by dark. Say exactly what to do and what they should see, and what to look for in
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself after a test.
 - Commit after each logical unit of work that works (a feature, a fix, a docs pass), without waiting to be asked.

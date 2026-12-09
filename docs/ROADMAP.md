@@ -9,20 +9,18 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. The 0.2.0 release (#82: notes there, dry run, full smoke test; the smoke test now checks the fresh layout and
-   Getting Started, #84)
-2. Milestone pass (dark, 2026-12-08; a fresh session): sort "Later" and the unassigned issues into new milestones by
+1. Milestone pass (dark, 2026-12-08; a fresh session): sort "Later" and the unassigned issues into new milestones by
    what most flight sims have (radios and ATIS, ILS and approaches, flight plans and navigation data, charts, airport
    features, schedules, ATC, traffic, systems...), checked against real avionics docs; agree them with dark, then
    update this file and GitHub's milestones.
-3. #61 ATIS (first radio function)
-4. #4 rudder / yaw damper
+2. #61 ATIS (first radio function)
+3. #4 rudder / yaw damper
 
 Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
 dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
 BeamNG.Earth's server).
 
-Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`. Status: 1 to 4 and 3b done (milestones closed 2026-12-08); 5 (approaches) not started.
+Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 out 2026-12-08 (#82). Status: 1 to 4 and 3b done (milestones closed 2026-12-08); 5 (approaches) not started.
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX 920 first, any `airplaneSurfaces` plane in principle. Knots, feet,
