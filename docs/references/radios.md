@@ -44,3 +44,8 @@ fixed message order; each maker supplied its own voice.
   - Default pauses (p. 27): about half a second after a period and a sixth of a second after a comma, at 200 wpm.
 - **Listening to real automated ATIS** (dark, LiveATC, 2026-12-08; secondary, by ear): no sentence intonation (no
   falling "full stop" at the end of items), about 750 ms of silence between items.
+- **Measured from a 28 s LAX automated ATIS recording** (LiveATC, 2026-12-09, info Q; secondary; recording kept
+  out of the repo): pitch median 97 Hz, 10-90% 82-150 Hz, low at the start and end of each item and falling at the
+  end; silences between items 0.9-1.2 s (to -30 dB below the loud parts; heard as ~750 ms), between words within an
+  item under 0.35 s, words mostly running together; band 300-2700 Hz with a sharp top; spectrum 15-18 dB stronger at
+  300-400 Hz than at 1 kHz, falling steeply above 2 kHz.
