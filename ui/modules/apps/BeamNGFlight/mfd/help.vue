@@ -145,7 +145,7 @@ const PAGES = [
   ["PLANS", "saved plans: SAVE, LOAD, INV (the way back)"],
   ["NRST", "nearest airports; double-click: direct-to"],
   ["DTO", "direct-to: type a code; HDG sets the heading bug"],
-  ["INFO", "an airport's details and runways"],
+  ["INFO", "an airport's details, runways and frequencies"],
   ["UTIL", "timers: generic, flight, departure"],
   ["SYS", "settings, radar altimeter zero, versions"],
   ["HELP", "this quick reference and the full guide"],

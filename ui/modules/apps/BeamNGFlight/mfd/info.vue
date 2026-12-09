@@ -1,5 +1,6 @@
 <!-- MFD page INFO: one airport in full ('BeamNGFlightAirportInfo', from airports.get in Lua): codes, place,
-     elevation, position, bearing and distance from the plane (worked out here, so they stay live), runways. -->
+     elevation, position, bearing and distance from the plane (worked out here, so they stay live), runways, radio
+     frequencies (weather first, then in the order a departure uses them; docs/references/radios.md). -->
 <template>
   <div class="info">
     <div v-if="!info" class="empty">no airport</div>
@@ -21,6 +22,14 @@
         <span class="size">{{ r.size }}</span>
         <span class="surf">{{ r.surface }}</span>
         <span class="lit">{{ r.lighted ? "lit" : "" }}</span>
+      </div>
+      <div class="label">FREQUENCIES</div>
+      <div v-if="!freqs.length" class="dim">none listed</div>
+      <!-- LATER: select one and put it in the COM's standby (#97), like a real unit's database lookup -->
+      <div v-for="(f, i) in freqs" :key="'f' + i" class="frq">
+        <b class="ftype">{{ f.type }}</b>
+        <span class="mhz">{{ f.mhz }}</span>
+        <span class="fname">{{ f.name }}</span>
       </div>
     </template>
   </div>
@@ -60,6 +69,25 @@ const runways = computed(() => arr(props.info.runways)
       lighted: r.lighted,
     }
   }))
+
+// Frequencies: weather broadcasts first (what you listen to before calling anyone), then clearance, ground, tower,
+// the common traffic frequencies of untowered fields, departure and approach; other types after, in the data's
+// order. Our choice: the COM guide in docs/references/radios.md (3.2.3) lists them by type but sets no order.
+// Types are OurAirports' free text, so a few spellings map to one place.
+const FREQ_ORDER = ["ATIS", "AWOS", "ASOS", "AFIS", "CLD", "CLNC", "DEL", "GND", "TWR", "TOWER", "CTAF", "UNIC",
+  "UNICOM", "A/G", "A/D", "DEP", "APP"]
+function freqRank(t) { const i = FREQ_ORDER.indexOf(t); return i < 0 ? FREQ_ORDER.length : i }
+// "118.075" from 118075 kHz
+function mhz(khz) { return num(khz) ? (khz / 1000).toFixed(3) : "---" }
+const freqs = computed(() => arr(props.info.freqs)
+  .map((f, i) => ({ f, i }))
+  .sort((a, b) => freqRank(a.f.type) - freqRank(b.f.type) || a.i - b.i)
+  .map(({ f }) => ({
+    type: f.type || "?",
+    mhz: mhz(f.khz),
+    // (often just the type again: "CTAF", "TWR")
+    name: f.name && f.name.toUpperCase() !== (f.type || "").toUpperCase() ? f.name : "",
+  })))
 </script>
 
 <style scoped>
@@ -76,4 +104,8 @@ i { font-style: normal; font-size: 11px; color: var(--bnf-dim); margin-right: 3p
 .size { width: 110px; }
 .surf { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }
 .lit { width: 22px; opacity: .7; }
+.frq { display: flex; gap: 8px; font-size: 12px; margin-top: 2px; }
+.ftype { width: 46px; }
+.mhz { width: 58px; font-variant-numeric: tabular-nums; }
+.fname { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }
 </style>

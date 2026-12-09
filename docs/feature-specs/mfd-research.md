@@ -84,7 +84,7 @@ reports its own way (the AP's `msg`, the airports' `reason`).
    networking later is a new source, not a new display.
 4. **One alert list** (above), instead of each part's own message field.
 5. **A wider nav database at build time**: `tools/build_airports.py` also keeps frequencies and navaids (data format
-   version 2), even before pages use them; the loader skips record types it doesn't know.
+   version 2), even before pages use them; the loader skips record types it doesn't know. Done (#37, 2026-12-08).
 6. **Ask BeamNG.Earth for map tiles in the API** (`mapTiles` for other mods), rather than using their internal call
    for years. A short GitHub issue to TecnaGamer.
 

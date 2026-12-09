@@ -25,7 +25,8 @@ You need BeamNG.drive, and for most features [BeamNG.Earth](https://github.com/T
    so the two don't load at once.
 2. **Build the airport data** once: `python3 tools/build_airports.py`. It downloads OurAirports' data and writes
    `lua/ge/extensions/beamngFlight/data/airports.tsv`, which is gitignored (releases build it fresh). With
-   BeamNG.Earth installed you can read its cached copy instead: `--from <folder with airports.csv and runways.csv>`.
+   BeamNG.Earth installed you can read its cached copy of the first two files instead (the frequencies and navaids
+   are still downloaded): `--from <folder with airports.csv and runways.csv>`.
 3. **Optional: the dev tools.** `dev/beamng_flight_dev/` is a separate, development-only mod; link it as
    `<user folder>/mods/unpacked/beamng_flight_dev`. Its UI app **Mod Dev Tools** reloads single parts of the mod with
    a click and has testing switches (infinite fuel, autopilot trace and others). It's never released.

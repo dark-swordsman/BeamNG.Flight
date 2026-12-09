@@ -1,14 +1,16 @@
--- Airports and runways from OurAirports (docs/feature-specs/airports.md). Loads data/airports.tsv, built by
--- tools/build_airports.py, a slice per frame: parsing it all at once froze the game for ~0.4 s (docs/QUIRKS.md).
--- Keeps only what lookups need per airport (ident, type, lat / lon, where its line is); the rest of a record is read
--- from the file text when asked for (get).
+-- Airports, their runways and radio frequencies from OurAirports (docs/feature-specs/airports.md). Loads
+-- data/airports.tsv, built by tools/build_airports.py (its docstring has the format), a slice per frame: parsing it
+-- all at once froze the game for ~0.4 s (docs/QUIRKS.md). Keeps only what lookups need per airport (ident, type,
+-- lat / lon, where its lines are); the rest of a record is read from the file text when asked for (get).
+-- Record types it doesn't know are skipped, so the builder can add new ones: the navaids' N lines (#20) are in the
+-- file already and not read yet.
 
 local M = {}
 
 local geo = require('beamngFlight/geo')
 
 local FILE = '/lua/ge/extensions/beamngFlight/data/airports.tsv'
-local FORMAT_VERSION = '1'
+local FORMAT_VERSION = '2'
 local SLICE_S = 0.004       -- parse time per frame while loading
 local CELL = 1              -- grid cell size, degrees of lat and lon
 
@@ -16,7 +18,8 @@ local log = function() end
 local status = { state = 'inactive', reason = 'not loaded' }
 local text, pos             -- the file, and where parsing is
 local n = 0
-local ident, kind, lat, lon, lineAt, rwFrom, rwTo = {}, {}, {}, {}, {}, {}, {}
+local ident, kind, lat, lon, lineAt = {}, {}, {}, {}, {}
+local kidsFrom, kidsTo = {}, {}  -- byte span of an airport's own lines (runways, frequencies) after its A line
 local codes = {}            -- upper-case ident / ICAO / IATA / GPS code -> airport index (first one wins)
 local grid = {}             -- cell key -> list of airport indices
 local t0
@@ -57,9 +60,9 @@ local function parseSlice()
         cell[#cell + 1] = n
         addCode(id, n); addCode(icao, n); addCode(iata, n); addCode(gps, n)
       end
-    elseif c == 82 and n > 0 then   -- 'R': belongs to airport n
-      if not rwFrom[n] then rwFrom[n] = pos end
-      rwTo[n] = e - 1
+    elseif (c == 82 or c == 70) and n > 0 then   -- 'R' (runway) or 'F' (frequency): belongs to airport n
+      if not kidsFrom[n] then kidsFrom[n] = pos end
+      kidsTo[n] = e - 1
     end
     pos = e + 1
     count = count + 1
@@ -77,13 +80,14 @@ function M.init(logFn)
     setStatus('error', 'no ' .. FILE .. ': run tools/build_airports.py')
     return
   end
-  local ver, built, nAp, nRw = s:match('^#beamngFlight%-airports\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t\n]*)')
+  local ver, built, nAp, nRw, nFq = s:match('^#beamngFlight%-airports\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t\n]*)\t?([^\t\n]*)')
   if ver ~= FORMAT_VERSION then
     setStatus('error', 'airports.tsv has format ' .. tostring(ver) .. ', expected ' .. FORMAT_VERSION ..
       ': run tools/build_airports.py')
     return
   end
-  log('I', string.format('airports: loading %s airports, %s runways (data built %s)', nAp, nRw, built))
+  log('I', string.format('airports: loading %s airports, %s runways, %s frequencies (data built %s)', nAp, nRw, nFq,
+    built))
   text, pos, t0 = s, (s:find('\n', 1, true) or #s) + 1, os.clock()
   setStatus('loading', nil)
 end
@@ -192,9 +196,12 @@ end
 local function str(s) return s ~= '' and s or nil end
 local function numOrNil(s) return tonumber(s) end
 
--- airport i in full: { ident, kind, name, lat, lon, elevFt, icao, iata, gps, country, city, runways = { ... } }
+-- airport i in full: { ident, kind, name, lat, lon, elevFt, icao, iata, gps, country, city, runways = { ... },
+-- freqs = { ... } }
 -- runway: { lengthFt, widthFt, surface, lighted, ends = { { ident, lat, lon, elevFt, hdg, displacedFt }, x2 } }
 -- (ends without coordinates have lat / lon nil: most small airports')
+-- frequency: { type ('TWR', 'ATIS', 'CTAF', ...: OurAirports' own words, upper case), khz (integer: 118075 for
+-- 118.075 MHz), name (its description, may be nil) }, in the data's order
 function M.get(i)
   if not (text and ident[i]) then return nil end
   local e = text:find('\n', lineAt[i], true) or #text + 1
@@ -202,17 +209,21 @@ function M.get(i)
   for v in (text:sub(lineAt[i], e - 1) .. '\t'):gmatch('([^\t]*)\t') do f[#f + 1] = v end
   local a = { index = i, ident = f[2], kind = f[3], name = f[4], lat = tonumber(f[5]), lon = tonumber(f[6]),
     elevFt = numOrNil(f[7]), icao = str(f[8]), iata = str(f[9]), gps = str(f[10]), country = str(f[11]),
-    city = str(f[12]), runways = {} }
-  if rwFrom[i] then
-    for line in text:sub(rwFrom[i], rwTo[i]):gmatch('[^\n]+') do
+    city = str(f[12]), runways = {}, freqs = {} }
+  if kidsFrom[i] then
+    for line in text:sub(kidsFrom[i], kidsTo[i]):gmatch('[^\n]+') do
       local r = {}
       for v in (line .. '\t'):gmatch('([^\t]*)\t') do r[#r + 1] = v end
       local function rwEnd(o)
         return { ident = str(r[o]), lat = numOrNil(r[o + 1]), lon = numOrNil(r[o + 2]), elevFt = numOrNil(r[o + 3]),
           hdg = numOrNil(r[o + 4]), displacedFt = numOrNil(r[o + 5]) }
       end
-      a.runways[#a.runways + 1] = { lengthFt = numOrNil(r[2]), widthFt = numOrNil(r[3]), surface = str(r[4]),
-        lighted = r[5] == '1', ends = { rwEnd(6), rwEnd(12) } }
+      if r[1] == 'R' then
+        a.runways[#a.runways + 1] = { lengthFt = numOrNil(r[2]), widthFt = numOrNil(r[3]), surface = str(r[4]),
+          lighted = r[5] == '1', ends = { rwEnd(6), rwEnd(12) } }
+      elseif r[1] == 'F' and tonumber(r[3]) then
+        a.freqs[#a.freqs + 1] = { type = r[2], khz = math.floor(tonumber(r[3])), name = str(r[4]) }
+      end   -- (other record types: skipped)
     end
   end
   return a

@@ -28,6 +28,14 @@ Proposal:
   code; runways: idents, length, width, surface, both ends' lat / lon / elevation / true heading / displaced
   threshold. Dropped: closed airports, balloon ports, closed runways. Heliports stay (dark: keep everything, filter in
   the UI); so do seaplane bases (the CL-215). 72,681 airports, 44,718 runways, 8.9 MB.
+- **Frequencies and navaids (#37, 2026-12-08, data format 2).** The tool also reads `airport-frequencies.csv` (each
+  airport's type, frequency, description, under its runways) and `navaids.csv` (VOR, NDB, DME, TACAN and pairings:
+  ident, type, name, position, elevation, frequency, DME channel and position, slaved and magnetic variation, usage,
+  power, associated airport; their own lines after all the airports, for #20). Frequencies are integers in kHz, so
+  they compare exactly; every positive one is kept, HF and military UHF too (a radio filters to its band). The
+  loader reads frequencies into `airports.get(i).freqs` and skips record types it doesn't know, so new ones don't
+  break it. The MFD's INFO page lists the frequencies. 29,685 frequencies, 11,008 navaids; 10.4 MB in all.
+  BeamNG.Earth's cache has only the first two CSVs: with `--from`, the others are downloaded.
 - **Not in git.** The file is generated (gitignored); `tools/release.sh` runs the tool so each release ships fresh
   data, and a dev runs it once after cloning. Committing it would add megabytes to the history at every refresh.
 - **Loaded in the background.** `beamngFlight/airports.lua`, run by the core, parses the file a slice per frame (4 ms each,

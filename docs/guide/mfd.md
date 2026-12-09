@@ -98,8 +98,10 @@ never changes the autopilot's mode: the autopilot follows it only in NAV.
 
 ## INFO
 
-One airport in full: its codes, place, elevation and position, its bearing and distance from you, and its runways
-(size, surface, lit or not). It shows the direct-to target, or the airport selected on NRST.
+One airport in full: its codes, place, elevation and position, its bearing and distance from you, its runways
+(size, surface, lit or not), and its radio frequencies: weather broadcasts first (ATIS, AWOS, ASOS), then clearance,
+ground, tower, the common traffic frequency and departure / approach, then the rest. The frequencies come from
+OurAirports and aren't complete for every airport. It shows the direct-to target, or the airport selected on NRST.
 
 - **DTO**: direct to this airport.
 - **NRST**: back to the nearest list.

@@ -74,6 +74,9 @@ For the radio system (docs/feature-specs/radio.md, #48). Added 2026-12-08.
   - 2.5 (p. 2-5): holding flip-flop ~2 s puts the emergency channel (121.5) in active, the old active to standby.
   - 3.2 (p. 3-2 to 3-6): recent and user frequency lists; database lookup of nearby airports', centres', flight
     service and weather frequencies.
+  - 3.2.3 (p. 3-4): database frequencies recalled by a station's identifier, then picked by frequency type, and put
+    in active or standby. Sets no order for the types: the MFD's INFO page (#37) lists weather first, then the order
+    a departure uses them (our choice).
 - **PMA450B Pilot Guide**, PS Engineering, 202-450-0600 Rev. 11, April 2025.
   <https://ps-engineering.com/assets/docs/PMA450B_PG.pdf> A typical audio selector panel.
   - p. 3: when the panel is off or fails, the pilot's headset is wired straight to COM 1 (fail-safe).
