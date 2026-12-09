@@ -42,3 +42,5 @@ fixed message order; each maker supplied its own voice.
     removes the phrase rise and fall. The guide's robot example is Harry flat at 90 Hz, `[:nh][:dv ap 90 pr 0]`.
     Harry's quickness 10 (slow pitch changes, a ~100 ms time constant).
   - Default pauses (p. 27): about half a second after a period and a sixth of a second after a comma, at 200 wpm.
+- **Listening to real automated ATIS** (dark, LiveATC, 2026-12-08; secondary, by ear): no sentence intonation (no
+  falling "full stop" at the end of items), about 750 ms of silence between items.
