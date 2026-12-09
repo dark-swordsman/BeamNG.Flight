@@ -45,6 +45,17 @@ Your idea:
 >
 > (or by default, with the manifest only choosing among several `.py` files: your call).
 >
+> **A separate decision for the program.** A companion is a different kind of risk from a mod: it runs on the PC
+> outside the game, with the player's full access (files, network, other programs). The install notice already says
+> so in one sentence, among the others. With two halves coming from one paste, I'd make the program its own choice:
+> - When a pasted repository includes a program, say so before it's added ("this repository includes a program that
+>   runs beside the game"), so the player knows what they're adding.
+> - Never install or start the companion together with the mod: it gets its own Install, with its own notice.
+> - Make that notice stand apart from the mod's (a warning style, its own short text: "This installs a program that
+>   runs on your computer outside the game. It can read and change your files and use the network, like any program
+>   you run. Install it only if you trust its author."), and for an added (unlisted) repository perhaps a second step,
+>   like a checkbox.
+>
 > Smaller points around it:
 > - After adding, the page could open the mod's card and say that its companion was added too.
 > - `add_repo` currently replaces every local entry of the repository with the new one
