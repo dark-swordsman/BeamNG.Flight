@@ -89,6 +89,15 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   (`require('socket')`), so a local UDP or TCP listener in GE works (our dev remote does that). The game's own
   external UI server (`ui_extApp`, setting `externalUI2`) would also take Lua from outside, but listens on all
   addresses (port 8084): not for development use.
+- (2026-12-08, #28) GE Lua can't reach the internet itself. LuaSocket outside 127.0.0.1 fails with `connect
+  restricted` (plain HTTP too); there's no LuaSec (`require('ssl')` isn't found); `os.execute` is a stub (returns 0,
+  runs nothing) and `io.popen` fails. The game's own libcurl (`core_online.download` / `apiCall` →
+  `SecureComm.apiCall`) answers only paths on api.beamng.com: a full `https://` URL to any host, api.beamng.com
+  included, never calls back (no log line either). So anything online goes through a program outside the game
+  on 127.0.0.1, as BeamNG.Earth's server does.
+- (2026-12-08, #28) Speech: the UI browser has `window.speechSynthesis`, but on the native Linux build it lists
+  0 voices (so nothing would speak); untested on Windows, where Chromium normally uses the system's voices. Lua can
+  play sound files through an `SFXEmitter` given a `fileName` (BeamNG.Earth's ambience.lua does).
 - (2026-12-04) GE Lua's `io.open` goes through the game's virtual file system: an absolute path outside it (a
   file in the home folder) reads as "No such file or directory", and `os.getenv('HOME')` is nil. Data from outside
   the game has to be put in a mod or the user folder first. `readFile(vfsPath)` read a 6.7 MB file in 7 ms; parsing
