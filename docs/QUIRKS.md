@@ -102,15 +102,15 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   (`typeof WebAssembly` is undefined); plain JS is JIT-fast (one resonator over 20 s of 22 kHz audio: 26 ms; GE
   LuaJIT: 3 ms). So a synthesizer in JS or Lua is fast enough, but WASM builds (espeak-ng's) won't load. Web Audio
   plays through the browser's output, outside the game's volume sliders.
-- (2026-12-08, #61) Web Audio from the UI is heard in game (tested by ear, native Linux): it's its own OS audio
+- (2026-12-08, #61) Web Audio from the UI is heard in game (tested by ear, native Linux, BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): it's its own OS audio
   stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
   master volume and keeps playing while the game is paused. Lua can read the volume settings
   (`settings.getValue('AudioMasterVol')`, `'AudioIntercomVol'`, ...) to follow them by hand.
-- (2026-12-08, #48) The UI's browser can't open a microphone: `navigator.mediaDevices` lists the audio inputs, but
+- (2026-12-08, #48) The UI's browser can't open a microphone (BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): `navigator.mediaDevices` lists the audio inputs, but
   `getUserMedia({audio: true})` is refused (`NotAllowedError: Permission denied`). A WebSocket to 127.0.0.1 never
   opens either (no event, no cancel line in the log), like `fetch` (2026-12-04). So voice in or out of the game goes
   through a program beside it, talking to GE Lua over LuaSocket on 127.0.0.1.
-- (2026-12-08, #61) The game's mixer has an Intercom channel (`AudioIntercomVol`, its own slider in the audio
+- (2026-12-08, #61) The game's mixer (BeamNG.drive 0.40.6) has an Intercom channel (`AudioIntercomVol`, its own slider in the audio
   options, default 0.8; `core/settings/audio.lua`) made for the rally co-driver's pacenotes:
   `Engine.Audio.intercomPlayPacenote({filename = ...})` plays a sound file on it and returns a channel id,
   `Engine.Audio.intercomStopPacenote(id)` stops it (`gameplay/rally/audioManager.lua`). Whole files only.
@@ -268,6 +268,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   Options (`run.args`, `options` with `arg` / `env`) and a local test list, `<data>/addons/local.json`, before it's
   listed. One file only: no pip packages beyond what their bundle has. Spec: BeamNG.Earth's `docs/ADDONS.md`
   ("Programs beside the game"). Live GPS (Leopri2008) is one. Game Lua can talk to it on 127.0.0.1 (LuaSocket).
+- (2026-12-08, #48; BeamNG.Earth 1.11.3, native Linux) A companion's Python (`--run-addon`) is a frozen CPython
+  3.12.16 with `ctypes`, `ssl`, `certifi`, `asyncio`, `threading`, `subprocess`, `sqlite3`, but without `audioop`
+  and `wave` (stripped). Its ctypes loads the system's sound libraries (PipeWire, Pulse, ALSA; Opus here, not
+  guaranteed). Moving data costs little: companion <-> GE Lua over TCP 127.0.0.1 ran at 118 MB/s in and 35 MB/s out
+  for ~1.5 ms of each frame; Lua -> UI (guihooks or executeJS, base64) ~6 ms of Lua per MB a frame, nothing lost up
+  to 1 MB a frame; UI -> Lua engineLua calls ran at only ~15 a second (the UI's animation frames). Numbers and
+  how to rerun: dev/companion_probe/README.md.
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
   (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta, v1.13 in 1.11.0-beta). `api.ready()`, `api.pose()` → `{ lat,
   lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
