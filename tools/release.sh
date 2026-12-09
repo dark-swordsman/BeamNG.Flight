@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release BeamNG.Flight: check, build beamng-flight.zip, tag it on main, publish a GitHub release with the zip.
+# Release BeamNG.Flight: check, build beamng-flight.zip, push main, tag it, publish a GitHub release with the zip.
 # Two channels (docs/RELEASING.md): dev builds for testers (X.Y.Z-dev.N, GitHub pre-releases) and stable releases
 # (X.Y.Z), the ones players get. A version with a suffix is always published as a pre-release, so a dev build can't
 # reach BeamNG.Earth's Add-ons page, which installs the newest non-prerelease release that has this asset.
@@ -83,7 +83,8 @@ if [ $prerelease = 0 ] && [ -z "$notes_file" ]; then
 fi
 if [ $dry = 0 ]; then
   git fetch -q origin main
-  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main differs from origin/main (push or pull first)"
+  # main may be ahead of GitHub (it's pushed below, once the checks and the build pass), never behind or diverged
+  git merge-base --is-ancestor origin/main HEAD || die "origin/main has commits main doesn't (pull first)"
   git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "tag $tag already exists"
   git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null && die "tag $tag already exists on GitHub"
 fi
@@ -151,6 +152,7 @@ if [ -z "$notes_file" ]; then   # (a dev build: its commits since the previous t
     git log --format='- %s' ${last:+"$last"..HEAD}; } > "$notes_file"
 fi
 
+git push origin main   # (the tag's commits on GitHub's main too, not only under the tag)
 git tag -a "$tag" -m "BeamNG.Flight $tag"
 git push origin "$tag"
 flags=()
