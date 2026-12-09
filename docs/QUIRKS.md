@@ -490,3 +490,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   one frame. Parsing in small slices still gives one ~15 ms slice now and then at a different place each run, with
   more of them when big tables grow as they fill (sizing them up front with LuaJIT's `table.new` left fewer): the
   heap's work, not ours.
+- (2026-12-09, #111 test) Flying low and fast over a dense area BeamNG.Earth hasn't cached (Chicago, ~111 mph near
+  KORD), the game dropped to ~15-30 fps while our part stayed ~2 ms a frame: the main thread was busy (~92% running,
+  little waiting for a core), BeamNG.Earth's own "perf drop" log line named its roads (~145 ms over 5 s) and sea +
+  trees (~139 ms) as it loaded the next block, and the engine counted ~16.5 ms of GE Lua plus ~5 ms of Lua GC a
+  frame. Denver, already cached, runs well. BeamNG.Earth's in-game loading wasn't built for 100-300 mph near the
+  ground; a pass on it later, #112.
