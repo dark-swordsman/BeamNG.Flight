@@ -9,8 +9,9 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. #106 frame scheduler (background work by deadline, one budget per frame; timing of every part). #61 ATIS done
-   2026-12-09 (real METARs, magnetic wind, runway in use); #108 voice quality on real messages, later.
+1. #111 move background work onto the frame scheduler (radio stations first, then the airport loader and lights).
+   #106 done 2026-12-09 (frame timing, dev page frame chart, scheduler with speech and nearest airports). #61 ATIS
+   done 2026-12-09; #108 voice quality on real messages, later.
 2. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
 3. #4 rudder / yaw damper
 
