@@ -112,10 +112,15 @@ end
 -- BeamNG.Earth (api.teleport: the world loads, the player is set down somewhere near, some seconds later), then lines
 -- up once the world is ready (onUpdate, given up after LINEUP_WAIT_S). How the placing works: spawn.safeTeleport(veh,
 -- pos, quatFromDir(forward, up)) with the forward direction from two points along the runway in game coordinates
--- (api.toGame), the height from api.groundHeight + 0.5 m (BeamNG.Earth's busparked.lua places its buses the same way).
+-- (api.toGame), the height from api.groundHeight + 1 m, as BeamNG.Earth sets down (core.lua placePlayer): the game
+-- puts the vehicle's position there and doesn't lower it (+3 m left the plane 3 m up). At + 0.5 m the plane fell
+-- through the world after the game was unpaused (2026-12-09; cause not pinned down: the plane's position point sits
+-- 0.63 m over its wheels, and a respawned vehicle reads a huge velocity for a frame, docs/QUIRKS.md). 2 s later it
+-- checks the plane isn't under the ground and logs an error if it is (while paused nothing moves yet).
 --   python3 dev/remote.py lua 'return beamngFlightDev_remote.lineUp("KAPA", "17L")'
 local LINEUP_WAIT_S = 60
 local lineUpWait = nil   -- { code, endId, dist, left (s) } while a teleport is under way
+local lineUpCheck = nil  -- { left (s), ground (z) }: the check after placing
 
 local function runwayEnd(code, endId)
   local A = beamngFlight_core and beamngFlight_core.airports()
@@ -145,7 +150,8 @@ local function placeOnRunway(e, o, dist)
   local x, y = x1 + ux * dist, y1 + uy * dist
   local z = api.groundHeight(x, y) or be:getSurfaceHeightBelow(vec3(x, y, veh:getPosition().z + 500))
   if not z or z < -1e6 then return 'no ground height there yet: call again' end
-  spawn.safeTeleport(veh, vec3(x, y, z + 0.5), quatFromDir(vec3(ux, uy, 0), vec3(0, 0, 1)))
+  spawn.safeTeleport(veh, vec3(x, y, z + 1), quatFromDir(vec3(ux, uy, 0), vec3(0, 0, 1)))
+  lineUpCheck = { left = 2, ground = z }
   veh:queueLuaCommand('input.event("parkingbrake", 1, 2)')
   return string.format('lined up on %s, %d m past the threshold', e.ident, dist)
 end
@@ -167,6 +173,17 @@ end
 
 -- the second half of lineUp after a teleport: the world ready and the player near the runway, then 2 s to settle
 local function stepLineUp(dt)
+  local c = lineUpCheck
+  if c then
+    c.left = c.left - dt
+    if c.left <= 0 then
+      lineUpCheck = nil
+      local veh = getPlayerVehicle(0)
+      local z = veh and veh:getPosition().z
+      if z and z < c.ground - 2 then out('E', string.format('remote: lineUp: the plane is %.1f m under the ground', c.ground - z))
+      elseif z then out('I', string.format('remote: lineUp: on the ground (position %.1f m over it)', z - c.ground)) end
+    end
+  end
   local w = lineUpWait
   if not w then return end
   w.left = w.left - dt
