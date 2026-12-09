@@ -7,9 +7,12 @@
 //   white noise -> the same band -+-> hiss level ------------------------------------------+-> squelch gate -+
 //                                 +-> crackle (pops) -------------------------------------+                 |
 //                                 +-> squelch tail (a burst as the squelch closes) -------------------------+-> volume -> master
-// - Station audio: a looping text station (ATIS, AWOS) will be spoken by the speech engine (#95); until then every
-//   text station plays one test clip (test-voice.ogg, made offline with the ATIS voice settings, dev/voice/README.md),
-//   starting where the broadcast is (ageS from Lua, game seconds), as a continuous broadcast does.
+// - Station audio: a looping text station (ATIS, AWOS) is spoken item by item (one sentence each, 600 ms apart). The
+//   speech engine renders the items in game Lua (lua/ge/extensions/beamngFlight/speech.lua); this only plays them.
+//   Lua describes the message (each item's key and length), so the broadcast's timing is known here before any sound:
+//   tuning in starts where the broadcast is (ageS from Lua, game seconds), mid-item if need be, as with a real
+//   continuous broadcast. Each item is asked for (speechWant) while the one before it plays, or at once on tuning in,
+//   and arrives as a WAV in base64 ('BeamNGFlightSpeech'), decoded by the browser. Kept for the next time round.
 // - Signal (0-1, from Lua): as it weakens, the voice gets quieter and the hiss louder (a real receiver's automatic gain
 //   turns up as the signal drops). Near the edge of reception it also breaks up, as a weak AM signal does:
 //   - flutter: the voice swells and dips a few times a second (reflections, the plane moving), deeper as it weakens;
@@ -25,9 +28,7 @@
 // The band and compressor settings come from the ATIS voice tuning (docs/feature-specs/atis.md "Radio path"); the
 // weak-signal effects are ours, tuned by ear (dark, 2026-12-09).
 import { reactive } from "vue"
-import { radioAudio, radio } from "../shared/common.js"
-
-const CLIP_URL = "/ui/modules/apps/BeamNGFlight/radio/test-voice.ogg"
+import { radioAudio, radio, speechWant } from "../shared/common.js"
 
 // the radio chain and the signal curve (dB, s, per s); tuned by ear (spec, Open 2)
 const AUDIO = {
@@ -53,12 +54,17 @@ const AUDIO = {
   tailChatterS: 0.05,      // a shorter one at each chatter dropout
 }
 const TICK_MS = 100, AHEAD_S = 0.25, MAX_EVENTS = 20   // the scheduler: how often, how far ahead, events per tick cap
+const SPEECH = {
+  keep: 32,                // spoken items kept decoded (a few seconds each; the test message has 7)
+  askAgainS: 1,            // an item asked for and not come is asked for again after this long
+}
 
 // what the UI knows of the radios: the last message from Lua (the RADIO page reads it later, #99), and trouble here
 export const RADIO = reactive({ msg: null, error: null })
 
 let ctx = null, master = null, noise = null, ticker = null
-let clip = null, clipLoading = null
+// spoken items: key -> AudioBuffer (oldest first, at most SPEECH.keep), and when each missing one was last asked for
+const items = new Map(), asked = new Map()
 // receiver key ('com1') -> its nodes, the station playing, and the scheduler's state
 const channels = {}
 
@@ -99,7 +105,7 @@ function band(input) {
 function makeChannel() {
   const g = () => ctx.createGain()
   const ch = { input: g(), voice: g(), flutter: g(), hiss: g(), crackle: g(), tail: g(), gate: g(), volume: g(),
-    src: null, stationId: null, open: false, signal: 0, receiving: false, nextFlutter: 0, nextChatter: 0,
+    srcs: [], stationId: null, msg: null, anchor: 0, starts: [], cycle: 0, planned: new Set(), open: false, signal: 0, receiving: false, nextFlutter: 0, nextChatter: 0,
     nextCrackle: 0 }
   const comp = ctx.createDynamicsCompressor()
   const c = AUDIO.compressor
@@ -127,32 +133,81 @@ function tail(ch, at, len) {
 }
 
 function stopSource(ch) {
-  if (ch.src) { try { ch.src.stop() } catch (e) { /* already stopped */ } ch.src.disconnect(); ch.src = null }
-  ch.stationId = null
+  for (const src of ch.srcs) { try { src.stop() } catch (e) { /* already stopped */ } src.disconnect() }
+  ch.srcs = []
+  ch.stationId = null; ch.msg = null; ch.planned.clear()
 }
 
-// the station's audio from where its broadcast is now (ageS: game seconds into it)
+// the station's broadcast from where it is now (ageS: game seconds into it): its message's timing, anchored to the
+// audio clock (anchor: the audio time the current round of the message began)
 function startSource(ch, station) {
   stopSource(ch)
   ch.stationId = station.id
-  if (!clip) return   // (started when the clip has loaded: apply() runs again then)
-  const src = ctx.createBufferSource()
-  src.buffer = clip; src.loop = true
-  src.connect(ch.input)
-  const at = ((Number(station.ageS) || 0) % clip.duration + clip.duration) % clip.duration
-  src.start(0, at)
-  ch.src = src
+  const m = station.source && station.source.message
+  const list = m && Array.isArray(m.items) ? m.items : []
+  if (!list.length) return   // (nothing to say: Lua reports why on the status line)
+  let t = 0
+  ch.starts = list.map(it => { const at = t; t += (Number(it.durS) || 0) + (Number(m.gapS) || 0); return at })
+  ch.cycle = t
+  ch.msg = list
+  const age = ((Number(station.ageS) || 0) % t + t) % t
+  ch.anchor = ctx.currentTime - age
+  planSpeech(ch)
 }
 
-function loadClip() {
-  if (clipLoading) return
-  clipLoading = fetch(CLIP_URL)
-    .then(r => { if (!r.ok) throw new Error(CLIP_URL + ": " + r.status); return r.arrayBuffer() })
-    .then(buf => ctx.decodeAudioData(buf))
-    .then(b => { clip = b; console.log("beamngFlight radio audio: test clip loaded, " + b.duration.toFixed(1) + " s");
-      for (const k in channels) channels[k].stationId = null   // (restart the sources now that there is audio)
-      if (RADIO.msg) apply(RADIO.msg) })
-    .catch(e => fail("loading the test clip", e))
+// The item playing now and the next one on a channel: started when their sound is here (joining mid-item if it came
+// late), asked for when it isn't. Each item of each round is started once (planned: "round:index").
+function planSpeech(ch) {
+  if (!ch.msg || !ch.cycle) return
+  const now = ctx.currentTime, n = ch.msg.length
+  const round = Math.floor((now - ch.anchor) / ch.cycle)
+  const within = now - ch.anchor - round * ch.cycle
+  let k = n - 1
+  for (let i = 0; i < n; i++) if (ch.starts[i] > within) { k = i - 1; break }
+  for (const [r, i] of [[round, k], k + 1 < n ? [round, k + 1] : [round + 1, 0]]) {
+    const it = ch.msg[i], id = r + ":" + i
+    if (ch.planned.has(id)) continue
+    const at = ch.anchor + r * ch.cycle + ch.starts[i], dur = Number(it.durS) || 0
+    if (at + dur <= now) continue   // (over already)
+    const buf = items.get(it.key)
+    if (!buf) {
+      const last = asked.get(it.key)
+      if (last === undefined || now - last > SPEECH.askAgainS) { asked.set(it.key, now); speechWant(it.key, at - now) }
+      continue
+    }
+    if (at > now + AHEAD_S) continue   // (started nearer the time)
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.connect(ch.input)
+    if (at >= now) src.start(at); else src.start(now, now - at)
+    src.onended = () => { ch.srcs = ch.srcs.filter(x => x !== src); src.disconnect() }
+    ch.srcs.push(src)
+    ch.planned.add(id)
+  }
+  if (ch.planned.size > 8) {   // (forget rounds long gone)
+    for (const id of ch.planned) if (Number(id.split(":")[0]) < round - 1) ch.planned.delete(id)
+  }
+}
+
+// 'BeamNGFlightSpeech': one item's sound from Lua (a WAV in base64), decoded by the browser, kept, then played by
+// whichever channel wants it
+export function speechItem(msg) {
+  if (!ctx || !msg || !msg.key || !msg.data) return
+  const key = msg.key
+  // base64 to bytes with the browser's own decoder (a fetch of a data: URL is refused in the game's UI, docs/QUIRKS.md);
+  // atob and a loop where it's missing (slow in the UI's JS: a few ms an item)
+  let bytes
+  try {
+    if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(msg.data)
+    else { const s = atob(msg.data); bytes = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) }
+  } catch (e) { fail("decoding speech item " + key, e); return }
+  ctx.decodeAudioData(bytes.buffer)
+    .then(b => {
+      items.delete(key); items.set(key, b); asked.delete(key)
+      while (items.size > SPEECH.keep) items.delete(items.keys().next().value)
+      for (const k in channels) planSpeech(channels[k])
+    })
+    .catch(e => fail("decoding speech item " + key, e))
 }
 
 // receiving stopped (station lost, tuned away, panel off): the weak-signal effects end, steady again
@@ -180,7 +235,7 @@ function apply(msg) {
     ch.open = open
     ch.signal = receiving ? s : 0
     if (receiving) {
-      if (ch.stationId !== st.id) startSource(ch, st)
+      if (ch.stationId !== st.id || (st.source && st.source.message && !ch.msg)) startSource(ch, st)
       if (!ch.receiving) { ch.receiving = true; ch.nextFlutter = ch.nextChatter = ch.nextCrackle = ctx.currentTime }
       glide(ch.voice.gain, dbToGain(AUDIO.voiceWeakDb * (1 - s)))
       glide(ch.hiss.gain, dbToGain(AUDIO.hissDb + (AUDIO.hissWeakDb - AUDIO.hissDb) * (1 - s)))
@@ -205,6 +260,7 @@ function tick() {
   for (const key in channels) {
     const ch = channels[key]
     if (!ch.receiving) continue
+    planSpeech(ch)
     const s = ch.signal
     if (ch.nextFlutter < now) ch.nextFlutter = now
     if (ch.nextChatter < now) ch.nextChatter = now
@@ -245,9 +301,9 @@ function tick() {
 
 // for tests (docs/TESTING.md): window.__bnfRadioInfo() through be:executeJS
 window.__bnfRadioInfo = () => ({
-  ctx: ctx ? ctx.state : "none", clip: clip ? clip.duration : null, error: RADIO.error,
+  ctx: ctx ? ctx.state : "none", items: [...items.keys()], error: RADIO.error,
   master: master ? master.gain.value : null,
-  channels: Object.fromEntries(Object.entries(channels).map(([k, c]) => [k, { station: c.stationId, playing: !!c.src,
+  channels: Object.fromEntries(Object.entries(channels).map(([k, c]) => [k, { station: c.stationId, playing: c.srcs.length,
     signal: c.signal, voice: c.voice.gain.value, hiss: c.hiss.gain.value, flutter: c.flutter.gain.value,
     gate: c.gate.gain.value, volume: c.volume.gain.value }])),
 })
@@ -276,7 +332,6 @@ export function startRadio() {
     RADIO.error = null
     radioAudio(null)
     radio("get")   // (the state now, rather than at Lua's next resend)
-    loadClip()
   } catch (e) { fail("starting", e) }
 }
 
@@ -287,4 +342,5 @@ export function stopRadio() {
   if (window.__bnfRadioCtx === ctx) window.__bnfRadioCtx = null
   ctx = null
   for (const k in channels) delete channels[k]
+  items.clear(); asked.clear()   // (decoded for the old context: asked for again)
 }

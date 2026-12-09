@@ -33,4 +33,6 @@ The game's port: `lua/ge/extensions/beamngFlight/klatt.lua` (the same synthesize
 go on each frame). `python3 dev/voice/klatt/compare.py` (after run.py) renders the items with both, checks them sample
 for sample (2026-12-09: identical or 1 step of 16 bits apart; 1 ms slices identical to one go) and prints the Lua
 cost (~3 ms of luajit per second of speech); `lua_dry.wav` is the Lua render to listen to. Keep the two in step
-until the prototype is retired.
+until the prototype is retired. `export_test.py` writes the items' espeak timing and pitch as game data
+(`lua/ge/extensions/beamngFlight/data/speech_test.lua`, pitch rounded to 0.1 Hz): what every text station says in
+game until the front end exists.

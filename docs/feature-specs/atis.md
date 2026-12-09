@@ -15,7 +15,8 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
     the FAA's recommended upper limit: source to find for docs/references/radios.md; the ASOS guide has 100). Heard
     with our own Klatt (#95): "perfect as is".
   - One synthesizer call per ATIS item, ending in a full stop: the voice starts low, rises and falls at the end of
-    each item, as the real one does. 750 ms of silence between items (measured 0.9-1.2 s to -30 dB; heard as
+    each item, as the real one does. 600 ms of silence between items (dark, 2026-12-09, by ear in game; first set to
+    750: measured 0.9-1.2 s to -30 dB, heard as
     ~750 ms).
   - Tone: EQ to `dev/voice/target_ltas.tsv` (about +18 dB at 300-400 Hz and +9 at 500 relative to 1 kHz, -7 at
     2 kHz, -16 at 2.5 kHz).

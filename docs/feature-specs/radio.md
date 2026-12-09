@@ -5,7 +5,7 @@ One radio system that every radio feature plugs into: ATIS first (#61), then nav
 where the mic goes, and the UI plays it through a radio-sounding chain. Sources: `docs/references/radios.md`.
 
 Status: agreed with dark, 2026-12-08 (reception rate proposed). First slice built (#97, 2026-12-09): stations,
-reception, COM 1 and the audio out; a test clip stands in for the voice until #95, tuning by a dev command until
+reception, COM 1 and the audio out; tuning by a dev command until
 #99 (dark's choices).
 
 ## How real units do it (what we follow)
@@ -108,8 +108,10 @@ guihooks (cheaper than executeJS at size; ~270 bytes a frame per voice at 60 fps
 
 - `lua/ge/extensions/beamngFlight/radio.lua`: stations (from the airport data and other parts), reception, receivers,
   audio panel, settings and volume; one part in core's `pcall`, reporting `inactive` with a reason.
-- UI: a radio audio module (no app on screen needed, like the mod's other UI code), owning the AudioContext, the
-  channels and the speech engine (#95).
+- `lua/ge/extensions/beamngFlight/speech.lua` + `klatt.lua`: the speech engine (#95), in game Lua: renders each
+  item of a text station's message when the UI asks for it, sends it as a WAV in base64 ('BeamNGFlightSpeech').
+- UI: a radio audio module (no app on screen needed, like the mod's other UI code), owning the AudioContext and the
+  channels; it plays the spoken items, it doesn't make them.
 - Companion (later): `companion/` in the repo, released as its own asset for BeamNG.Earth's Add-ons page.
 
 ## First slice (for #61)

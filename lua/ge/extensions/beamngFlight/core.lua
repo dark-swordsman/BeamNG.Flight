@@ -38,6 +38,10 @@ package.loaded['beamngFlight/cabin'] = nil
 local cabin = require('beamngFlight/cabin')     -- cabin sound filter (SYS DEBUG)
 package.loaded['beamngFlight/radio'] = nil
 local radio = require('beamngFlight/radio')     -- stations, reception, COM receivers (#97)
+package.loaded['beamngFlight/klatt'] = nil
+package.loaded['beamngFlight/data/speech_test'] = nil
+package.loaded['beamngFlight/speech'] = nil
+local speech = require('beamngFlight/speech')   -- the radio's voice, rendered here, played by the UI (#95)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -74,6 +78,7 @@ local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and th
 local UI_LAYOUTS_EVENT = 'BeamNGFlightLayouts'     -- the UI layouts for the Getting Started panel, when asked
 local UI_PLANES_EVENT = 'BeamNGFlightPlanes'       -- the planes to start with, for the Getting Started panel, when asked
 local UI_RADIO_EVENT = 'BeamNGFlightRadio'         -- the radios and what they hear (radio.lua), when it changes
+local UI_SPEECH_EVENT = 'BeamNGFlightSpeech'       -- one spoken item's samples (speech.lua), when the UI asked for it
 local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
@@ -549,6 +554,12 @@ function M.radio(cmd, a, n)
   if not ok or err then airportsMsg, airportsIn = ok and err or tostring(err), 0 end
 end
 
+-- the UI's radio audio needs a spoken item (speech.lua) in about inS seconds: sent on 'BeamNGFlightSpeech' when made
+function M.speechWant(key, inS)
+  local ok, err = pcall(speech.want, key, inS)
+  if not ok then log('E', 'speech.want: ' .. tostring(err)) end
+end
+
 -- the UI's radio audio reports trouble (or nil: fine); shown on the PFD's status line through radio.status()
 function M.radioAudio(err)
   local ok, e = pcall(radio.audioError, err)
@@ -599,7 +610,11 @@ function M.onExtensionLoaded()
   local lok, lerr = pcall(lights.init, function(level, msg) log(level, msg) end, airports)
   if not lok then log('E', 'lights.init: ' .. tostring(lerr)) end
   pcall(layout.init, function(level, msg) log(level, msg) end, settings)
-  local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings)
+  local sok, serr = pcall(speech.init, function(level, msg) log(level, msg) end, function(key, rate, n, data)
+    guihooks.trigger(UI_SPEECH_EVENT, { key = key, rate = rate, n = n, data = data })
+  end)
+  if not sok then log('E', 'speech.init: ' .. tostring(serr)) end
+  local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech)
   if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
 end
 
@@ -689,6 +704,7 @@ function M.onUpdate(dtReal, dtSim)
     -- the radios (a part of their own): reception, and their state to the UI when it changed. Sent whether or not the
     -- panel said hello: the radio's sound lives in the UI and should follow a tuning at once.
     local rok, rerr = pcall(function()
+      speech.update()
       radio.update(dtReal, dtSim, state.fields, shared.paused)
       local msg = radio.message(dtReal)
       if msg then guihooks.trigger(UI_RADIO_EVENT, msg) end
@@ -698,6 +714,10 @@ function M.onUpdate(dtReal, dtSim)
     local rs = radio.status()
     if lastRadioErr or rs.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'radio', name = 'Radio', state = 'error', reason = lastRadioErr or rs.reason }
+    end
+    local ss = speech.status()
+    if ss.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'speech', name = 'Speech', state = 'error', reason = ss.reason }
     end
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()

@@ -214,6 +214,9 @@ export function radio(cmd, a, n) {
 }
 // the radio's audio out reports trouble (radio/radio.js; null when fine), shown on the PFD's status line
 export function radioAudio(err) { core("radioAudio", [err ? JSON.stringify(String(err)) : "nil"]) }
+// the radio's audio out needs a spoken item (lua/ge/extensions/beamngFlight/speech.lua) in about inS seconds; it comes
+// back on 'BeamNGFlightSpeech'
+export function speechWant(key, inS) { core("speechWant", [JSON.stringify(String(key)), String(Math.max(0, Number(inS) || 0))]) }
 // the autopilot: beamngFlight_core.ap(cmd, number) (lua/ge/extensions/beamngFlight/autopilot.lua)
 export function ap(cmd, arg) { core("ap", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
 // a plane mod's page in the game's mod repository, by its repository id (the HELP page's plane links, #89):

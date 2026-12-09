@@ -51,7 +51,7 @@ local VOLUMES = {
 local KIND_NAMES = { atis = 'ATIS', awos = 'AWOS', asos = 'ASOS' }
 
 local log = function() end
-local airports, settings
+local airports, settings, speech
 local status = { state = 'inactive', reason = 'not started' }
 local byFreq = nil             -- kHz -> { station, ... }; built once the airports are loaded
 local nStations = 0
@@ -199,8 +199,8 @@ end
 
 -- ---- API ---------------------------------------------------------------------------------------------
 
-function M.init(logFn, airportsMod, settingsMod)
-  log, airports, settings = logFn or log, airportsMod, settingsMod
+function M.init(logFn, airportsMod, settingsMod, speechMod)
+  log, airports, settings, speech = logFn or log, airportsMod, settingsMod, speechMod
   load()
   setStatus('inactive', 'airports not loaded')
 end
@@ -254,11 +254,13 @@ function M.message(dtReal)
       station = st and {
         id = st.id, kind = st.kind, ident = st.ident, name = st.name, khz = st.khz,
         label = st.ident .. ' ' .. KIND_NAMES[st.kind],
-        -- how its audio is made: a looping text message (#95 speaks it; until then the UI plays a test clip). ageS:
-        -- game seconds into the broadcast, so where the message is follows the game clock.
+        -- how its audio is made: a looping text message, spoken item by item by the speech engine (speech.lua; the
+        -- UI asks for each item before it plays it). Until the front end exists every station says the test
+        -- message. ageS: game seconds into the broadcast, so where the message is follows the game clock.
         -- LATER: speech plays at real speed while ageS follows game time; on slow motion or a time jump, re-sync at
         -- the next item boundary or ignore it (spec, Open 1)
-        source = { type = 'text', loop = true, text = nil }, ageS = simT + st.ageOffset,
+        source = { type = 'text', loop = true, message = speech and speech.testMessage() or nil },
+        ageS = simT + st.ageOffset,
       } or nil }
   end
   return { status = M.status(), rx = rx, panel = panel, master = paused and 0 or master, paused = paused,
