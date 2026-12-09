@@ -60,6 +60,7 @@
   <summary>Frame times <span class="n">(our parts, frame by frame: the last 600 frames)</span></summary>
   <div class="bar" id="ftLegend"></div>
   <div class="bar">
+    <button id="ftPause" title="freeze the chart (space); the data tree below keeps going">Pause chart</button>
     <span class="stat" id="ftStats"></span>
     <label>scale <select id="ftScale"><option value="0" selected>auto</option><option>2</option><option>5</option><option>10</option><option>20</option><option>50</option></select> ms</label>
   </div>
@@ -144,7 +145,7 @@ pauseBtn.onclick = () => {
   pauseBtn.textContent = paused ? "Resume" : "Pause"
   pauseBtn.classList.toggle("on", paused)
   if (!paused && !timer) poll()
-  if (!paused && !ftTimer) ftPoll()
+  if (!paused && !ftPaused && !ftTimer) ftPoll()
 }
 poll()
 // ---- frame times (#106): /frames.json?since=N gives the frames after N as [seq, game ms, ours ms, part ms...] with
@@ -155,7 +156,7 @@ const ftEl = id => document.getElementById(id)
 const ftCss = getComputedStyle(ftEl("ft"))
 const ftColor = name => ftCss.getPropertyValue("--s-" + name).trim()
 const ftSeries = FT_NAMED.concat(["other"])
-let ftNames = [], ftFrames = [], ftSeq = 0, ftTimer = null, ftView = null
+let ftNames = [], ftFrames = [], ftSeq = 0, ftTimer = null, ftView = null, ftPaused = false
 
 // a frame's ms per series: [ours, game, by series...]
 function ftSplit(f) {
@@ -268,7 +269,7 @@ function ftRender() {
 }
 async function ftPoll() {
   ftTimer = null
-  if (paused) return
+  if (paused || ftPaused) return
   try {
     const r = await fetch("/frames.json?since=" + ftSeq, { cache: "no-store" })
     const d = await r.json()
@@ -279,8 +280,22 @@ async function ftPoll() {
     if (ftFrames.length > FT_KEEP) ftFrames.splice(0, ftFrames.length - FT_KEEP)
     if (ftEl("ft").open) ftRender()
   } catch (e) { /* the state poll reports a game that doesn't answer */ }
-  if (!paused) ftTimer = setTimeout(ftPoll, 250)
+  if (!paused && !ftPaused) ftTimer = setTimeout(ftPoll, 250)
 }
+// pause / play the chart alone (frozen as it is, to hover a spike); playing again, it catches up with the frames the
+// game still keeps (its last 600), so a long pause leaves a jump in time at that point
+function ftTogglePause() {
+  ftPaused = !ftPaused
+  const b = ftEl("ftPause")
+  b.textContent = ftPaused ? "Play chart" : "Pause chart"
+  b.classList.toggle("on", ftPaused)
+  if (!ftPaused && !paused && !ftTimer) ftPoll()
+}
+ftEl("ftPause").onclick = ftTogglePause
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.target.closest("input, select, button, textarea")) return
+  e.preventDefault(); ftTogglePause()
+})
 // hover: the frame under the pointer and what it was made of
 ftEl("ftFrames").addEventListener("mousemove", e => {
   const geo = ftEl("ftFrames")._geo, tip = ftEl("ftTip")
