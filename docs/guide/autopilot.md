@@ -42,7 +42,8 @@ These need a profile for the plane ([Planes](planes.md#what-a-plane-without-a-pr
 
 - **PIT** (the default): holds the pitch.
 - **ALT**: holds the altitude you were at when you pressed it, **not** the altitude bug.
-- **VS**: climbs or descends at the vertical speed bug.
+- **VS**: climbs or descends at the vertical speed bug. Pressing VS sets the bug to the vertical speed you have then
+  (rounded to 100 ft/min), as real units do: in level flight that's 0, so set the bug to the rate you want after.
 - **FLC** (flight level change): climbs or descends toward the altitude bug, holding the speed bug with pitch. You set
   the power, and the power decides how fast it climbs. With SPD on, the throttle goes to full for a climb or idle for a
   descent (the PFD shows `THR CLB` / `THR IDLE`).

@@ -98,8 +98,11 @@ their corners and sizes.
 3. Take off and climb away by hand.
 4. Engage the autopilot with **Alt+1** or the panel's **AP** button. It holds the wings level and the current pitch.
 5. Set the heading bug (Alt+H / Alt+J, or scroll on the HDG row) and press **HDG** (Alt+2) to turn to it.
-6. Set the altitude bug (Alt+Page Up / Page Down) and press **VS** (Alt+4) or **FLC** (Alt+5) to climb or descend to it.
-   It levels off at the bug by itself.
+6. Set the altitude bug (Alt+Page Up / Page Down), then climb or descend to it with either mode; both level off at
+   the bug by themselves.
+   - **FLC** (Alt+5): climbs or descends at the speed bug; set the power and the climb follows.
+   - **VS** (Alt+4): starts at the vertical speed you have when you press it (0 in level flight), so then set the
+     vertical speed bug to the rate you want (Alt+Home / Alt+End, or scroll on the VS row), e.g. +1000 ft/min.
 7. To fly to an airport: on the MFD's **NRST** page, double-click an airport (direct-to), then press **NAV** on the
    autopilot panel.
 
