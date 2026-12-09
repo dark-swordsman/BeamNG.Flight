@@ -144,7 +144,9 @@ const P2 = resonator(true), P3 = resonator(true), P4 = resonator(true), P5 = res
 const tilt = { y: 0 }
 const out = new Float32Array(N)
 let phase = 0, prevCasc = 0, prevPar = 0, seed = 12345
-const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1 }
+// Park-Miller generator: the product stays below 2^53, so it's exact in doubles and the Lua port (lua/ge/extensions/
+// beamngFlight/klatt.lua) gets the very same noise
+const noise = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1 }
 const OQ = 0.6
 NP.set(270, 100)
 for (let fi = 0; fi < nf; fi++) {

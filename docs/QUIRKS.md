@@ -108,6 +108,8 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   -Oz) make no difference. A plain JS loop is about 5 times slower there than in Node (2e7 integer steps over an
   Int16Array: 866 ms against 165 ms). It's synchronous, so the whole UI stalls while it runs. The module loads fine
   through `import()` (1.76 MB, 140 ms; from `executeJS` the URL needs `location.origin`, `local://local`).
+- (2026-12-09, #95) In GE Lua `os.clock()` is a high-resolution wall clock, the same as `os.clockhp()` (two calls
+  gave 45654.101356 and 45654.101360), not standard Lua's process CPU time: fine for time slices within a frame.
 - (2026-12-08, #61) Web Audio from the UI is heard in game (tested by ear, native Linux, BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): it's its own OS audio
   stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
   master volume and keeps playing while the game is paused. Lua can read the volume settings

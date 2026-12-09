@@ -28,3 +28,9 @@ Setup: a native espeak-ng 1.52.0 build (static libraries), in a short path (its 
     python3 dev/voice/klatt/run.py /tmp/espeak-flight/native
 
 (espeak-ng is GPL-3; `pho.c` links it and is a development tool only, never shipped.)
+
+The game's port: `lua/ge/extensions/beamngFlight/klatt.lua` (the same synthesizer as a render job that can stop and
+go on each frame). `python3 dev/voice/klatt/compare.py` (after run.py) renders the items with both, checks them sample
+for sample (2026-12-09: identical or 1 step of 16 bits apart; 1 ms slices identical to one go) and prints the Lua
+cost (~3 ms of luajit per second of speech); `lua_dry.wav` is the Lua render to listen to. Keep the two in step
+until the prototype is retired.
