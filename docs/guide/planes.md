@@ -11,11 +11,14 @@ autopilot can fly it.
 
 | Plane (vehicle name) | Instruments | Autopilot lateral (ROL, HDG, NAV) | Vertical (PIT, ALT, VS, FLC) | SPD |
 |---|---|---|---|---|
-| Strato HMX-105 (`aerobatic`) | ✅ | ✅ | ✅ | ✅ |
-| Canadair CL-215 (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) |
-| Avro Arrow (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ |
-| Spitfire (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ |
+| [Strato HMX 920](https://www.beamng.com/resources/40510/) (`aerobatic`) | ✅ | ✅ | ✅ | ✅ |
+| [Canadair CL-215](https://www.beamng.com/resources/34582/) (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) |
+| [Avro Arrow](https://www.beamng.com/resources/2570/) (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ |
+| [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ |
 | Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) |
+
+A plane's name links to its mod page. In the game (the MFD's HELP page), clicking it opens the mod in the game's own
+mod repository, where you can subscribe to it.
 
 The Strato and the CL-215 are the planes flown most; the others have had less testing. The autopilot panel shows which
 profile is in use next to the NAV button once it's engaged.

@@ -6,6 +6,7 @@
 -- throttledown from the keys.
 return {
   name = 'Spitfire',
+  mod = { id = 'MA94BNHKU', resource = 31314 },
   controls = { roll = 'roll', pitch = 'pitch', held = true },
   throttle = { lever = { 'throttlespit', 'throttle' }, pilot = { 'throttleup', 'throttledown' } },
   rollSign = 1,

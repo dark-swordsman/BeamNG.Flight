@@ -77,7 +77,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue"
-import { HELP, SETTINGS, WELCOME } from "../shared/common.js"
+import { HELP, SETTINGS, WELCOME, showMod } from "../shared/common.js"
 import { GUIDE } from "./guide.js"
 
 const CHAPTERS = [{ id: "quick", title: "Quick reference" }].concat(GUIDE)
@@ -106,10 +106,13 @@ function step(d) {
   const c = CHAPTERS[at.value + d]
   if (c) { go(c.id); nextTick(() => { if (text.value) text.value.scrollTop = 0; saveTop() }) }
 }
-// links in the text: one between chapters jumps; one out of the guide does nothing (its title shows the address)
+// links in the text: one between chapters jumps; a plane mod's (a.mod, #89) opens its page in the game's mod
+// repository; any other out of the guide does nothing (its title shows the address)
 function click(e) {
-  const a = e.target && e.target.closest && e.target.closest("a.go")
-  if (a) go(a.dataset.go)
+  const a = e.target && e.target.closest && e.target.closest("a.go, a.mod")
+  if (!a) return
+  if (a.classList.contains("mod")) showMod(a.dataset.mod)
+  else go(a.dataset.go)
 }
 // wide enough for the menu beside the text: the page's width in em of its own font, kept current as the MFD is resized
 const main = ref(null), docked = ref(false)
@@ -196,7 +199,7 @@ p { margin: 3px 0; }
 .dim { color: var(--bnf-dim); }
 
 /* links: between chapters (jump), and out of the guide (the address on hover; the game won't open it) */
-.text :deep(a.go), a.open { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
+.text :deep(a.go), .text :deep(a.mod), a.open { color: var(--bnf-bug); cursor: pointer; text-decoration: underline; }
 .text :deep(a.ext) { text-decoration: underline dotted; cursor: help; }
 /* the converted guide (guide.js): ## is h4, ### is h5 */
 .md :deep(h4) { margin: 12px 0 4px; font-size: 13px; letter-spacing: .04em; color: var(--bnf-bug); }

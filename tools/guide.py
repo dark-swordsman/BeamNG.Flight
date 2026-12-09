@@ -13,6 +13,10 @@ Only the Markdown the guide uses is understood: headings (#, ##, ###), paragraph
 by indent), tables, **bold**, *italic*, `code`, [links](...) and <a id="..."></a> anchors. Anything else (code
 blocks, quotes, images, other HTML) stops the build with the file and line, so nothing silently goes missing. Links
 between chapters must point at a chapter and heading that exist.
+
+A link to a plane mod's forum page (https://www.beamng.com/resources/<resource>/) whose resource a plane profile
+names (lua/ge/extensions/beamngFlight/planes/<model>.lua, mod = { id, resource }) becomes an in-game link to that
+mod's page in the game's mod repository (help.vue -> core.lua showMod; #89). On GitHub it stays the forum link.
 """
 import html
 import json
@@ -23,6 +27,23 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "docs", "guide")
 OUT = os.path.join(ROOT, "ui", "modules", "apps", "BeamNGFlight", "mfd", "guide.js")
+PLANES = os.path.join(ROOT, "lua", "ge", "extensions", "beamngFlight", "planes")
+FORUM = re.compile(r"https://www\.beamng\.com/resources/(?:[\w-]+\.)?(\d+)/?")
+
+
+def plane_mods():
+    """{forum resource: repository mod id} from the plane profiles' mod = { id = '...', resource = N } lines."""
+    out = {}
+    for name in sorted(os.listdir(PLANES)):
+        if name.endswith(".lua"):
+            with open(os.path.join(PLANES, name), encoding="utf-8") as f:
+                m = re.search(r"\bmod = \{ id = '([0-9A-Z]+)', resource = (\d+)", f.read())
+            if m:
+                out[m[2]] = m[1]
+    return out
+
+
+MODS = plane_mods()
 
 
 class GuideError(Exception):
@@ -95,6 +116,11 @@ class Chapter:
 
     def link(self, text, url):
         label = self.inline(text)
+        m = FORUM.fullmatch(url)
+        if m and m[1] in MODS:
+            # a plane mod's forum page: in the game, its page in the game's own mod repository
+            return (f'<a class="mod" data-mod="{MODS[m[1]]}" title="open its page in the game\'s mod repository">'
+                    f'{label}</a>')
         if re.match(r"https?://", url):
             # the game can't open it: show where it goes on hover, and mark it as outside the guide
             return f'<a class="ext" title="{html.escape(url)}">{label}</a>'

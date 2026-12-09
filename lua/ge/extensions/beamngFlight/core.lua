@@ -70,6 +70,7 @@ local UI_PLAN_EVENT = 'BeamNGFlightPlan'   -- the flight plan (nav.plan), when i
 local UI_CATALOG_EVENT = 'BeamNGFlightPlans'   -- the saved plans (nav.catalog), when the MFD asks or they change
 local UI_SETTINGS_EVENT = 'BeamNGFlightSettings'   -- the user's settings and the versions (SYS page), when asked
 local UI_LAYOUTS_EVENT = 'BeamNGFlightLayouts'     -- the UI layouts for the Getting Started panel, when asked
+local UI_PLANES_EVENT = 'BeamNGFlightPlanes'       -- the planes to start with, for the Getting Started panel, when asked
 local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
@@ -435,6 +436,56 @@ function M.raZero(cmd)
   end)
   if not ok then log('E', 'raZero ' .. tostring(cmd) .. ': ' .. tostring(err)) end
   airportsMsg, airportsIn = ok and err or tostring(err), 0
+end
+
+-- The planes to start with, for the Getting Started panel (#89): every plane profile with mod.suggest, in its order (planes/,
+-- also those from other mods' folders, #73), with whether the plane is installed (its /vehicles/<model> folder).
+-- Answered with UI_PLANES_EVENT { planes = { { model, name, id, installed } } } or { error }.
+function M.planes()
+  local out = {}
+  local ok, err = pcall(function()
+    for _, path in ipairs(FS:findFiles('/lua/ge/extensions/beamngFlight/planes/', '*.lua', 0, false, false) or {}) do
+      local model = path:match('([^/]+)%.lua$')
+      local mod = 'beamngFlight/planes/' .. tostring(model)
+      package.loaded[mod] = nil   -- (read fresh, as the autopilot does: an edited profile counts at once)
+      local pok, p = pcall(require, mod)
+      if not pok then log('E', 'planes: ' .. mod .. ': ' .. tostring(p))
+      elseif type(p) == 'table' and type(p.mod) == 'table' and p.mod.suggest and p.mod.id then
+        out[#out + 1] = { model = model, name = p.name or model, id = p.mod.id, order = tonumber(p.mod.suggest) or 99,
+          installed = FS:directoryExists('/vehicles/' .. model .. '/') or false }
+      end
+    end
+    table.sort(out, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.name < b.name end)
+  end)
+  if not ok then log('E', 'planes: ' .. tostring(err)) end
+  guihooks.trigger(UI_PLANES_EVENT, ok and { planes = out } or { error = tostring(err) })
+end
+
+-- A plane mod's page in the game's own mod repository (#89): the plane links on the HELP page and Getting Started
+-- (planes/<model>.lua's mod.id; tools/guide.py puts them into the guide). The game can't open web pages, but its
+-- repository shows a mod by its id, with a one-click subscribe. Since 0.40 the menus go through the game's router
+-- (ui_router.navigate; in a level the pause menu's route, whose Back leads to the pause menu's system page):
+-- <game>/lua/ge/extensions/ui/router/routes/pause.lua and mods.lua. core_repository.uiShowMod, what the website's
+-- "open in game" links run, sends an old Angular event that no longer gets there (tested 2026-12-08): kept only as
+-- the fallback for a game without the router. extensions.<name> loads a module on demand (common/extensions.lua's
+-- __index). A failure shows in the MFD's message line.
+function M.showMod(id)
+  local ok, err = pcall(function()
+    if type(id) ~= 'string' or not id:match('^[0-9A-Z]+$') then return 'mod page: bad mod id ' .. tostring(id) end
+    local router = extensions.ui_router
+    if router and router.navigate then
+      local r = router.navigate('pause.mods.details', { modId = id })
+      if type(r) == 'table' and r.success == false then
+        return 'mod page: the game\'s router refused pause.mods.details: ' .. tostring(r.reason or r.error or r.code)
+      end
+      return
+    end
+    local repo = extensions.core_repository
+    if not (repo and repo.uiShowMod) then return 'mod page: neither ui_router nor core_repository.uiShowMod is there' end
+    repo.uiShowMod(id)
+  end)
+  if not ok then err = 'mod page: ' .. tostring(err) end
+  if err then log('E', err); airportsMsg, airportsIn = err, 0 end
 end
 
 -- the MFD's map: airports and runways within radius m of lat / lon (beamngFlight/map.lua), answered with UI_MAP_EVENT

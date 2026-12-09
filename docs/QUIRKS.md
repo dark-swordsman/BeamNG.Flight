@@ -158,6 +158,11 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   Messages app (and tasks, scoreboards, drag info), so a layout without it shows no messages at all. `inputHints` is
   the control hints. `ui_appLayouts.createLayout{ title, type, apps }` writes a new layout (file name from the title,
   lowercased, `_2`, `_3` added when taken).
+- (2026-12-08, #89) A mod's page in the game's own mod repository opens from Lua with
+  `core_repository.uiShowMod(modId)` (what the website's "open in game" links run, `core/commandhandler.lua`): it
+  hides the UI's menu state and goes to `menu.mods.details`. The id is the repository's (`modID` in `mods/db.json`,
+  e.g. `MP1FNK6XS`), not the forum's resource number (`modData.resource_id`); the page fetches it with
+  `core_repository.requestMod(modId)`.
 - (2026-12-08, #84) A `<select>` in a UI app doesn't open its dropdown (the game's UI draws off-screen and native
   popups never show): use a list of clickable rows instead.
 - (2026-12-07, #59) Far terrain is drawn coarser than it is: lights 0.6-3 m above BeamNG.Earth's ground height,

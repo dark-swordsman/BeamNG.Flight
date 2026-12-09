@@ -2,6 +2,7 @@
 -- to respond: larger gains and authority. Flown and kept as is 2026-12-04 (#2; fields: default.lua).
 return {
   name = 'Canadair CL-215',
+  mod = { id = 'MP1FNK6XS', resource = 34582, suggest = 2 },
   rollSign = 1,
   pitchSign = 1,
   gains = {

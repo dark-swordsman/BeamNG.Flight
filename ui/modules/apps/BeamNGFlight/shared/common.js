@@ -209,6 +209,9 @@ function core(fn, args) {
 }
 // the autopilot: beamngFlight_core.ap(cmd, number) (lua/ge/extensions/beamngFlight/autopilot.lua)
 export function ap(cmd, arg) { core("ap", [JSON.stringify(cmd)].concat(arg !== undefined ? [String(Number(arg))] : [])) }
+// a plane mod's page in the game's mod repository, by its repository id (the HELP page's plane links, #89):
+// beamngFlight_core.showMod(id)
+export function showMod(id) { core("showMod", [JSON.stringify(String(id))]) }
 // airports and direct-to: beamngFlight_core.airport(cmd, arg) (lua/ge/extensions/beamngFlight/direct.lua); 'info'
 // answers with the 'BeamNGFlightAirportInfo' event
 export function airport(cmd, arg) { core("airport", [JSON.stringify(cmd)].concat(arg !== undefined ? [JSON.stringify(arg)] : [])) }
@@ -239,6 +242,8 @@ export function timer(cmd, arg) { core("timer", [JSON.stringify(cmd)].concat(arg
 // the UI layouts (the Getting Started panel, welcome.vue): 'list', or 'fresh' (arg: app names, comma-separated),
 // 'copy' / 'use' (arg: a layout's file); answered with 'BeamNGFlightLayouts' (core.lua M.layout)
 export function layout(cmd, arg) { core("layout", [JSON.stringify(cmd)].concat(arg !== undefined ? [JSON.stringify(String(arg))] : [])) }
+// the planes to start with (the Getting Started panel); answered with 'BeamNGFlightPlanes' (core.lua M.planes)
+export function planes() { core("planes", []) }
 // the app tells Lua it's open (true) or closed (false)
 export function hello(on) { core("hello", [String(on)]) }
 

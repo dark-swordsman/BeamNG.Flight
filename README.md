@@ -39,7 +39,8 @@ Early: the first release is out, and much is still to come. What works so far:
 | Real autopilot modes | ⏳ Next | NAV armed / capture, ALT hold with preselect capture, FLC |
 | Approaches | ⏳ Planned | Synthetic 3° glide path, approach mode |
 
-Planes: flown mostly in the Strato HMX-105 and the CL-215; autopilot profiles also for the Avro Arrow and the Spitfire.
+Planes: flown mostly in the [Strato HMX 920](https://www.beamng.com/resources/40510/) and the [CL-215](https://www.beamng.com/resources/34582/); autopilot profiles also for the
+[Avro Arrow](https://www.beamng.com/resources/2570/) and the [Spitfire](https://www.beamng.com/resources/31314/).
 Other planes with the game's `airplaneSurfaces` controller get the instruments and the autopilot's lateral modes; the
 vertical modes need a profile for the plane. Open work is tracked in
 [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).

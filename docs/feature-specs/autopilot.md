@@ -1,6 +1,6 @@
 # Milestone 2: basic autopilot
 
-Wing leveler, heading hold, vertical speed and altitude hold, for the Strato HMX-105 and the CL-215. Engaged from a
+Wing leveler, heading hold, vertical speed and altitude hold, for the Strato HMX 920 and the CL-215. Engaged from a
 UI panel and from key bindings; shown on the PFD.
 
 ## Modes
@@ -125,7 +125,7 @@ again (the profile is sent on engagement).
 Passed 2026-12-04 on both planes; milestone 2 closed. Gains as tuned live in `planes/aerobatic.lua` and
 `planes/cl215.lua`.
 
-- Strato HMX-105: tests 1-5 with its starting gains; retested after the ALT, low speed protection, panel and command
+- Strato HMX 920: tests 1-5 with its starting gains; retested after the ALT, low speed protection, panel and command
   low-pass changes: pitch held within ~0.2°, ALT climbs at `maxVs`, low speed protection holds 61-63 kt (just above
   `protectIas`, 58 kt) at idle in a glide.
 - CL-215: starting gains, then pitch integrator 0.3 → 0.5 and `gains.speed.kd` 2.5. Wings within ~0.5°, HDG turns

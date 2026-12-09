@@ -25,7 +25,7 @@ BeamNG.Earth's server).
 Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`. Status: 1 to 4 and 3b done (milestones closed 2026-12-08); 5 (approaches) not started.
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
-   angle of attack and g). Works on the Strato HMX-105 first, any `airplaneSurfaces` plane in principle. Knots, feet,
+   angle of attack and g). Works on the Strato HMX 920 first, any `airplaneSurfaces` plane in principle. Knots, feet,
    feet per minute. Spec: `feature-specs/instruments.md`.
 2. **Basic autopilot.** Wing leveler, then heading, altitude and vertical-speed holds. Per-plane control signs (plane
    profiles). Auto-throttle later.

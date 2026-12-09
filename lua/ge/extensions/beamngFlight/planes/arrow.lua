@@ -7,6 +7,7 @@
 -- `throttle` field (+1 / -1 while a key is held).
 return {
   name = 'Avro Arrow',
+  mod = { id = 'MURJAETXD', resource = 2570 },
   controls = {
     roll = 'aileron', pitch = 'elevator', held = true,
     controller = 'dm_aircraft', holdFields = { 'aileronAxis', 'elevatorAxis' },

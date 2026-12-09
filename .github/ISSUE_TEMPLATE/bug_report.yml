@@ -19,7 +19,7 @@ body:
     attributes:
       label: Plane
       description: The plane mod, and its vehicle name if you know it (the jbeam folder, e.g. `aerobatic`).
-      placeholder: "Strato HMX-105 (aerobatic)"
+      placeholder: "Strato HMX 920 (aerobatic)"
     validations:
       required: true
   - type: textarea

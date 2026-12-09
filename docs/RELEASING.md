@@ -44,7 +44,7 @@ The release zip as a player gets it on a first install: no symlinked development
 1. Game closed: `python3 tools/smoke.py setup <zip>`. It moves the development copy, our settings and layout and the
    shape cache to `<user folder>/beamng_flight_smoke/`, and puts the zip in `mods/` as `beamng-flight.zip`. The
    dev-only mod stays, for the remote; players don't have it, which the release script's check covers.
-2. Start the game with BeamNG.Earth and spawn the Strato HMX-105 (`aerobatic`). The instruments come up in the
+2. Start the game with BeamNG.Earth and spawn the Strato HMX 920 (`aerobatic`). The instruments come up in the
    fresh BeamNG.Flight layout (no car apps; BeamNG.Earth's credits, connection and status bar) with the Getting
    Started panel in the middle; its layout list shows BeamNG.Flight IN USE. Close it. Check: `python3 tools/smoke.py check --version X.Y.Z --model aerobatic` passes.
 3. Fly: take off, engage HDG and ALT, set a direct-to an airport and let the autopilot follow it for a minute. The

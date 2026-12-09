@@ -4,7 +4,7 @@
 
 - **BeamNG.drive.**
 - **A plane mod.** Any plane mod that uses the game's `airplaneSurfaces` controller gets the instruments. The ones
-  flown most with this mod are the Strato HMX-105 and the Canadair CL-215. See [Planes](planes.md).
+  flown most with this mod are the Strato HMX 920 and the Canadair CL-215. See [Planes](planes.md).
 - **[BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)** (recommended). The mod is built for flying over its
   real-world terrain. Airports, the moving map, navigation, the radar altimeter and airport lights all need it. On
   other maps you get the instruments and the autopilot, but positions don't match real places (see
@@ -100,9 +100,9 @@ their corners and sizes.
 5. Set the heading bug (Alt+H / Alt+J, or scroll on the HDG row) and press **HDG** (Alt+2) to turn to it.
 6. Set the altitude bug (Alt+Page Up / Page Down), then climb or descend to it with either mode; both level off at
    the bug by themselves.
-   - **FLC** (Alt+5): climbs or descends at the speed bug; set the power and the climb follows.
-   - **VS** (Alt+4): starts at the vertical speed you have when you press it (0 in level flight), so then set the
-     vertical speed bug to the rate you want (Alt+Home / Alt+End, or scroll on the VS row), e.g. +1000 ft/min.
+   - **FLC** (Alt+5): holds the speed bug; set the power to climb or descend.
+   - **VS** (Alt+4), then set the vertical speed bug to the rate you want (Alt+Home / Alt+End, or scroll on the VS
+     row), e.g. +1000 ft/min.
 7. To fly to an airport: on the MFD's **NRST** page, double-click an airport (direct-to), then press **NAV** on the
    autopilot panel.
 

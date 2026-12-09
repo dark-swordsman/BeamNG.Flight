@@ -1,9 +1,10 @@
--- Strato HMX-105 (vehicle 'aerobatic'). Its "elevator up" input sends a negative elevator: pitchSign -1. Light and
+-- Strato HMX 920 (vehicle 'aerobatic'). Its "elevator up" input sends a negative elevator: pitchSign -1. Light and
 -- quick: small gains. Starting values, to be tuned in game (fields: default.lua).
 -- Throttle: its controller (vehicles/aerobatic/lua/controller/aerobatic.lua) keeps electrics.throttle as the lever and
 -- moves it by throttle_change from the keys; a throttle axis writes electrics.throttle directly (SPD can't see that).
 return {
-  name = 'Strato HMX-105',
+  name = 'Strato HMX 920',
+  mod = { id = 'M6XQZN4L8', resource = 40510, suggest = 1 },
   throttle = { lever = { 'throttle' }, pilot = { 'throttle_change' } },
   rollSign = 1,
   pitchSign = -1,

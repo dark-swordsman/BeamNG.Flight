@@ -1,5 +1,11 @@
 -- Plane profile used when a plane has none of its own (file named after its jbeam model, e.g. aerobatic.lua). Fields:
 --   name                    shown in the panel
+--   mod                     (optional) the plane mod's page in BeamNG's repository (#89): id (the repository's mod id,
+--                           which the game's mod page opens by: core.lua showMod) and resource (the forum's
+--                           beamng.com/resources/<resource>/ page, which the guide links; tools/guide.py turns those
+--                           links into in-game ones by this table). Both from the mod manager's mods/db.json
+--                           (modID, modData.resource_id). suggest = N: listed on the Getting Started panel as a
+--                           plane to start with, in N's order (core.lua planes).
 --   controls                (optional) how this plane takes roll and pitch: the interpretation layer between the
 --                           autopilot's standard commands and the plane (lua/vehicle/extensions/beamngFlight/ap.lua).
 --                           Omitted: the stock airplaneSurfaces. Fields: roll / pitch (the electrics to drive), held

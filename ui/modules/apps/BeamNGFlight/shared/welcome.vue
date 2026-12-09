@@ -1,7 +1,8 @@
 <!-- The Getting Started panel (#84): a welcome in the middle of the screen, as an OS's welcome app. It opens by itself
      at each start (each UI load) until "Don't show this again" is ticked (WELCOME in common.js, kept in settings.json);
      the settings panel's GENERAL tab and HELP's quick reference open it again. It says where the instruments are and
-     what to do first, and leads to the settings panel's UI LAYOUTS tab (layouts.vue) to pick the screen layout. The
+     what to do first, lists the planes to start with (each opens its page in the game's mod repository, #89; Lua:
+     core.lua planes / showMod), and leads to the settings panel's UI LAYOUTS tab (layouts.vue) to pick the screen layout. The
      first start already made a fresh layout for flying and switched to it (Lua: beamngFlight/layout.lua).
      SWITCH BACK returns BeamNG.Earth to the layout it used before ours (layout.lua 'back'). That takes our app off
      the screen, this panel with it, so it asks first and says how to come back (the game's HUD Layouts). -->
@@ -18,6 +19,16 @@
         them (<b>EDIT LAYOUT</b>) and opens the <b>SETTINGS</b>.</p>
       <p><b>First flight:</b> spawn a plane on a runway, then on the MFD's SYS page press <b>ZERO RA</b> (once per plane
         model). The MFD's <b>HELP</b> page has the keys and the whole guide.</p>
+
+      <h5>PLANES</h5>
+      <p>Most plane mods work; these two are the ones it's flown in most. <b>MOD PAGE</b> opens the plane in the game's
+        mod repository, where you can subscribe to it.</p>
+      <div v-for="p in planeList" :key="p.model" class="plane">
+        <span class="name">{{ p.name }}</span>
+        <span v-if="p.installed" class="have">INSTALLED</span>
+        <span class="bnf-btn" @click="showMod(p.id)">MOD PAGE</span>
+      </div>
+      <p v-if="planeData && planeData.error" class="err">{{ planeData.error }}</p>
 
       <h5>SCREEN LAYOUT</h5>
       <p>On BeamNG.Earth you're on a UI layout made for flying: the instruments and BeamNG.Earth's credits, connection
@@ -46,7 +57,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue"
 import { useEvents } from "@/services/events"
-import { WELCOME, PANEL, setWelcomeOff, scrollWheel, layout } from "./common.js"
+import { WELCOME, PANEL, setWelcomeOff, scrollWheel, layout, planes, showMod } from "./common.js"
 
 // the layouts (Lua's layout.list()): the one to go back to, while BeamNG.Earth uses another
 const data = ref(null)
@@ -57,7 +68,11 @@ const usedTitle = computed(() => {
   const d = data.value, l = d && Array.isArray(d.layouts) && d.layouts.find(x => x.file === d.used)
   return l ? l.title : "BeamNG.Flight"
 })
-onMounted(() => layout("list"))
+// the planes to start with (Lua's planes(): profiles with mod.suggest), each with whether it's installed
+const planeData = ref(null)
+useEvents().on("BeamNGFlightPlanes", d => { planeData.value = d || {} })
+const planeList = computed(() => (planeData.value && Array.isArray(planeData.value.planes)) ? planeData.value.planes : [])
+onMounted(() => { layout("list"); planes() })
 
 function layouts() { WELCOME.open = false; PANEL.tab = "layouts"; PANEL.open = true }
 </script>
@@ -66,4 +81,7 @@ function layouts() { WELCOME.open = false; PANEL.tab = "layouts"; PANEL.open = t
 .danger { background: #b71c1c; border-color: #e57373; color: #fff; }
 .confirm { margin-top: 4px; padding: 4px 8px; border-left: 3px solid #e57373; background: rgba(183, 28, 28, 0.12); }
 .err { color: var(--bnf-warn); }
+.plane { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.plane .name { flex: 1; }
+.plane .have { font-size: .85em; opacity: .7; letter-spacing: .04em; }
 </style>

@@ -1,4 +1,4 @@
-# Strato HMX-105 (vehicle `aerobatic`): quirks
+# Strato HMX 920 (vehicle `aerobatic`): quirks
 
 Read-only reference: the mod's zip in `<user folder>/mods/repo/`. Profile: `aerobatic.lua`.
 
