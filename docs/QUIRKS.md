@@ -245,6 +245,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   `beamng-mod`, repo, asset regex, modFile) or added by the player with "Add from GitHub" (owner/name). Needs a
   public repo. Optional `beamngEarth_addon.json` declares options shown on BeamNG.Earth's Options tab
   (`api.addonOptions(id)`).
+- (2026-12-08, #28) BeamNG.Earth's API has no URL fetch, and no server message does a generic one. But its add-on
+  list has a second kind, `companion`: one Python file from a GitHub release, installed into `<data>/addons/<id>/`
+  and run by BeamNG.Earth's own Python 3.12 (`BeamNG.Earth --run-addon FILE ARGS`; it bundles certifi, so urllib
+  HTTPS works), started / stopped / autostarted from the Add-ons page, ending with the server, output in `run.log`.
+  Options (`run.args`, `options` with `arg` / `env`) and a local test list, `<data>/addons/local.json`, before it's
+  listed. One file only: no pip packages beyond what their bundle has. Spec: BeamNG.Earth's `docs/ADDONS.md`
+  ("Programs beside the game"). Live GPS (Leopri2008) is one. Game Lua can talk to it on 127.0.0.1 (LuaSocket).
 - (2026-12-04) BeamNG.Earth has a modding API for other mods: `rawget(_G, 'beamngEarth_api')`
   (`lua/ge/extensions/beamngEarth/api.lua`, v1.8 in BeamNG.Earth 1.10.1-beta, v1.13 in 1.11.0-beta). `api.ready()`, `api.pose()` → `{ lat,
   lon, alt (m; documented as over the ellipsoid, very likely MSL in practice, see below), heading (deg from true north), speed, ve, vn, vu, x, y, z }`,
