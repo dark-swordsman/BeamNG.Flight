@@ -25,3 +25,10 @@ fixed message order; each maker supplied its own voice.
     Console Replacement System, late 1990s), the Speechify voices "Donna" and "Craig" (2002), then "Tom" (2003),
     then a new "Paul" with the Broadcast Message Handler (2016). Secondary for the exact dates:
     <https://en.wikipedia.org/wiki/NOAA_Weather_Radio>, <https://en.wikipedia.org/wiki/DECtalk>.
+- **DECtalk speaker definitions**, DECtalk (Digital, later Fonix) documentation, Appendix D "Speaker definitions for
+  standard (predefined) DECtalk voices"; a copy in the DECtalk source on GitHub,
+  <https://github.com/dectalk/dectalk/blob/develop/src/Txt16bit/apndx_d.txt> (code not used: its licence is unclear).
+  - Huge Harry, the deep male voice said to be heard on automated ATIS (unconfirmed: a search answer, to check against
+    recordings): head size 115 (Paul 100), F4 3300 / F5 3850 Hz, bandwidths B4 200 / B5 240, breathiness 0,
+    smoothness 12, richness 86, average pitch 89 Hz, pitch range 80%. Our espeak-ng "harry" variant starts from these
+    (formants 1-3 scaled by 100/115, pitch 74-104 Hz; measured median 90 Hz).
