@@ -10,9 +10,11 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 The agreed order (dark); take the top one, drop it when closed.
 
 1. Radio system first (opens milestone 5; docs/feature-specs/radio.md, 2026-12-08), then ATIS on it:
-   #95 the in-game speech engine, then #61 ATIS (docs/feature-specs/atis.md); #97 radio core done 2026-12-09.
-   Later in milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
-2. #4 rudder / yaw damper
+   #95 the in-game speech engine (our own Klatt in GE Lua, 2026-12-09; prototype dev/voice/klatt/), then #61 ATIS
+   (docs/feature-specs/atis.md); #97 radio core done 2026-12-09.
+2. #106 frame scheduler (background work by deadline, one budget per frame; timing of every part), after ATIS.
+3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
+4. #4 rudder / yaw damper
 
 Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
 dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
