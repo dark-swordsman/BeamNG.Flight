@@ -14,5 +14,8 @@ The METARs come from the **BeamNG.Flight companion**, a small Python program tha
      "run": { "args": [], "port": 51930 } } ] }
    ```
    (on Windows, write the path with `\\` or `/`.)
+
+   **Tested on Linux only**: the companion (and the mod) have never been run on Windows, and where BeamNG.Earth keeps
+   its data folder there is unconfirmed. If you try it on Windows, please say how it went.
 3. Restart BeamNG.Earth, open its Add-ons page and press **Start** on "BeamNG.Flight companion".
 

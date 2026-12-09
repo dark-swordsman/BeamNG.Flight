@@ -10,6 +10,9 @@
   other maps you get the instruments and the autopilot, but positions don't match real places (see
   [Troubleshooting](troubleshooting.md#not-on-beamngearth)).
 
+The mod has only been tested on Linux so far. It isn't meant to be Linux-only, but nobody has tried it on Windows
+yet: if you do, reports are welcome on the project's GitHub page.
+
 ## Install
 
 Install it from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the

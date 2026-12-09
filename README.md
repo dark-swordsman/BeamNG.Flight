@@ -42,7 +42,12 @@ Early: the first release is out, and much is still to come. What works so far:
 Planes: flown mostly in the [Strato HMX 920](https://www.beamng.com/resources/40510/) and the [CL-215](https://www.beamng.com/resources/34582/); autopilot profiles also for the
 [Avro Arrow](https://www.beamng.com/resources/2570/) and the [Spitfire](https://www.beamng.com/resources/31314/).
 Other planes with the game's `airplaneSurfaces` controller get the instruments and the autopilot's lateral modes; the
-vertical modes need a profile for the plane. Open work is tracked in
+vertical modes need a profile for the plane.
+
+**Tested on Linux only** (BeamNG.drive's native Linux build). Nothing in the mod is meant to be Linux-specific, but it
+has never been run on Windows: if you try it there, please say how it went (an
+[issue](https://github.com/dark-swordsman/BeamNG.Flight/issues) for a bug, or a
+[discussion](https://github.com/dark-swordsman/BeamNG.Flight/discussions) if it works). Open work is tracked in
 [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
