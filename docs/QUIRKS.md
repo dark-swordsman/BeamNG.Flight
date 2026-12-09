@@ -106,6 +106,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   stream ("Chromium", from BeamNG.drive.x64), beside the game's FMOD stream ("FMOD Audio"). It ignores the game's
   master volume and keeps playing while the game is paused. Lua can read the volume settings
   (`settings.getValue('AudioMasterVol')`, `'AudioIntercomVol'`, ...) to follow them by hand.
+- (2026-12-08, #48) The UI's browser can't open a microphone: `navigator.mediaDevices` lists the audio inputs, but
+  `getUserMedia({audio: true})` is refused (`NotAllowedError: Permission denied`). A WebSocket to 127.0.0.1 never
+  opens either (no event, no cancel line in the log), like `fetch` (2026-12-04). So voice in or out of the game goes
+  through a program beside it, talking to GE Lua over LuaSocket on 127.0.0.1.
 - (2026-12-08, #61) The game's mixer has an Intercom channel (`AudioIntercomVol`, its own slider in the audio
   options, default 0.8; `core/settings/audio.lua`) made for the rally co-driver's pacenotes:
   `Engine.Audio.intercomPlayPacenote({filename = ...})` plays a sound file on it and returns a channel id,
