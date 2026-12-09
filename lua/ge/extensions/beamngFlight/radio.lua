@@ -27,6 +27,7 @@
 local M = {}
 
 local geo = require('beamngFlight/geo')
+local scheduler = require('beamngFlight/scheduler')
 
 local SAVE_FILE = '/settings/beamngFlight/radio.json'
 local RX_EVERY_S = 0.25        -- reception rate (spec: 4 Hz; faster changes nothing audible)
@@ -123,11 +124,17 @@ end
 -- the COM band (KSFO: 113.700): they're kept, a COM never tunes them; the NAV receiver will hear them (#98).
 -- An airport listing ATIS and ASOS / AWOS on one frequency (KORD, KDPA: the automated station speaks there while the
 -- tower is closed) is one station, the ATIS.
-local function buildStations()
+-- Built as a job of the frame scheduler (#111): ~30,000 frequency rows took ~18 ms in one frame, so it calls yield
+-- every BUILD_YIELD_ROWS rows (coroutine.yield under the scheduler) and returns the finished tables; reception uses
+-- them only once they're whole.
+local BUILD_YIELD_ROWS = 250   -- rows between pauses (~0.2-0.5 ms of work)
+local BUILD_DUE_S = 1          -- the stations' deadline once the airports are in (reception waits on them)
+local function buildStations(yield)
   local fa, ft, fk = airports.freqs()
-  byFreq, nStations = {}, 0
+  local list, count = {}, 0
   local byId = {}
   for k = 1, #fk do
+    if k % BUILD_YIELD_ROWS == 0 then yield() end
     local kind = KINDS[ft[k]]
     local i = fa[k]
     local id = kind and (airports.ident(i) .. ':' .. fk[k])
@@ -145,14 +152,31 @@ local function buildStations()
         rangeNm = VOLUMES[kind].rangeNm, ceilingFtAgl = VOLUMES[kind].ceilingFtAgl, ageOffset = h % AGE_SPREAD_S,
         elevFt = nil, name = nil }
       byId[id] = st
-      local list = byFreq[fk[k]]
-      if not list then list = {}; byFreq[fk[k]] = list end
-      list[#list + 1] = st
-      nStations = nStations + 1
+      local l = list[fk[k]]
+      if not l then l = {}; list[fk[k]] = l end
+      l[#l + 1] = st
+      count = count + 1
     end
   end
-  log('I', string.format('radio: %d weather stations on %d frequencies', nStations, (function()
-    local n = 0; for _ in pairs(byFreq) do n = n + 1 end; return n end)()))
+  return { byFreq = list, count = count }
+end
+
+-- hand the station build to the scheduler (once; byFreq is set when it's done)
+local building = false
+local function startBuild()
+  building = true
+  setStatus('inactive', 'building stations')
+  local ok, why = scheduler.add({ id = 'radio stations', name = 'radio stations', inS = BUILD_DUE_S,
+    co = function() return buildStations(coroutine.yield) end,
+    onDone = function(r)
+      byFreq, nStations = r.byFreq, r.count
+      local nf = 0
+      for _ in pairs(byFreq) do nf = nf + 1 end
+      log('I', string.format('radio: %d weather stations on %d frequencies', nStations, nf))
+    end,
+    -- (building stays true: a build that failed isn't retried every frame; reloading the core tries again)
+    onError = function(e) setStatus('error', 'building stations: ' .. tostring(e)) end })
+  if not ok then setStatus('error', 'building stations: ' .. tostring(why)) end
 end
 
 -- elevation and name from the airport's full record, read once per station (when it's first in reach)
@@ -235,7 +259,8 @@ function M.update(dtReal, dtSim, fields, isPaused)
       setStatus(as.state == 'error' and 'error' or 'inactive', 'airports ' .. tostring(as.state))
       return
     end
-    buildStations()
+    if not building then startBuild() end
+    return
   end
   rxIn = rxIn - dtReal
   if rxIn > 0 then return end
