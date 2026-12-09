@@ -5,7 +5,10 @@ import fs from "fs"
 const FS = 22050, T = 1 / FS, FRAME = 110            // parameter update every ~5 ms
 // atis1 voice: formant scale per formant (espeak "formant N freq% ..."), from dev/voice/atis1
 const SCALE = [0.85, 0.85, 0.86, 0.95, 1.05]
+// and its strength per formant (espeak "height %"), added after the cascade as a moving peak / dip per formant
+const STRENGTH = [1.6, 1.3, 0.9, 0.6, 0.5]
 const F4 = 3500 * SCALE[3], F5 = 4100 * SCALE[4], F6 = 4900
+const B4 = 250 * 0.77, B5 = 300 * 0.73   // atis1's width % for F4 / F5
 
 // phoneme targets: adult male (Klatt 1980 / Peterson-Barney style values), F1-F3 Hz, then [to F1-F3] for glides in
 // diphthongs. k: kind V vowel, D diphthong, L liquid/glide, N nasal, F fricative, S stop, A affricate, H h, P pause
@@ -140,6 +143,7 @@ const f0At = (n) => { const i = Math.min(inp.f0.length - 1, Math.max(0, n / (FS 
 // synthesis
 const R = [resonator(), resonator(), resonator(), resonator(), resonator()]          // cascade F1-F5
 const NP = resonator(), NZ = antiresonator()
+const EQ = [resonator(true), resonator(true), resonator(true), resonator(true), resonator(true)]
 const P2 = resonator(true), P3 = resonator(true), P4 = resonator(true), P5 = resonator(true), P6 = resonator(true)   // parallel
 const tilt = { y: 0 }
 const out = new Float32Array(N)
@@ -151,8 +155,8 @@ const OQ = 0.6
 NP.set(270, 100)
 for (let fi = 0; fi < nf; fi++) {
   const t0 = fi * FRAME, fm = formantsAt(t0 + FRAME / 2)
-  for (let j = 0; j < 3; j++) R[j].set(fm.f[j] * SCALE[j], fm.b[j])
-  R[3].set(F4, 250); R[4].set(F5, 300)
+  for (let j = 0; j < 3; j++) { R[j].set(fm.f[j] * SCALE[j], fm.b[j]); EQ[j].set(fm.f[j] * SCALE[j], fm.b[j]) }
+  R[3].set(F4, B4); R[4].set(F5, B5); EQ[3].set(F4, B4); EQ[4].set(F5, B5)
   NZ.set(FNZ[fi], 100)
   P2.set(fm.f[1] * SCALE[1], 120); P3.set(fm.f[2] * SCALE[2], 200); P4.set(F4, 250); P5.set(F5, 300); P6.set(F6, 500)
   const av = AV[fi], ah = AH[fi], af = AF[fi], fr = FR[fi]
@@ -167,6 +171,9 @@ for (let fi = 0; fi < nf; fi++) {
     const asp = noise() * ah * (phase < OQ ? 1 : 0.6) * 0.5
     let c = NZ.run(NP.run(voice + asp))
     for (let j = 4; j >= 0; j--) c = R[j].run(c)
+    let e = c
+    for (let j = 0; j < 5; j++) e += (STRENGTH[j] - 1) * EQ[j].run(c)
+    c = e
     const nz = noise() * af * 0.5
     const par = P2.run(nz * fr[0]) - P3.run(nz * fr[1]) + P4.run(nz * fr[2]) - P5.run(nz * fr[3]) + P6.run(nz * fr[4]) + nz * fr[5] * 0.3
     // radiation (first difference) on both branches

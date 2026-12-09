@@ -125,6 +125,9 @@ end
 -- the radio describes it to the UI: { items = { { key, durS, text } }, gapS }. 600 ms between items (dark, 2026-12-09, by ear;
 -- 750 at first, from a real broadcast: docs/feature-specs/atis.md).
 local testMessage = nil
+-- (each load of this module names its items anew: the UI keeps decoded items by key, so after a reload, with the
+-- synthesizer perhaps changed, it asks for fresh ones rather than playing the old)
+local GEN = string.format('%x', math.floor(os.clock() * 1000) % 0x100000)
 function M.testMessage()
   if testMessage then return testMessage end
   local ok, data = pcall(require, 'beamngFlight/data/speech_test')
@@ -134,7 +137,7 @@ function M.testMessage()
   end
   local list = {}
   for i, input in ipairs(data) do
-    local key = 'test:' .. i
+    local key = 'test:' .. i .. '@' .. GEN
     list[i] = { key = key, durS = M.register(key, input), text = input.text }
   end
   testMessage = { items = list, gapS = 0.6 }

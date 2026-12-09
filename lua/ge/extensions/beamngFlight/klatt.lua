@@ -33,7 +33,11 @@ M.FS = FS
 
 -- atis1 voice: formant scale per formant (espeak's "formant N freq% ..."), from dev/voice/atis1
 local SCALE = { 0.85, 0.85, 0.86, 0.95, 1.05 }
+-- and its strength per formant (espeak's height %): heavy F1 / F2, a dull top. A cascade sets the formants' levels
+-- by itself, so these are added after it as an equalizer: a peak (or dip) at each formant, moving with it.
+local STRENGTH = { 1.6, 1.3, 0.9, 0.6, 0.5 }
 local F4, F5, F6 = 3500 * SCALE[4], 4100 * SCALE[5], 4900
+local B4, B5 = 250 * 0.77, 300 * 0.73   -- (atis1's width % for F4 / F5)
 local OQ = 0.6                  -- open quotient: the part of each pitch period the glottis is open
 
 -- Phoneme targets (espeak-ng's phoneme names, which the front end uses): f = F1-F3 (Hz), b = their bandwidths,
@@ -236,14 +240,16 @@ function M.new(input, opts)
   end
 
   local p2, p3, p4, p5, p6 = resonator(true), resonator(true), resonator(true), resonator(true), resonator(true)
+  local eq = { resonator(true), resonator(true), resonator(true), resonator(true), resonator(true) }
   local out = job.out
 
   -- one frame: parameters set, then its samples made
   local function frame(fi)
     local t0 = fi * FRAME
     formantsAt(t0 + FRAME / 2)
-    for j = 1, 3 do rset(cascade[j], fm[j] * SCALE[j], bw[j]) end
-    rset(cascade[4], F4, 250); rset(cascade[5], F5, 300)
+    for j = 1, 3 do rset(cascade[j], fm[j] * SCALE[j], bw[j]); rset(eq[j], fm[j] * SCALE[j], bw[j]) end
+    rset(cascade[4], F4, B4); rset(cascade[5], F5, B5)
+    rset(eq[4], F4, B4); rset(eq[5], F5, B5)
     zset(nz, FNZ[fi], 100)
     rset(p2, fm[2] * SCALE[2], 120); rset(p3, fm[3] * SCALE[3], 200)
     rset(p4, F4, 250); rset(p5, F5, 300); rset(p6, F6, 500)
@@ -263,6 +269,9 @@ function M.new(input, opts)
       local asp = (seed / 1073741823.5 - 1) * ah * (phase < OQ and 1 or 0.6) * 0.5
       local c = zrun(nz, rrun(np, voice + asp))
       for j = 5, 1, -1 do c = rrun(cascade[j], c) end
+      local e = c
+      for j = 1, 5 do e = e + (STRENGTH[j] - 1) * rrun(eq[j], c) end   -- (the formant strengths)
+      c = e
       seed = (seed * 16807) % 2147483647
       local nzv = (seed / 1073741823.5 - 1) * af * 0.5
       local par = rrun(p2, nzv * fr[1]) - rrun(p3, nzv * fr[2]) + rrun(p4, nzv * fr[3]) - rrun(p5, nzv * fr[4])
