@@ -51,7 +51,7 @@ local VOLUMES = {
 local KIND_NAMES = { atis = 'ATIS', awos = 'AWOS', asos = 'ASOS' }
 
 local log = function() end
-local airports, settings, speech
+local airports, settings, speech, atis
 local status = { state = 'inactive', reason = 'not started' }
 local byFreq = nil             -- kHz -> { station, ... }; built once the airports are loaded
 local nStations = 0
@@ -117,21 +117,30 @@ end
 
 -- stations from the airport data: each weather broadcast frequency. Some ATIS are on a VOR's voice channel, outside
 -- the COM band (KSFO: 113.700): they're kept, a COM never tunes them; the NAV receiver will hear them (#98).
+-- An airport listing ATIS and ASOS / AWOS on one frequency (KORD, KDPA: the automated station speaks there while the
+-- tower is closed) is one station, the ATIS.
 local function buildStations()
   local fa, ft, fk = airports.freqs()
   byFreq, nStations = {}, 0
+  local byId = {}
   for k = 1, #fk do
     local kind = KINDS[ft[k]]
-    if kind then
-      local i = fa[k]
+    local i = fa[k]
+    local id = kind and (airports.ident(i) .. ':' .. fk[k])
+    local dup = id and byId[id]
+    if dup then
+      if kind == 'atis' and dup.kind ~= 'atis' then
+        dup.kind, dup.rangeNm, dup.ceilingFtAgl = kind, VOLUMES[kind].rangeNm, VOLUMES[kind].ceilingFtAgl
+      end
+    elseif kind then
       local lat, lon = airports.latLon(i)
-      local id = airports.ident(i) .. ':' .. fk[k]
       -- a fixed offset per station from its id, so stations aren't all at the same point of their message
       local h = 0
       for c = 1, #id do h = (h * 31 + id:byte(c)) % 1000003 end
       local st = { id = id, kind = kind, airport = i, ident = airports.ident(i), khz = fk[k], lat = lat, lon = lon,
         rangeNm = VOLUMES[kind].rangeNm, ceilingFtAgl = VOLUMES[kind].ceilingFtAgl, ageOffset = h % AGE_SPREAD_S,
         elevFt = nil, name = nil }
+      byId[id] = st
       local list = byFreq[fk[k]]
       if not list then list = {}; byFreq[fk[k]] = list end
       list[#list + 1] = st
@@ -199,8 +208,8 @@ end
 
 -- ---- API ---------------------------------------------------------------------------------------------
 
-function M.init(logFn, airportsMod, settingsMod, speechMod)
-  log, airports, settings, speech = logFn or log, airportsMod, settingsMod, speechMod
+function M.init(logFn, airportsMod, settingsMod, speechMod, atisMod)
+  log, airports, settings, speech, atis = logFn or log, airportsMod, settingsMod, speechMod, atisMod
   load()
   setStatus('inactive', 'airports not loaded')
 end
@@ -229,9 +238,12 @@ function M.update(dtReal, dtSim, fields, isPaused)
     local key = 'com' .. i
     local st, s = nil, 0
     if havePos then st, s = receive(c.active, lat, lon, alt) end
-    heard[key] = { st = st, signal = s }
+    -- (the report's time: a new METAR makes a new message, which the UI must hear of)
+    local rt = st and atis and atis.reportTime(st) or 0
+    heard[key] = { st = st, signal = s, rt = rt }
     local was = sent[key]
-    if not was or was.id ~= (st and st.id) or math.abs(was.signal - s) >= SIGNAL_STEP or (s == 0) ~= (was.signal == 0) then
+    if not was or was.id ~= (st and st.id) or math.abs(was.signal - s) >= SIGNAL_STEP or (s == 0) ~= (was.signal == 0)
+      or was.rt ~= rt then
       dirty = true
     end
   end
@@ -248,18 +260,18 @@ function M.message(dtReal)
     local key = 'com' .. i
     local h = heard[key] or { signal = 0 }
     local st = h.st
-    sent[key] = { id = st and st.id, signal = h.signal }
+    sent[key] = { id = st and st.id, signal = h.signal, rt = h.rt }
     rx[key] = { kind = 'com', index = i, active = c.active, standby = c.standby, volume = c.volume,
       squelch = c.squelch, monitor = c.monitor, signal = h.signal,
       station = st and {
         id = st.id, kind = st.kind, ident = st.ident, name = st.name, khz = st.khz,
         label = st.ident .. ' ' .. KIND_NAMES[st.kind],
-        -- how its audio is made: a looping text message, spoken item by item by the speech engine (speech.lua; the
-        -- UI asks for each item before it plays it). Until the front end exists every station says the test
-        -- message. ageS: game seconds into the broadcast, so where the message is follows the game clock.
+        -- how its audio is made: a looping text message written from the airport's METAR (atis.lua), spoken item by
+        -- item by the speech engine (speech.lua; the UI asks for each item before it plays it). ageS: game seconds
+        -- into the broadcast, so where the message is follows the game clock.
         -- LATER: speech plays at real speed while ageS follows game time; on slow motion or a time jump, re-sync at
         -- the next item boundary or ignore it (spec, Open 1)
-        source = { type = 'text', loop = true, message = speech and speech.testMessage() or nil },
+        source = { type = 'text', loop = true, message = atis and atis.message(st) or nil },
         ageS = simT + st.ageOffset,
       } or nil }
   end

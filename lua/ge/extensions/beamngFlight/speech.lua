@@ -3,21 +3,19 @@
 --
 -- How it works, in plain words:
 -- - An item is one sentence of a broadcast ("Wind two five zero at one one."), known by a key. Whoever makes the
---   message (the radio, later ATIS #61) registers each item's key with what to say; its length is known before it's
+--   message (ATIS, atis.lua) registers each item's key with what to say; its length is known before it's
 --   made, so the broadcast's timing can be worked out without any sound.
 -- - The UI asks for an item shortly before it plays it (want: key, and how soon it's needed). The item is rendered by
 --   the synthesizer (klatt.lua) in time slices, a few ms of each frame, so no frame is held up; the soonest needed
 --   goes first. A finished item is kept (a few dozen, the oldest dropped) and sent to the UI as 16-bit samples in
 --   base64 ('BeamNGFlightSpeech', sent by core.lua).
 -- - An item's sound is made from its text by the front end (speechtext.lua: words to phonemes from a table made at
---   build time, phrase timing and the voice's tune) and the synthesizer. Until ATIS writes real messages (#61) every
---   text station says the seven test items below.
+--   build time, phrase timing and the voice's tune) and the synthesizer. The messages are written by atis.lua (#61).
 
 local M = {}
 
 local ffi = require('ffi')
 local klatt = require('beamngFlight/klatt')
-local text = require('beamngFlight/speechtext')   -- the front end: sentences to phonemes, timing and pitch
 
 local SLICE_S = 0.003          -- render time per frame (LATER: the frame scheduler decides, #106)
 local CACHE_MAX = 32           -- finished items kept (~44 KB of samples a second of speech each)
@@ -84,6 +82,16 @@ function M.register(key, input)
   return durS
 end
 
+-- an item no longer needed (a message replaced by a newer one): its input and sound dropped
+function M.forget(key)
+  items[key] = nil
+  if cache[key] then
+    cache[key] = nil
+    for i, k in ipairs(cacheOrder) do if k == key then table.remove(cacheOrder, i); break end end
+  end
+  if jobs[key] then jobs[key], nJobs = nil, nJobs - 1 end
+end
+
 -- the UI needs item key in about inS seconds: sent at once if made, else made (soonest needed first) and sent when done
 function M.want(key, inS)
   if not b64 then return end
@@ -121,38 +129,6 @@ function M.update()
   local entry = { rate = klatt.FS, n = job.n, data = b64(wavHeader(klatt.FS, job.n) .. ffi.string(job.pcm, job.n * 2)) }
   remember(key, entry)
   send(key, entry.rate, entry.n, entry.data)
-end
-
--- The test broadcast every text station says until ATIS writes real ones (#61): its items registered, and the message
--- as the radio describes it to the UI: { items = { { key, durS, text } }, gapS }. 600 ms between items (dark,
--- 2026-12-09, by ear; 750 at first, from a real broadcast: docs/feature-specs/atis.md).
-local TEST_TEXTS = {
-  'Los Angeles International Airport information Quebec, one niner five three zulu.',
-  'Wind two five zero at one one.',
-  'Visibility one zero.',
-  'Sky condition, few clouds at two thousand five hundred.',
-  'Temperature one six, dew point zero one.',
-  'Altimeter three zero zero one.',
-  'Advise on initial contact you have information Quebec.',
-}
-local testMessage = nil
--- (each load of this module names its items anew: the UI keeps decoded items by key, so after a reload, with the
--- synthesizer perhaps changed, it asks for fresh ones rather than playing the old)
-local GEN = string.format('%x', math.floor(os.clock() * 1000) % 0x100000)
-function M.testMessage()
-  if testMessage then return testMessage end
-  local list = {}
-  for i, s in ipairs(TEST_TEXTS) do
-    local input, why = text.compose(s)
-    if not input then
-      setStatus('error', 'test message: ' .. (type(why) == 'table' and ('no pronunciation for ' .. table.concat(why, ', ')) or tostring(why)))
-      return nil
-    end
-    local key = 'test:' .. i .. '@' .. GEN
-    list[i] = { key = key, durS = M.register(key, input), text = s }
-  end
-  testMessage = { items = list, gapS = 0.6 }
-  return testMessage
 end
 
 function M.status() return status end

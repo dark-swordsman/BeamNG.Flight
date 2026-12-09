@@ -239,3 +239,23 @@ simultaneous
 parallel
 converging
 intersecting
+
+# ATIS message builder (#61): the rest of METAR weather and sky words, QNH's letters, "not available"
+q
+x
+n
+h
+available
+okay
+partial
+small
+grains
+crystals
+spray
+volcanic
+ash
+whirls
+tornado
+sandstorm
+duststorm
+obscured

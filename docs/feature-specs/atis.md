@@ -2,7 +2,8 @@
 
 The first radio function: an airport's recorded information broadcast (ATIS: automatic terminal information
 service), spoken by a synthetic voice that sounds like the automated US broadcasts of today (KLAX, KLGA, KJFK).
-Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not built yet.
+Sources: `docs/references/radios.md`, `docs/references/navigation.md` (magnetic variation). Status: built
+2026-12-09 (`atis.lua`, `magvar.lua`); heard in game at KORD with a real METAR. Voice quality on real messages: #108.
 
 ## Decided
 
@@ -39,9 +40,22 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
   wind in magnetic degrees rounded to 10, digits one by one, "niner"; ends "advise on initial contact you have
   information <letter>". Remarks (RMK) aren't read. Text normalisation (abbreviations to words): the worked KLAX example
   on #61.
-- **Data, step 1**: BeamNG.Earth's weather (wind, gusts, visibility, temperature; no clouds, pressure or dew point:
-  say what we have, standard altimeter or leave it out, to decide). Runway in use from the wind. **Step 2** (own
-  issue): real METAR / D-ATIS through a BeamNG.Earth companion add-on (docs/QUIRKS.md, #28).
+- **Data**: the airport's real METAR, through our companion add-on (#107, `metar.lua`). BeamNG.Earth's own weather
+  is at the player only, so it was dropped (2026-12-09).
+- **Built as** (dark's choices, 2026-12-09; how in `atis.lua`'s header):
+  - Wind spoken in **magnetic** from the METAR's true, through the World Magnetic Model 2025 (`magvar.lua`).
+  - **US wording everywhere**; the altimeter in inches where the report has `A2992`, else "Q N H one zero one three"
+    from `Q1013`. ICAO wording elsewhere (metres, CAVOK, ...) is a `LATER:` for when we fly outside the US.
+  - **No report** (no METAR for the airport, or no companion): "<airport> weather not available." on the loop.
+  - **Runway in use** (ATIS only): the runway end most into the wind and its parallels, "Landing and departing
+    runways two two right and two two left."; the longest runway under 5 kt or a variable wind. Real airports choose
+    their own (noise, calm-wind runways) and nothing in our data says which: `LATER:` D-ATIS text where it exists.
+  - AWOS / ASOS: "<airport> automated weather observation.", the weather items, no letter, runway or closing. An
+    airport listing ATIS and ASOS on one frequency is one station, the ATIS.
+  - The information letter steps on with each new report; a station's first letter comes from its report's hour.
+  - 0.6 s between items, 3 s after the last before the message starts again (dark, 2026-12-09).
+  - A new report makes a new message; the UI starts it at once where the broadcast is (`LATER:` at the end of the
+    round).
 
 ## Open (decide before building)
 
@@ -53,4 +67,4 @@ Sources: `docs/references/radios.md`. Status: planned 2026-12-08 with dark; not 
    instead (dark, 2026-12-09). Rendered in Lua, played by the UI (`speech.lua`, `radio.js`).
 2. **The radio around it**: docs/feature-specs/radio.md (draft): ATIS is a looping text station heard on COM 1,
    its first slice.
-3. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.
+3. ~~Altimeter without pressure data~~: moot, METARs carry it (2026-12-09).

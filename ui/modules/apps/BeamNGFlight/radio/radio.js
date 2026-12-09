@@ -145,10 +145,13 @@ function startSource(ch, station) {
   stopSource(ch)
   ch.stationId = station.id
   const m = station.source && station.source.message
+  ch.msgId = m && m.id
   const list = m && Array.isArray(m.items) ? m.items : []
   if (!list.length) return   // (nothing to say: Lua reports why on the status line)
   let t = 0
   ch.starts = list.map(it => { const at = t; t += (Number(it.durS) || 0) + (Number(m.gapS) || 0); return at })
+  // (endS: a longer pause after the last item, before the message starts again; it replaces that item's gap)
+  if (m.endS !== undefined) t += Math.max(0, (Number(m.endS) || 0) - (Number(m.gapS) || 0))
   ch.cycle = t
   ch.msg = list
   const age = ((Number(station.ageS) || 0) % t + t) % t
@@ -236,7 +239,10 @@ function apply(msg) {
     ch.open = open
     ch.signal = receiving ? s : 0
     if (receiving) {
-      if (ch.stationId !== st.id || (st.source && st.source.message && !ch.msg)) startSource(ch, st)
+      // (a new message, from a new report, starts over where the broadcast is: LATER: switch at the end of the
+      // round, as a real ATIS takes effect at its next playback)
+      const m = st.source && st.source.message
+      if (ch.stationId !== st.id || (m && (!ch.msg || m.id !== ch.msgId))) startSource(ch, st)
       if (!ch.receiving) { ch.receiving = true; ch.nextFlutter = ch.nextChatter = ch.nextCrackle = ctx.currentTime }
       glide(ch.voice.gain, dbToGain(AUDIO.voiceWeakDb * (1 - s)))
       glide(ch.hiss.gain, dbToGain(AUDIO.hissDb + (AUDIO.hissWeakDb - AUDIO.hissDb) * (1 - s)))

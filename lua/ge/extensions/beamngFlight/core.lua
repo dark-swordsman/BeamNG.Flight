@@ -47,6 +47,9 @@ package.loaded['beamngFlight/companion'] = nil
 local companion = require('beamngFlight/companion')   -- the link to our companion add-on (#107)
 package.loaded['beamngFlight/metar'] = nil
 local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
+package.loaded['beamngFlight/magvar'] = nil
+package.loaded['beamngFlight/atis'] = nil
+local atis = require('beamngFlight/atis')       -- weather stations' messages from the METARs (#61)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -620,7 +623,8 @@ function M.onExtensionLoaded()
     guihooks.trigger(UI_SPEECH_EVENT, { key = key, rate = rate, n = n, data = data })
   end)
   if not sok then log('E', 'speech.init: ' .. tostring(serr)) end
-  local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech)
+  pcall(atis.init, function(level, msg) log(level, msg) end, airports, metar, speech)
+  local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech, atis)
   if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
   local cok, cerr = pcall(function()
     companion.init(function(level, msg) log(level, msg) end, function() return versions().flight end)

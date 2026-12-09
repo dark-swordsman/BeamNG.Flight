@@ -481,3 +481,6 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   companion can start itself again (`sys.executable --run-addon <file> --worker`). Measured on Linux, 16 cores: 4
   CPU jobs took 1.80 s in 4 threads (the GIL), 0.79 s as 4 spawned or self-started processes, 0.49 s forked; a process
   costs ~0.3 s to start. Windows untested (spawn only there).
+- (2026-12-09, #61) OurAirports often lists an airport's weather broadcast twice on one frequency, as ATIS and as ASOS
+  (KORD 135.400, KDPA 124.800: the automated station speaks there while the tower is closed). radio.lua keeps one
+  station per airport and frequency, the ATIS.
