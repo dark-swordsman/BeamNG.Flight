@@ -25,3 +25,6 @@ docs/references/local/
 # ATIS voice samples and LiveATC recordings (#61): local reference only, LiveATC audio may not be redistributed
 dev/voice/samples/
 .claude/speak-voice
+
+# The companion packed into one file (tools/build_companion.py); releases build their own
+companion/build/

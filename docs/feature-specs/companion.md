@@ -26,10 +26,49 @@ aviationweather.gov --HTTPS--> companion (beamng-flight-companion.py, 127.0.0.1:
 - The companion listens on 127.0.0.1 only (port 51930, `--port` to change it); one game at a time (a new
   connection that says hello replaces the old; one that doesn't changes nothing). Lua connects, retries every 5 s while it isn't there, and says why: "companion not running" is a
   normal state (`inactive`), not an error.
-- Shipped as a second asset of each GitHub release, `beamng-flight-companion.py`, stamped with the release's version
-  (`tools/release.sh`). The source is `companion/beamng_flight_companion.py` (not a game folder: not in the zip).
-- Players install it from BeamNG.Earth's Add-ons page once it's in BeamNG.Earth's list (an upstream entry; dark's
-  call). Before that, and for development: BeamNG.Earth's local list (docs/TESTING.md), or run it by hand.
+- The source is one module per part in `companion/flightcompanion/` (not a game folder: not in the zip; layout in its
+  `__init__.py`). `tools/build_companion.py` packs them into the one file BeamNG.Earth installs,
+  `beamng-flight-companion.py`, with the version written in; `tools/release.sh` attaches it to each GitHub release
+  beside the zip. During development: `python3 companion/run.py` runs the source as it is (docs/TESTING.md).
+- How the packed file works: each module's source is a string in it, and a small importer at its top serves them to
+  Python's import system, so the modules keep their names and imports, and a traceback names the source file and line.
+  Chosen over gluing the files end to end, which would mix their names.
+
+## Distribution (open)
+
+BeamNG.Earth's Add-ons page, as of 1.11.3 (its `server/addons.py`, read at the tag; not yet seen in game):
+- **Add from GitHub** (a player pastes a repository) makes **one** entry per repository from its newest stable release:
+  a game mod if it has any `.zip`, a companion only if it has a `.py` and no `.zip`. Our release has both, so pasting
+  our repository installs the mod and ignores the companion.
+- BeamNG.Earth's curated list and the local list key entries by id, so two entries can name the same repository (the
+  mod's `.zip` and the companion's `.py`): what our local test entry does.
+- So one release with both files stays (no second repository); the companion reaches players through BeamNG.Earth: a
+  pull request so Add from GitHub gives both entries for such a release, or entries in its curated list. Set aside
+  for now (dark, 2026-12-09); until then it's for testers, through the local list.
+
+## Rules for companion code
+
+- **Standard library only**: BeamNG.Earth's frozen CPython 3.12 (no pip packages; `audioop` and `wave` missing:
+  docs/QUIRKS.md). Listen on 127.0.0.1 only.
+- **One service per feature**, one module each (`service.py`: a name, `connected`, `on_message`, its work in
+  `run_guarded`). A service never stops the others: the guard catches what it doesn't, reports to the game, and starts
+  it again after 30 s; a message handler's error is reported and the link carries on.
+- **Threads for waiting** (network, the game link): Python runs one thread's code at a time (the GIL, still in 3.12),
+  but a thread waiting on the network lets the others run.
+- **Processes for CPU work** (measured 2026-12-09, Linux, 16 cores: 4 jobs took 1.80 s in 4 threads, 0.49-0.79 s in 4
+  processes): through one shared helper, to build when the first CPU-heavy service needs it, that keeps its workers
+  running (starting one costs ~0.3 s: never one per job). Workers start with `multiprocessing`'s spawn, which every
+  platform has, or fork as a Linux-only speed-up behind the same helper; the companion can also start itself again
+  (`<BeamNG.Earth> --run-addon <its file> --worker`). Windows has only spawn and is untested: a Windows tester before
+  anything relies on it.
+- **Polite to sources**: a user agent (`common.USER_AGENT`), timeouts on every request, the source's rate limits kept
+  with a margin, its rules in `docs/references/`, and every source and what is sent listed in the player guide's data
+  and network chapter (`docs/guide/data.md`, AGENTS.md).
+- **Protocol**: new message types and fields can be added freely (both sides ignore what they don't know); anything
+  that breaks an old reader bumps `PROTO` on both sides.
+- The companion runs in its own process, beside the game: its work never costs the game's frame, only the messages
+  (docs/QUIRKS.md: ~1.5 ms a frame even flooding). Heavy work that the game must have anyway still needs a Lua
+  fallback, since players may not run the companion.
 
 ## The protocol (version 1)
 

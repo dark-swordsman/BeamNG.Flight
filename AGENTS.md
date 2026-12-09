@@ -27,6 +27,8 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 - Names: mod folder `beamng_flight`, GE extensions `beamngFlight_*` (files in `lua/ge/extensions/beamngFlight/`),
   vehicle extensions in `lua/vehicle/extensions/beamngFlight/`, UI apps in `ui/modules/apps/BeamNGFlight*/`.
   `scripts/beamng_flight/modScript.lua` sets the GE extensions' unload mode to `manual`.
+- The companion add-on (`companion/`, a program beside the game for what game Lua can't do, like reaching the
+  internet): one module per part, packed into one file for release; its rules are in `docs/feature-specs/companion.md`.
 - Talk to BeamNG.Earth through its modding API, `beamngEarth_api` (versioned, `api.version()` / `api.has(name)`), not
   its internals. Reach for an internal only when the API lacks something, name the exact function in a comment, and
   check it exists before use.

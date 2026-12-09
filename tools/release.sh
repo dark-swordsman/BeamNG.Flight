@@ -18,9 +18,8 @@
 set -euo pipefail
 
 ASSET=beamng-flight.zip
-# the companion add-on (docs/feature-specs/companion.md): one Python file, a second asset of the same release, which
-# BeamNG.Earth's Add-ons page installs and runs beside the game
-COMPANION_SRC=companion/beamng_flight_companion.py
+# the companion add-on (docs/feature-specs/companion.md): its modules packed into one Python file
+# (tools/build_companion.py), a second asset of the same release, which BeamNG.Earth's Add-ons page installs and runs
 COMPANION_ASSET=beamng-flight-companion.py
 GAME_DIRS=(art lua scripts settings ui)
 
@@ -144,19 +143,9 @@ if bad or "LICENSE" not in names or not any(n.startswith("scripts/") and n.endsw
     sys.exit(f"release: zip layout wrong: {bad or 'no LICENSE or no scripts/*/modScript.lua'}")
 EOF
 
-# the companion, with the release's version written in (its VERSION line)
+# the companion, its modules packed into one file with the release's version written in
 companion_path="$out/$COMPANION_ASSET"
-python3 - "$COMPANION_SRC" "$companion_path" "$version" <<'EOF'
-import re, sys
-src, dst, version = sys.argv[1:]
-text = open(src, encoding="utf-8").read()
-text, n = re.subn(r'^VERSION = "dev"', f'VERSION = "{version}"', text, count=1, flags=re.M)
-if n != 1:
-    sys.exit('release: no VERSION = "dev" line in the companion')
-compile(text, dst, "exec")
-open(dst, "w", encoding="utf-8").write(text)
-print(f"built {dst}: version {version}")
-EOF
+python3 tools/build_companion.py --version "$version" --out "$companion_path" || die "tools/build_companion.py failed"
 
 if [ $dry = 1 ]; then
   echo "dry run: built $zip_path and $companion_path, nothing tagged or pushed"

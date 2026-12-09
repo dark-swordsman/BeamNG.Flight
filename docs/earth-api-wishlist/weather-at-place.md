@@ -9,7 +9,7 @@ elevation), cloud cover per level and the cloud base. Add-ons that report weathe
 a destination's weather, a weather map) would use it.
 
 **Meanwhile:** real METARs through our own companion add-on (docs/feature-specs/companion.md,
-`companion/beamng_flight_companion.py`): better for airports anyway (observations, not a model), but the world's
+`companion/flightcompanion/metar.py`): better for airports anyway (observations, not a model), but the world's
 weather (BeamNG.Earth's, at the player) and what the ATIS says can disagree.
 
 **Tally:**
