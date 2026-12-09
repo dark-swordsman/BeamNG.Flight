@@ -38,7 +38,10 @@ ASIDE = [
     'settings/beamngflight',                                # settings, saved plans, the autopilot's resume file
     'settings/ui_apps/layouts/beamng_flight.uilayout.json', # our UI layout (layout.lua)
     'temp/art/shapes/beamng_flight',                        # the game's cache of our shapes
+    'temp/ui-layout-map.json',                              # which layout each type uses (BeamNG.Earth's may be ours)
 ]
+LAYOUTS = 'settings/ui_apps/layouts'   # plus every layout with our app: one there means set up already (layout.lua)
+
 COPIED = ['mods/db.json']   # the mod manager's list: kept so our dev copy comes back active
 LOG = os.path.join(USER, 'beamng.log')
 OURS = re.compile(r'beamngflight|beamng_flight', re.I)
@@ -53,6 +56,27 @@ def game_running():
     return subprocess.run(['pgrep', '-f', r'BeamNG\.drive\.(x64|exe)'], capture_output=True).returncode == 0
 
 
+def layouts_with_app():
+    """Layouts (relative paths) that have our app: layout.lua's first start skips while any does."""
+    out = []
+    d = os.path.join(USER, LAYOUTS)
+    for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not name.endswith('.uilayout.json'):
+            continue
+        try:
+            with open(os.path.join(d, name)) as f:
+                apps = json.load(f).get('apps') or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        if any(isinstance(a, dict) and a.get('appName') == 'beamngFlight' for a in apps):
+            out.append(f'{LAYOUTS}/{name}')
+    return out
+
+
+def aside_paths():
+    return ASIDE + [p for p in layouts_with_app() if p not in ASIDE]
+
+
 def setup(zip_path):
     if game_running():
         die('close the game first')
@@ -62,7 +86,7 @@ def setup(zip_path):
         die(f'no zip at {zip_path}')
     os.makedirs(BACKUP)
     moved = []
-    for rel in ASIDE:
+    for rel in aside_paths():
         src = os.path.join(USER, rel)
         if os.path.lexists(src):
             dst = os.path.join(BACKUP, 'aside', rel)
@@ -97,10 +121,13 @@ def restore():
     zip_in = os.path.join(USER, m['installed'])
     if os.path.lexists(zip_in):
         os.remove(zip_in)
+    # what the test made (settings, cache, its layouts and type map) goes, whether or not there was one before
+    for rel in set(aside_paths()) | set(m['moved']):
+        dst = os.path.join(USER, rel)
+        if os.path.lexists(dst):
+            shutil.rmtree(dst) if os.path.isdir(dst) and not os.path.islink(dst) else os.remove(dst)
     for rel in m['moved']:
         dst = os.path.join(USER, rel)
-        if os.path.lexists(dst):   # the game made a new one during the test (settings, cache): the test's, not ours
-            shutil.rmtree(dst) if os.path.isdir(dst) and not os.path.islink(dst) else os.remove(dst)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.move(os.path.join(BACKUP, 'aside', rel), dst)
     for rel in m['copied']:
