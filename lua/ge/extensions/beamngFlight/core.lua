@@ -49,6 +49,7 @@ package.loaded['beamngFlight/metar'] = nil
 local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
 package.loaded['beamngFlight/magvar'] = nil
 package.loaded['beamngFlight/atis'] = nil
+local frametime = require('beamngFlight/frametime')   -- every part of a frame run safely and timed (#106)
 local atis = require('beamngFlight/atis')       -- weather stations' messages from the METARs (#61)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
@@ -105,16 +106,6 @@ local sendIn = 0
 local airportsIn = 0
 local airportsMsg = nil   -- the last airport command's error, shown once in the panel
 local state = nil
-local lastErr = nil
-local lastTerrainErr = nil
-local lastDirectErr = nil
-local lastClockErr = nil
-local lastLightsErr = nil
-local lastLayoutErr = nil
-local lastFuelErr = nil
-local lastCabinErr = nil
-local lastRadioErr = nil
-local lastCompanionErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -250,6 +241,9 @@ end
 
 -- the latest flight state (nil before the first frame); for consumers in GE
 function M.getState() return state end
+
+-- the parts' times per frame over the last second (frametime.lua; the dev page shows them)
+function M.frameTimes() return frametime.report() end
 
 -- the airport database (beamngFlight/airports.lua); for consumers in GE
 function M.airports() return airports end
@@ -623,6 +617,7 @@ function M.onExtensionLoaded()
     guihooks.trigger(UI_SPEECH_EVENT, { key = key, rate = rate, n = n, data = data })
   end)
   if not sok then log('E', 'speech.init: ' .. tostring(serr)) end
+  frametime.init(function(level, msg) log(level, msg) end)
   pcall(atis.init, function(level, msg) log(level, msg) end, airports, metar, speech)
   local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech, atis)
   if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
@@ -666,70 +661,58 @@ function M.onExtensionUnloaded()
 end
 
 function M.onUpdate(dtReal, dtSim)
-  local ok, err = pcall(function()
+  -- each part runs through frametime.part: its own pcall (a broken part never stops the others), its error logged
+  -- once per message and kept for the status line, and its time per frame for the dev page (frametime.lua, #106)
+  local part = frametime.part
+  frametime.beginFrame()
+  part('state', function()
     trackVehicle(dtReal)
     state = buildState(dtReal)
   end)
-  -- (a part of its own: a broken airport loader never stops the flight state)
-  local aok, aerr = pcall(airports.update)
-  if not aok then log('E', 'airports.update: ' .. tostring(aerr)) end
-  local tok, terr = pcall(terrain.update, dtReal)
-  if not tok and tostring(terr) ~= lastTerrainErr then log('E', 'terrain.update: ' .. tostring(terr)) end   -- (once)
-  lastTerrainErr = not tok and tostring(terr) or nil
-  -- (the airport lights: a part of their own too)
-  local lok, lerr = pcall(lights.update, dtReal, dtSim)
-  if not lok and tostring(lerr) ~= lastLightsErr then log('E', 'lights: ' .. tostring(lerr)) end   -- (once)
-  lastLightsErr = not lok and tostring(lerr) or nil
-  local yok, yerr = pcall(layout.update, dtReal)   -- (it reports its own failures; this catches the rest, once)
-  if not yok and tostring(yerr) ~= lastLayoutErr then log('E', 'layout: ' .. tostring(yerr)) end
-  lastLayoutErr = not yok and tostring(yerr) or nil
-  local fok, ferr = pcall(fuel.update, dtReal)
-  if not fok and tostring(ferr) ~= lastFuelErr then log('E', 'fuel: ' .. tostring(ferr)) end   -- (once)
-  lastFuelErr = not fok and tostring(ferr) or nil
-  local cok, cerr = pcall(cabin.update)
-  if not cok and tostring(cerr) ~= lastCabinErr then log('E', 'cabin: ' .. tostring(cerr)) end   -- (once)
-  lastCabinErr = not cok and tostring(cerr) or nil
+  part('airports', airports.update)
+  part('terrain', terrain.update, dtReal)
+  part('lights', lights.update, dtReal, dtSim)
+  part('layout', layout.update, dtReal)   -- (it reports its own failures; this catches the rest)
+  part('fuel', fuel.update, dtReal)
+  part('cabin', cabin.update)
   lightIn = lightIn - dtReal
   if lightIn <= 0 then
     lightIn = LIGHT_EVERY_S
-    local lok, l = pcall(readLight)
-    if not lok and light ~= 'error' then log('E', 'light state: ' .. tostring(l)) end   -- (once)
+    local lok, l = part('light state', readLight)
     light = lok and l or (not lok and 'error') or nil
   end
   if state then
     state.light = light ~= 'error' and light or nil
-    local cok, cerr = pcall(function()
+    part('clock', function()
       clock.update(dtReal, dtSim, state.fields, shared.paused)
       state.clock = clock.ui()
     end)
-    if not cok and tostring(cerr) ~= lastClockErr then log('E', 'clock: ' .. tostring(cerr)) end   -- (once)
-    lastClockErr = not cok and tostring(cerr) or nil
     state.airports = airports.status()
     -- the lights on the PFD's status line only when broken (inactive by day or far from airports is normal)
     local ls = lights.status()
-    if lastLightsErr or ls.state == 'error' then
+    if frametime.err('lights') or ls.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'lights', name = 'Lights', state = 'error',
-        reason = lastLightsErr or ls.reason }
+        reason = frametime.err('lights') or ls.reason }
     end
     state.lights = ls
     -- the layout's set-up on the PFD's status line only when it failed
     local ys = layout.status()
-    if lastLayoutErr or ys.state == 'error' then
-      state.sources[#state.sources + 1] = { id = 'layout', name = 'UI layout', state = 'error', reason = lastLayoutErr or ys.reason }
+    if frametime.err('layout') or ys.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'layout', name = 'UI layout', state = 'error',
+        reason = frametime.err('layout') or ys.reason }
     end
     -- the radios (a part of their own): reception, and their state to the UI when it changed. Sent whether or not the
     -- panel said hello: the radio's sound lives in the UI and should follow a tuning at once.
-    local rok, rerr = pcall(function()
-      speech.update()
+    part('speech', speech.update)
+    part('radio', function()
       radio.update(dtReal, dtSim, state.fields, shared.paused)
       local msg = radio.message(dtReal)
       if msg then guihooks.trigger(UI_RADIO_EVENT, msg) end
     end)
-    if not rok and tostring(rerr) ~= lastRadioErr then log('E', 'radio: ' .. tostring(rerr)) end   -- (once)
-    lastRadioErr = not rok and tostring(rerr) or nil
     local rs = radio.status()
-    if lastRadioErr or rs.state == 'error' then
-      state.sources[#state.sources + 1] = { id = 'radio', name = 'Radio', state = 'error', reason = lastRadioErr or rs.reason }
+    local radioErr = frametime.err('radio') or frametime.err('speech')
+    if radioErr or rs.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'radio', name = 'Radio', state = 'error', reason = radioErr or rs.reason }
     end
     local ss = speech.status()
     if ss.state == 'error' then
@@ -737,52 +720,49 @@ function M.onUpdate(dtReal, dtSim)
     end
     -- the companion add-on and its METARs (a part of their own): only a fetch or protocol error is shown on the
     -- status line; "not running" is normal
-    local mok, merr = pcall(function()
+    part('companion', function()
       companion.update(dtReal, state.fields)
       state.companion = companion.ui()
       state.metar = metar.ui()
     end)
-    if not mok and tostring(merr) ~= lastCompanionErr then log('E', 'companion: ' .. tostring(merr)) end   -- (once)
-    lastCompanionErr = not mok and tostring(merr) or nil
     local ms = metar.status()
-    if lastCompanionErr or ms.state == 'error' then
+    if frametime.err('companion') or ms.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'companion', name = 'Companion', state = 'error',
-        reason = lastCompanionErr or ms.reason }
+        reason = frametime.err('companion') or ms.reason }
     end
     -- the navigator before the autopilot: NAV reads this frame's active leg
-    local dok, dto = pcall(function()
+    local dok, dto = part('nav', function()
       direct.update(dtReal, state)
       nav.update(dtReal, state)
       state.nav = nav.ui()
       return nav.target()
     end)
-    if not dok and tostring(dto) ~= lastDirectErr then log('E', 'nav: ' .. tostring(dto)) end   -- (once per message)
-    state.dto, lastDirectErr = dok and dto or nil, not dok and tostring(dto) or nil
-    local pok, perr = pcall(function()
+    state.dto = dok and dto or nil
+    part('autopilot', function()
       autopilot.update(dtReal, shared, state)
       state.ap = autopilot.ui()
     end)
-    if not pok then ok, err = false, perr end
-  end
-  if not ok and tostring(err) ~= lastErr then log('E', 'update failed: ' .. tostring(err)) end   -- (once per message)
-  lastErr = not ok and tostring(err) or nil
-
-  -- the flight plan to the UI when it changed (and now and then, for a UI that just opened)
-  planIn = planIn - dtReal
-  if panelFor > 0 and (nav.version() ~= planSent or planIn <= 0) then
-    planIn, planSent = UI_PLAN_S, nav.version()
-    local fok, fp = pcall(nav.plan)
-    if fok then guihooks.trigger(UI_PLAN_EVENT, fp) else log('E', 'nav.plan: ' .. tostring(fp)) end
   end
 
-  panelFor = panelFor - dtReal
-  sendIn = sendIn - dtReal
-  if panelFor > 0 and sendIn <= 0 and state then
-    sendIn = UI_SEND_S
-    guihooks.trigger(UI_EVENT, state)
-  end
-  airportsIn = airportsIn - dtReal
-  if panelFor > 0 and airportsIn <= 0 then airportsIn = UI_AIRPORTS_S; sendAirports() end
+  -- to the UI (timed too: the state is encoded to JSON for the UI each time it's sent)
+  part('ui', function()
+    -- the flight plan when it changed (and now and then, for a UI that just opened)
+    planIn = planIn - dtReal
+    if panelFor > 0 and (nav.version() ~= planSent or planIn <= 0) then
+      planIn, planSent = UI_PLAN_S, nav.version()
+      local fok, fp = pcall(nav.plan)
+      if fok then guihooks.trigger(UI_PLAN_EVENT, fp) else log('E', 'nav.plan: ' .. tostring(fp)) end
+    end
+    panelFor = panelFor - dtReal
+    sendIn = sendIn - dtReal
+    if panelFor > 0 and sendIn <= 0 and state then
+      sendIn = UI_SEND_S
+      guihooks.trigger(UI_EVENT, state)
+    end
+    airportsIn = airportsIn - dtReal
+    if panelFor > 0 and airportsIn <= 0 then airportsIn = UI_AIRPORTS_S; sendAirports() end
+  end)
+  frametime.endFrame(dtReal)
 end
 
 return M

@@ -1,7 +1,7 @@
 -- beamngFlightDev_web (development only, never released): a debug page for a browser on this machine,
 -- http://127.0.0.1:51918/. GE Lua serves it with LuaSocket (the game's own UI can't reach localhost; a browser can).
--- '/' is the page (web.html next to this file), '/state.json' the live data: beamngFlight_core's flight state and the
--- dev tools' switches. Listens on 127.0.0.1 only; never blocks a frame (each client is read a little per frame).
+-- '/' is the page (web.html next to this file), '/state.json' the live data: beamngFlight_core's flight state, its
+-- parts' times per frame (frameTimes) and the dev tools' switches. Listens on 127.0.0.1 only; never blocks a frame (each client is read a little per frame).
 
 local M = {}
 
@@ -19,6 +19,7 @@ local function snapshot()
   local core = rawget(_G, 'beamngFlight_core')
   local tools = rawget(_G, 'beamngFlightDev_tools')
   local data = { time = os.date('%H:%M:%S'), coreLoaded = core ~= nil }
+  if core and core.frameTimes then data.frameTimes = core.frameTimes() end   -- (#106)
   if core and core.getState then data.state = core.getState() end
   if tools then data.tools = { infiniteFuel = tools.infiniteFuel(), cabinFilter = tools.cabinFilter() } end
   return data
