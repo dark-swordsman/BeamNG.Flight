@@ -21,6 +21,9 @@ service), spoken by a synthetic voice that sounds like the automated US broadcas
     ratio 4 (a bit loose) and -26 dB / ratio 8 plus a limiter (dark: "a smidge over squashed"): try ~-23 dB, ratio
     6, attack 3 ms, release 150 ms, knee 6 dB; faint white hiss in the band. Measured target: speech level spread
     ~13 dB (10-90%), peak-to-average ~10.3 dB.
+  - Level (dark, 2026-12-09: loud and clear at the source, tuned later): normalise the finished voice to about
+    -16 LUFS integrated, true peak at most -1 dBTP (peaks then land around -6 to -3 dBFS with this compression).
+    The samples were -26 to -27 LUFS (too quiet); the LAX recording -21 LUFS. Volume is then the radio's job.
   - The voice's tone belongs to the voice; band, compression, hiss and volume belong to the radio (later: signal
     strength and distance change them).
 - **Message format**: follow the ASOS/AWOS voice rules (docs/references/radios.md): location, "information"

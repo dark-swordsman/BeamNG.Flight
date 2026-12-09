@@ -19,3 +19,6 @@ dev/goals.url
 # Local reference stills (screenshots of others' videos / photos): kept on this machine, cited by link only
 docs/references/local/
 .vscode/
+
+# ATIS voice samples and LiveATC recordings (#61): local reference only, LiveATC audio may not be redistributed
+dev/voice/samples/

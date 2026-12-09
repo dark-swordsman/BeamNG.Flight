@@ -17,3 +17,7 @@ and the settings in use are in `docs/feature-specs/atis.md`.
 Recording a LiveATC stream (it refuses scripts; play it in a browser):
 `timeout 30 parecord --device=@DEFAULT_MONITOR@ --file-format=wav <scratch>/klax.wav`. Its D-ATIS text, to make
 the same message: `https://datis.clowd.io/api/<icao>` (redirects to atis.info).
+
+Local samples (gitignored, `dev/voice/samples/`): the tuned voices (`voices/`, 20-23 are the LAX info Q tests, 21/23
+A/B against the real one) and the LAX recordings with spectrograms (`recordings/`). Not in git: LiveATC audio may
+not be redistributed.
