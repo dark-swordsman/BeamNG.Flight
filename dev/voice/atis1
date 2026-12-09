@@ -1,0 +1,17 @@
+language variant
+name atis1
+gender male
+klatt 2
+// ATIS voice 1 (#61). Tuned toward a recorded US automated ATIS: pitch 72-118 Hz, heavy F1/F2, dull top.
+// Starting point: published speaker settings of a classic formant synthesizer (docs/references/radios.md).
+pitch 72 118
+formant 0 100 100 100
+formant 1  85 160 100
+formant 2  85 130 100
+formant 3  86  90 100
+formant 4  95  60  77
+formant 5 105  50  73
+formant 6 100  50 100
+formant 7 100  50 100
+formant 8 100  50 100
+breath 0 0 0 0 0 0 0 0

@@ -1,0 +1,49 @@
+# ATIS (#61)
+
+The first radio function: an airport's recorded information broadcast (ATIS: automatic terminal information
+service), spoken by a synthetic voice that sounds like the automated US broadcasts of the 2000s-2010s. Sources:
+`docs/references/radios.md`. Status: planned 2026-12-08 with dark; not built yet.
+
+## Decided
+
+- **Voice: live synthesis in game**, not pre-recorded clips (dark, 2026-12-08): any text can be spoken (airport
+  names, later real METAR remarks, NOTAMs, ATC). Clips made offline with the same settings stay the fallback.
+- **Sound** (tuned by ear and by measurement against a LAX recording, dark: "very close... good enough to roll
+  with"):
+  - espeak-ng, klatt 2 mode, voice variant `dev/voice/atis1` (pitch 72-118 Hz; formants 1-3 at 85-86% with F1/F2
+    strengthened, the top weakened), rate 150 words a minute.
+  - One synthesizer call per ATIS item, ending in a full stop: the voice starts low, rises and falls at the end of
+    each item, as the real one does. 750 ms of silence between items (measured 0.9-1.2 s to -30 dB; heard as
+    ~750 ms).
+  - Tone: EQ to `dev/voice/target_ltas.tsv` (about +18 dB at 300-400 Hz and +9 at 500 relative to 1 kHz, -7 at
+    2 kHz, -16 at 2.5 kHz).
+  - Radio path: band 280-2700 Hz with a steep top (3 two-pole low-passes), compressor between threshold -20 dB /
+    ratio 4 (a bit loose) and -26 dB / ratio 8 plus a limiter (dark: "a smidge over squashed"): try ~-23 dB, ratio
+    6, attack 3 ms, release 150 ms, knee 6 dB; faint white hiss in the band. Measured target: speech level spread
+    ~13 dB (10-90%), peak-to-average ~10.3 dB.
+  - The voice's tone belongs to the voice; band, compression, hiss and volume belong to the radio (later: signal
+    strength and distance change them).
+- **Message format**: follow the ASOS/AWOS voice rules (docs/references/radios.md): location, "information"
+  letter, zulu time, then each element with its spoken label ("wind three five zero at six", "visibility one zero",
+  "temperature one six, dew point zero one", "altimeter three zero two niner"), missing elements said as "missing",
+  wind in magnetic degrees rounded to 10, digits one by one, "niner"; ends "advise on initial contact you have
+  information <letter>". Remarks (RMK) aren't read. Text normalisation (abbreviations to words): the worked KLAX example
+  on #61.
+- **Data, step 1**: BeamNG.Earth's weather (wind, gusts, visibility, temperature; no clouds, pressure or dew point:
+  say what we have, standard altimeter or leave it out, to decide). Runway in use from the wind. **Step 2** (own
+  issue): real METAR / D-ATIS through a BeamNG.Earth companion add-on (docs/QUIRKS.md, #28).
+
+## Open (decide before building)
+
+1. **Synthesizer in game** (#95): espeak-ng compiled to plain JS (Emscripten with WASM off: the UI has no WebAssembly),
+   run in the UI. Check first: it builds, it reproduces klatt 2 with `atis1`, its size. espeak-ng is GPL-3: ship it
+   as a separate GPL file beside our MIT code, or relicense (dark's call). Alternative: our own Klatt synthesizer in
+   Lua or JS with pronunciations made at build time by espeak-ng: no GPL, game audio, much more work and a voice to
+   tune again (#95).
+2. **Playback**: Web Audio in the UI works (tested silently) but plays outside the game's volume sliders; follow
+   the game's volume ourselves, or write a .wav from Lua and play it through an SFXEmitter (untested whether a file
+   written at runtime plays). Listen in game before choosing.
+3. **The radio around it**: a minimal COM receiver (active / standby, the airport's ATIS frequency from our data)
+   as the first piece of the radio layer (#48): stations, receivers, audio panel, audio out. Shape to settle in a
+   radio spec, from real audio panels and receivers.
+4. Altimeter without pressure data (step 1): 29.92, "missing", or leave it out until METAR.
