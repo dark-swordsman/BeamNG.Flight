@@ -43,6 +43,10 @@ package.loaded['beamngFlight/data/pronounce'] = nil
 package.loaded['beamngFlight/speechtext'] = nil
 package.loaded['beamngFlight/speech'] = nil
 local speech = require('beamngFlight/speech')   -- the radio's voice, rendered here, played by the UI (#95)
+package.loaded['beamngFlight/companion'] = nil
+local companion = require('beamngFlight/companion')   -- the link to our companion add-on (#107)
+package.loaded['beamngFlight/metar'] = nil
+local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
 -- value is obtained means adding a source and changing its line here.
@@ -107,6 +111,7 @@ local lastLayoutErr = nil
 local lastFuelErr = nil
 local lastCabinErr = nil
 local lastRadioErr = nil
+local lastCompanionErr = nil
 local lightIn = 0
 local planIn, planSent = 0, -1
 local light = nil           -- 'day' / 'night' from the game's lighting, nil when it can't tell (no TimeOfDay)
@@ -617,6 +622,11 @@ function M.onExtensionLoaded()
   if not sok then log('E', 'speech.init: ' .. tostring(serr)) end
   local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech)
   if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
+  local cok, cerr = pcall(function()
+    companion.init(function(level, msg) log(level, msg) end, function() return versions().flight end)
+    metar.init(function(level, msg) log(level, msg) end, companion)
+  end)
+  if not cok then log('E', 'companion.init: ' .. tostring(cerr)) end
 end
 
 -- BeamNG.Earth moved the world's origin (its API's event): the airport lights follow
@@ -648,6 +658,7 @@ function M.onExtensionUnloaded()
   pcall(autopilot.stop, shared)
   for _, s in ipairs(sources) do call(s, 'stop', s.ctx) end
   pcall(lights.stop)
+  pcall(companion.stop)   -- (its socket closed, or a reload would leave the old one open)
 end
 
 function M.onUpdate(dtReal, dtSim)
@@ -719,6 +730,20 @@ function M.onUpdate(dtReal, dtSim)
     local ss = speech.status()
     if ss.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'speech', name = 'Speech', state = 'error', reason = ss.reason }
+    end
+    -- the companion add-on and its METARs (a part of their own): only a fetch or protocol error is shown on the
+    -- status line; "not running" is normal
+    local mok, merr = pcall(function()
+      companion.update(dtReal, state.fields)
+      state.companion = companion.ui()
+      state.metar = metar.ui()
+    end)
+    if not mok and tostring(merr) ~= lastCompanionErr then log('E', 'companion: ' .. tostring(merr)) end   -- (once)
+    lastCompanionErr = not mok and tostring(merr) or nil
+    local ms = metar.status()
+    if lastCompanionErr or ms.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'companion', name = 'Companion', state = 'error',
+        reason = lastCompanionErr or ms.reason }
     end
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = pcall(function()

@@ -18,6 +18,10 @@
 set -euo pipefail
 
 ASSET=beamng-flight.zip
+# the companion add-on (docs/feature-specs/companion.md): one Python file, a second asset of the same release, which
+# BeamNG.Earth's Add-ons page installs and runs beside the game
+COMPANION_SRC=companion/beamng_flight_companion.py
+COMPANION_ASSET=beamng-flight-companion.py
 GAME_DIRS=(art lua scripts settings ui)
 
 die() { echo "release: $*" >&2; exit 1; }
@@ -140,8 +144,22 @@ if bad or "LICENSE" not in names or not any(n.startswith("scripts/") and n.endsw
     sys.exit(f"release: zip layout wrong: {bad or 'no LICENSE or no scripts/*/modScript.lua'}")
 EOF
 
+# the companion, with the release's version written in (its VERSION line)
+companion_path="$out/$COMPANION_ASSET"
+python3 - "$COMPANION_SRC" "$companion_path" "$version" <<'EOF'
+import re, sys
+src, dst, version = sys.argv[1:]
+text = open(src, encoding="utf-8").read()
+text, n = re.subn(r'^VERSION = "dev"', f'VERSION = "{version}"', text, count=1, flags=re.M)
+if n != 1:
+    sys.exit('release: no VERSION = "dev" line in the companion')
+compile(text, dst, "exec")
+open(dst, "w", encoding="utf-8").write(text)
+print(f"built {dst}: version {version}")
+EOF
+
 if [ $dry = 1 ]; then
-  echo "dry run: built $zip_path, nothing tagged or pushed"
+  echo "dry run: built $zip_path and $companion_path, nothing tagged or pushed"
   exit 0
 fi
 
@@ -160,5 +178,5 @@ git tag -a "$tag" -m "BeamNG.Flight $tag"
 git push origin "$tag"
 flags=()
 [ $prerelease = 1 ] && flags+=(--prerelease)
-gh release create "$tag" "$zip_path" --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag "${flags[@]}"
+gh release create "$tag" "$zip_path" "$companion_path" --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag "${flags[@]}"
 echo "released $tag"
