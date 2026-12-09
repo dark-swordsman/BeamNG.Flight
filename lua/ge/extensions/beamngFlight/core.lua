@@ -7,6 +7,11 @@ local M = {}
 local TAG = 'beamngFlight'
 local LOADED_AT = os.date('%H:%M:%S')   -- (shown on the PFD: tells whether this Lua is the current code)
 local SOURCE_DIR = '/lua/ge/extensions/beamngFlight/sources/'
+-- (first: other modules require these two, and must get the reloaded ones)
+package.loaded['beamngFlight/frametime'] = nil
+local frametime = require('beamngFlight/frametime')   -- every part of a frame run safely and timed (#106)
+package.loaded['beamngFlight/scheduler'] = nil
+local scheduler = require('beamngFlight/scheduler')   -- background jobs by deadline, one budget per frame (#106)
 package.loaded['beamngFlight/fields'] = nil   -- (reloading this extension picks up edits to fields.lua too)
 local FIELDS = require('beamngFlight/fields')
 package.loaded['beamngFlight/autopilot'] = nil
@@ -49,8 +54,6 @@ package.loaded['beamngFlight/metar'] = nil
 local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
 package.loaded['beamngFlight/magvar'] = nil
 package.loaded['beamngFlight/atis'] = nil
-package.loaded['beamngFlight/frametime'] = nil
-local frametime = require('beamngFlight/frametime')   -- every part of a frame run safely and timed (#106)
 local atis = require('beamngFlight/atis')       -- weather stations' messages from the METARs (#61)
 
 -- Which source gives each field: the first one in the list that is ok and has the field this frame. Swapping how a
@@ -244,7 +247,11 @@ end
 function M.getState() return state end
 
 -- the parts' times per frame over the last second (frametime.lua; the dev page shows them)
-function M.frameTimes() return frametime.report() end
+function M.frameTimes()
+  local r = frametime.report()
+  r.jobs = scheduler.report()
+  return r
+end
 -- and frame by frame, those after frame number since (the dev page's chart)
 function M.frames(since) return frametime.frames(since) end
 
@@ -622,6 +629,7 @@ function M.onExtensionLoaded()
   end)
   if not sok then log('E', 'speech.init: ' .. tostring(serr)) end
   frametime.init(function(level, msg) log(level, msg) end)
+  scheduler.init(function(level, msg) log(level, msg) end)
   pcall(atis.init, function(level, msg) log(level, msg) end, airports, metar, speech)
   local rok, rerr = pcall(radio.init, function(level, msg) log(level, msg) end, airports, settings, speech, atis)
   if not rok then log('E', 'radio.init: ' .. tostring(rerr)) end
@@ -707,7 +715,6 @@ function M.onUpdate(dtReal, dtSim)
     end
     -- the radios (a part of their own): reception, and their state to the UI when it changed. Sent whether or not the
     -- panel said hello: the radio's sound lives in the UI and should follow a tuning at once.
-    part('speech', speech.update)
     part('radio', function()
       radio.update(dtReal, dtSim, state.fields, shared.paused)
       local msg = radio.message(dtReal)
@@ -766,6 +773,10 @@ function M.onUpdate(dtReal, dtSim)
     airportsIn = airportsIn - dtReal
     if panelFor > 0 and airportsIn <= 0 then airportsIn = UI_AIRPORTS_S; sendAirports() end
   end)
+  -- last, the background jobs (speech, the nearest airports): what's left of the frame, within one budget. Not a
+  -- part itself: each job step is one (frametime), and parts inside parts would be counted twice.
+  local sok, serr = pcall(scheduler.update, dtReal)
+  if not sok then log('E', 'scheduler: ' .. tostring(serr)) end
   frametime.endFrame(dtReal)
 end
 

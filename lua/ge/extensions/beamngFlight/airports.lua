@@ -133,13 +133,15 @@ end
 -- filter(i) -> false leaves an airport out (e.g. by kind). Grows a search box of grid cells around the point: after
 -- step r it holds every airport within r cells of latitude (r * ~111 km), because its longitude span widens with
 -- latitude to cover that distance (the whole circle near a pole). Stops once the k-th airport found is that close,
--- or at maxDeg degrees out.
+-- or at maxDeg degrees out. pause, when given, is called every PAUSE_EVERY airports looked at: a job on the frame
+-- scheduler passes coroutine.yield, so a search over a dense area is spread over frames (#106).
+local PAUSE_EVERY = 64
 local LON_CELLS = 360 / CELL
 local LAT_M = geo.R * math.rad(CELL)
-function M.nearest(la, lo, k, filter, maxDeg)
+function M.nearest(la, lo, k, filter, maxDeg, pause)
   if not M.ready() then return {} end
   k, maxDeg = k or 10, maxDeg or 10
-  local found, seen = {}, {}
+  local found, seen, looked = {}, {}, 0
   local ci, cj = math.floor(la / CELL), math.floor(lo / CELL)
   for r = 0, maxDeg / CELL do
     -- the most poleward latitude in the box sets how many longitude cells r * LAT_M spans
@@ -158,6 +160,8 @@ function M.nearest(la, lo, k, filter, maxDeg)
               if not filter or filter(a) ~= false then
                 found[#found + 1] = { i = a, dist = geo.distance(la, lo, lat[a], lon[a]) }
               end
+              looked = looked + 1
+              if pause and looked % PAUSE_EVERY == 0 then pause() end
             end
           end
         end

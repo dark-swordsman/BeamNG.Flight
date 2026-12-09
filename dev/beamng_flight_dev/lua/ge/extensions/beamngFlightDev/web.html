@@ -29,8 +29,8 @@
   /* frame times (#106): colors are the dataviz reference palette's dark steps, checked with its validator */
   #ft { margin: 8px 16px 0; padding: 10px 12px; background: #191919; border: 1px solid #2a2f38; border-radius: 4px;
     --t1: #efefef; --t2: #9c9c9c; --grid: #2c2c2c;
-    --s-lights: #338ced; --s-airports: #e76624; --s-radio: #00a888; --s-speech: #d28e05; --s-terrain: #e24d8b;
-    --s-ui: #0aac23; --s-nav: #9887ef; --s-other: #6b6b6b; }
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --s-other: #6b6b6b; }
   #ft summary { color: var(--key); cursor: pointer; }
   #ft .bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 8px 0; color: var(--t2); }
   #ft .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -58,6 +58,7 @@
 </header>
 <details id="ft" open>
   <summary>Frame times <span class="n">(our parts, frame by frame: the last 600 frames)</span></summary>
+  <div class="bar" id="ftJobs"></div>
   <div class="bar" id="ftLegend"></div>
   <div class="bar">
     <button id="ftPause" title="freeze the chart (space); the data tree below keeps going">Pause chart</button>
@@ -128,6 +129,7 @@ async function poll() {
     const r = await fetch("/state.json", { cache: "no-store" })
     if (!r.ok) throw new Error(r.status + " " + (await r.text()))
     const data = await r.json()
+    try { ftJobs(data.frameTimes && data.frameTimes.jobs) } catch (e) { /* the chart's part only */ }
     const frag = document.createDocumentFragment(), flashes = []
     render(data, "", frag, flashes)
     tree.replaceChildren(frag)
@@ -151,10 +153,11 @@ poll()
 // ---- frame times (#106): /frames.json?since=N gives the frames after N as [seq, game ms, ours ms, part ms...] with
 // the part names; kept here as a rolling 600. Each part keeps its color by name (never by rank); parts without one
 // are summed as "other".
-const FT_KEEP = 600, FT_NAMED = ["lights", "airports", "radio", "speech", "terrain", "ui", "nav"]
+// (the parts that get a color, in the palette's order; a scheduler job is named 'job: <name>')
+const FT_KEEP = 600, FT_NAMED = ["lights", "airports", "radio", "job: speech", "job: nearest airports", "ui", "nav"]
 const ftEl = id => document.getElementById(id)
 const ftCss = getComputedStyle(ftEl("ft"))
-const ftColor = name => ftCss.getPropertyValue("--s-" + name).trim()
+const ftColor = name => ftCss.getPropertyValue(FT_NAMED.includes(name) ? "--s" + (FT_NAMED.indexOf(name) + 1) : "--s-other").trim()
 const ftSeries = FT_NAMED.concat(["other"])
 let ftNames = [], ftFrames = [], ftSeq = 0, ftTimer = null, ftView = null, ftPaused = false
 
@@ -255,7 +258,7 @@ function ftRender() {
     ` &nbsp; game frame: median <b>${ms(pct(sg, .5))}</b> · 95% <b>${ms(pct(sg, .95))}</b> · worst <b>${ms(sg[sg.length - 1])}</b> ms` : "no frames yet"
   ftEl("ftLegend").innerHTML = ftSeries.map(s => `<span class="lg"><span class="sw" style="background:${ftColor(s)}"></span>${s}</span>`).join("")
   ftDrawFrames()
-  ftDrawHist("ftHistOurs", ours, ftColor("lights"))
+  ftDrawHist("ftHistOurs", ours, ftColor(FT_NAMED[0]))
   ftDrawHist("ftHistGame", game, "#9c9c9c")
   // the table: every part (not just the colored ones), heaviest first
   const rows = ftNames.map((name, i) => {
@@ -266,6 +269,13 @@ function ftRender() {
   ftEl("ftTable").innerHTML = "<tr><th>part</th><th>average ms</th><th>95% ms</th><th>worst ms</th><th>share</th></tr>" +
     rows.map(r => `<tr><td><span class="sw" style="background:${ftColor(FT_NAMED.includes(r.name) ? r.name : "other")}"></span>${r.name}</td>` +
       `<td>${ms(r.avg)}</td><td>${ms(r.p95)}</td><td>${ms(r.max)}</td><td>${(100 * r.sum / total).toFixed(0)}%</td></tr>`).join("")
+}
+// the scheduler's jobs (from /state.json's frameTimes.jobs, fetched by the tree's poll)
+function ftJobs(j) {
+  if (!j) return
+  ftEl("ftJobs").textContent = `jobs: budget ${j.softMs} ms a frame (up to ${j.hardMs} ms to make a deadline) · done ${j.done} · late ${j.late}` +
+    (j.lastLate ? ` (last: ${j.lastLate})` : "") + ` · failed ${j.failed} · waiting ${(j.waiting || []).length}` +
+    ((j.waiting || []).length ? ": " + j.waiting.join(", ") : "")
 }
 async function ftPoll() {
   ftTimer = null

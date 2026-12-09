@@ -297,27 +297,40 @@ function M.new(input, opts)
     job.phase, job.tiltY, job.prevCasc, job.prevPar, job.seed = phase, tiltY, prevCasc, prevPar, seed
   end
 
-  -- the finished render scaled to 16-bit, its peak at 90 %
+  -- the finished render scaled to 16-bit, its peak at 90 %: in two passes (find the peak, then scale), each done in
+  -- chunks so it shares the time limit too (all at once it took ~20 ms for a 6 s item, #106)
   -- LATER: a fixed level instead of the peak, so an item could be sent in pieces while it's still being made
-  local function finish()
-    local peak = 0
-    for i = 0, N - 1 do local v = math.abs(out[i]); if v > peak then peak = v end end
-    local pcm = ffi.new('int16_t[?]', N)   -- (zeros: a silent render stays silent)
-    if peak > 0 then
-      for i = 0, N - 1 do pcm[i] = math.floor(out[i] / peak * 0.9 * 32767 + 0.5) end   -- (the prototype's order)
+  local CHUNK = 4096
+  local function finishStep(stop)
+    if not job.pcm then job.k, job.peak, job.pcm = 0, 0, ffi.new('int16_t[?]', N) end   -- (zeros: silence stays silent)
+    while job.k < N do   -- the peak (bounded: k advances by a chunk every pass)
+      local peak = job.peak
+      for i = job.k, math.min(N, job.k + CHUNK) - 1 do local v = math.abs(out[i]); if v > peak then peak = v end end
+      job.peak, job.k = peak, math.min(N, job.k + CHUNK)
+      if job.k >= N then job.c = 0 end
+      if os.clock() >= stop then return end
     end
-    job.pcm, job.out, job.done = pcm, nil, true
+    local pcm, peak = job.pcm, job.peak
+    if peak <= 0 then job.c = N end
+    while job.c < N do   -- the scaling (bounded: c advances by a chunk every pass)
+      for i = job.c, math.min(N, job.c + CHUNK) - 1 do pcm[i] = math.floor(out[i] / peak * 0.9 * 32767 + 0.5) end   -- (the prototype's order)
+      job.c = math.min(N, job.c + CHUNK)
+      if os.clock() >= stop then return end
+    end
+    job.out, job.done = nil, true
   end
 
-  -- render frames until budget seconds have gone by (at least one frame a call); true once the render is done
+  -- render frames until budget seconds have gone by (at least one frame a call), then the scaling; true once done
   function job:step(budget)
     if job.done then return true end
     local stop = os.clock() + (budget or 0)
-    repeat   -- (bounded: fi advances every pass, up to nf)
-      frame(job.fi)
-      job.fi = job.fi + 1
-    until job.fi >= nf or os.clock() >= stop
-    if job.fi >= nf then finish() end
+    if job.fi < nf then
+      repeat   -- (bounded: fi advances every pass, up to nf)
+        frame(job.fi)
+        job.fi = job.fi + 1
+      until job.fi >= nf or os.clock() >= stop
+    end
+    if job.fi >= nf and os.clock() < stop then finishStep(stop) end
     return job.done
   end
 

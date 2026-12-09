@@ -5,6 +5,7 @@
 local M = {}
 
 local geo = require('beamngFlight/geo')
+local scheduler = require('beamngFlight/scheduler')
 
 local NEAREST_N = 10
 local NEAREST_EVERY_S = 1
@@ -30,9 +31,21 @@ end
 local function filter(i) return showAll or not HIDDEN_BY_DEFAULT[airports.kind(i)] end
 M.filter = filter   -- (the map hides what the nearest list hides)
 
+-- the nearest list for position f, worked out as a job of the frame scheduler (#106): the search can look at a
+-- thousand airports in a dense area (~2-4 ms), so it's spread over frames, due within NEAREST_EVERY_S (when the next
+-- one starts; a newer search replaces one not done yet)
 local function refresh(f)
+  local la, lo = f.lat, f.lon
+  scheduler.add({ id = 'nearest', name = 'nearest airports', inS = NEAREST_EVERY_S,
+    co = function() return airports.nearest(la, lo, NEAREST_N, filter, nil, coroutine.yield) end,
+    onDone = function(found) M.setNearest(found) end,
+    onError = function(e) log('E', 'nearest airports: ' .. tostring(e)) end })
+end
+
+-- the search's result (airports.nearest) made into the list for the panel
+function M.setNearest(found)
   local list = {}
-  for _, n in ipairs(airports.nearest(f.lat, f.lon, NEAREST_N, filter)) do
+  for _, n in ipairs(found or {}) do
     local a = airports.get(n.i)
     list[#list + 1] = { ident = a.ident, name = a.name, kind = a.kind, city = a.city, dist = n.dist, brg = n.brg,
       rwyFt = longestRunwayFt(a) }
