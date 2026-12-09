@@ -31,4 +31,14 @@ fixed message order; each maker supplied its own voice.
   - Huge Harry, the deep male voice said to be heard on automated ATIS (unconfirmed: a search answer, to check against
     recordings): head size 115 (Paul 100), F4 3300 / F5 3850 Hz, bandwidths B4 200 / B5 240, breathiness 0,
     smoothness 12, richness 86, average pitch 89 Hz, pitch range 80%. Our espeak-ng "harry" variant starts from these
-    (formants 1-3 scaled by 100/115, pitch 74-104 Hz; measured median 90 Hz).
+    (formants 1-3 at 85%, pitch 74-104 Hz; measured median 90 Hz).
+- **Fonix DECtalk 5.01-E1 User Guide**, SpeechFX, 2012 (the copy dark found; a Parallax / Mouser datasheet copy is at
+  <https://www.mouser.com/datasheet/2/321/30016-Emic-Epson-Fonix-DECTalk-501-Users-Guide-370413.pdf>).
+  - "Changing Gender and Head Size" (p. 36-37): head size 115 = a vocal tract 15% longer, formants scaled to about
+    85%; Harry's deep voice comes partly from head size 115.
+  - "Changing Voice Quality" (p. 38-39): smoothness tilts the voicing spectrum (0 brilliant, 100 smooth, up to
+    -30 dB at the top); richness brightens lower down; laryngealization makes it creaky.
+  - "Changing Pitch and Intonation" (p. 40-42): f0' = ap + (f0 - 120) * pr / 100; pr 0 is a monotone; hat rise 0
+    removes the phrase rise and fall. The guide's robot example is Harry flat at 90 Hz, `[:nh][:dv ap 90 pr 0]`.
+    Harry's quickness 10 (slow pitch changes, a ~100 ms time constant).
+  - Default pauses (p. 27): about half a second after a period and a sixth of a second after a comma, at 200 wpm.
