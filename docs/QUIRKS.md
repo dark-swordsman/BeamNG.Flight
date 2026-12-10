@@ -280,8 +280,8 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   step gave 38,600 N of push. The game's `thrusters.lua` calls it every step. A vehicle controller's
   `updateFixedStep` runs only at 100 Hz (`controller.lua`, `fixedStepTime = 1 / 100`), so a force applied from there
   averages F / 20, in short spikes of the full F: what the 737's `2,159,500` thrust really means (about 108 kN per
-  engine). A steady force belongs in a physics-rate hook (a controller's `updatePhysicsStep`, an extension's
-  `onPhysicsStep`). Hooking the physics step from outside: `thrusters`, `hydros`, `beamstate` and `powertrain`
+  engine). A steady force belongs in a physics-rate hook (a controller's `update`, which `controller.lua` runs every physics
+  step, or an extension's `onPhysicsStep`). Hooking the physics step from outside: `thrusters`, `hydros`, `beamstate` and `powertrain`
   swap their own `M.update` to `nop` and back, so a wrapper around one can vanish; `powertrain.update` stays put
   while the vehicle has a running powertrain.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of

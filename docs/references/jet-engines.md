@@ -34,6 +34,9 @@ https://ntrs.nasa.gov/api/citations/19750015498/downloads/19750015498.pdf
 - **Takeoff** [ACAP-737CL] figure 3.3.1, p. 3-10: the 737-100 (JT8D-7) needs an FAA takeoff runway length (with an
   engine failure allowed for) of roughly 3,500-4,000 ft at 84,000 lb (38 t) at sea level on a standard day, flaps 15
   or 5; 100,000 lb is its maximum design takeoff weight.
+- **Weights** [ACAP-737CL] table 2.1.1, p. 2-2: the 737-100's operating empty weight is 58,600-62,000 lb
+  (26.6-28.1 t), maximum takeoff weight 97,000-110,000 lb (44.0-49.9 t), usable fuel 23,718 lb (10.8 t). The plane
+  mod's 37,974 kg (83,700 lb) is an empty plane plus about 11 t of fuel and payload: a realistic mid weight.
 
 The lapse figures come from the refan engine, which has twice the JT8D-7's bypass ratio. A higher bypass engine loses
 thrust faster with speed, so the JT8D-7 keeps somewhat more than these figures at speed; we use them as the nearest
