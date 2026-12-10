@@ -211,6 +211,9 @@ local function enterStage(i)
   elseif st.vert == 'ALT' and a.vert ~= 'ALT' then
     ap('alt')
   end
+  -- (the speed bug again: pressing FLC with SPD still off takes the current IAS as its bug, so a recovery at 200 kt
+  -- from 133 kt held 133, 2026-12-10)
+  if st.spd then ap('spdSet', st.spd) end
   out('I', string.format('stage %d/%d: %s', i, #run.plan.stages, run.stageName))
 end
 
