@@ -314,6 +314,27 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   Lua: the game's Lua only calls the getters. Its formula fits neither the ISA nor a simple exponential (scale height
   about 8,760 m at 3,129 m, 7,690 m at 9,781 m). It is one value per vehicle: `getDensityAtNode` gave the same
   number at nodes 11 m apart in height.
+- (2026-12-10, #124) No mod can set the air. The vehicle VM's environment calls are getters (`getAirDensity`,
+  `getAirDensityAtSeaLevel`, `getRelativeAirDensity`, `getDensityAtNode`, `getEnvPressure`, `getEnvTemperature`,
+  `getAltitude`, `getWind`, `getFlow`); the only setters are `setWind` and `setGravity` (from `strings` on
+  `libbeamng`). The map's sea-level temperature (`temperatureCurveC`) moves the density too, but for the whole world
+  and with wrong temperatures, and BeamNG.Earth writes it. Nobody has written about the thin air online (searched
+  2026-12-10): BeamNG's forum assumes the density is accurate, and the only developer comment is that it cuts engine
+  power. Height is the world z, so a map's z = 0 is sea level. To give the wings real air, scale the triangles
+  (next line).
+- (2026-12-10, #124) Triangle aero can be rewritten after spawn. The game creates every triangle from Lua
+  (`lua/vehicle/jbeam/stage2.lua` ~551): `obj:setTriangle(-1, id1, id2, id3, dragCoef * 0.01, liftCoef * 0.01,
+  skinDragCoef * 0.01, stallAngle (default 0.58), pressure, pressureGroup, externalCollision, triangleType,
+  groundModel)` and keeps the returned id as `triangle.cid` in `v.data.triangles`. Calling it again with that cid
+  does NOT update the triangle (tested on the 737-100 in flight, 2026-12-10): it returns the cid it was given but adds
+  a triangle (`obj:getTriangleCount()` 1,696 → 3,395 after one pass over all of them), and the original keeps its
+  coefficients: drag × 0 on every triangle left the acceleration unchanged (0.01 vs 0.03 m/s², where all the drag
+  gone would be about 0.8). The added copies did little that showed (same speed, a slight climb at about 1.1 g); a
+  vehicle reset clears them. No other per-triangle setter exists (`strings` on `libbeamng`: `setTriangle`,
+  `breakCollisionTriangle`, `isTriangleBroken`, `getTriangleCount`, `getCollidableTriangleCount`). Untested ways
+  left: break the original (`breakCollisionTriangle`) and add a scaled copy, if a broken triangle stops making
+  aero forces and an added one makes them; or rewrite `v.data.triangles` before the physics is built (stage2 reads
+  `dragCoef` from it at spawn), via the jbeam loading, at spawn only.
 - (2026-12-10, #120) The game lowercases the names of folders and files it creates through its file system
   (`FS:directoryCreate`, `io.open(..., 'w')`): `/beamngFlightDev/flights/` became `beamngflightdev/flights/` and a
   label `12000FT` became `12000ft` on disk. Keep generated names lowercase, or a name kept in Lua won't match the

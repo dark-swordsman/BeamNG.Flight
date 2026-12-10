@@ -26,6 +26,20 @@ profile, or become a flight-model mod of their own that works on any plane witho
 - **Engines**: a stock `combustionEngine` used as a stand-in loses torque (so rpm) with density, on top of anything
   the plane's script does.
 
+## Levers we control (the baseline)
+
+What a mod can change from Lua without editing the plane mod's files. These are the building blocks for the shared
+layer (#125); a plane's profile then says which it uses and with what numbers. Details and how each was found:
+docs/QUIRKS.md.
+
+| Lever | How | Good for | Status |
+|---|---|---|---|
+| Triangle coefficients | not in place: `obj:setTriangle(cid, …)` adds a copy and leaves the original (tested). Left to test: break the original and add a scaled copy, or change the values at spawn before the physics is built | drag / lift scale per plane or per block, density correction (× ISA / game density), Mach drag rise | open (#125) |
+| A force | `obj:applyForce` every physics step (`onPhysicsStep`), spread over the nodes by mass for no pitching moment | induced drag, thrust | used for the 737's thrust (local copy) |
+| The engine's density cut | the stock `combustionEngine`'s `intakeAirDensityCoef` (set from `getRelativeAirDensity`) | cancel or replace it when thrust is ours | cancelled in the 737's local copy |
+| The air | none: density, pressure and temperature have getters only; the map's sea-level temperature is world-wide and BeamNG.Earth's | correct it through the triangles instead | no lever |
+| Wind, gravity | `obj:setWind`, `obj:setGravity` (the game's weather already sets wind) | not needed so far | |
+
 ## Decision log
 
 Newest last. Each entry: what, where it lives, why, the evidence, and what it was checked against.
