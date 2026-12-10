@@ -24,6 +24,11 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   records; hover for values, drag to zoom, double-click for all).
 - `python3 dev/flightlog.py [file]` (newest by default; `--list`): takeoff roll, climb rate per 1,000 ft band, level
   stretches with the speed and how fast it's still changing. Read it after a test flight instead of the raw CSV.
+- The game's air (#126): `python3 dev/airsweep.py [FROM TO STEP]` holds the player's vehicle (gravity 0), teleports
+  it through the heights and prints density, pressure and temperature as CSV, then puts it back; `--check` compares
+  a few heights with the model in docs/game-air.md (after a BeamNG update: did the air change?). Not mid-flight. To
+  fly at other sea-level temperatures: `core_environment.setTemperatureProfile({ averageC = 0 })`, undo with
+  `core_environment.resetTemperatureProfile()` (`be:setSeaLevelTemperatureK` alone is overwritten every frame).
 
 ## Faking and driving
 

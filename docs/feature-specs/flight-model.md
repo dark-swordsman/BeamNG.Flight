@@ -20,8 +20,8 @@ profile, or become a flight-model mod of their own that works on any plane witho
   at 12,000, 22,000 and 32,000 ft: 29.7 kN × (IAS / 220 kt)² within a few percent (flight 3).
 - **Thrust** comes from each plane's own script, usually `obj:applyForce`, which pushes for one physics step only
   (2000 Hz); called from a controller's `updateFixedStep` (100 Hz) it averages a twentieth (docs/QUIRKS.md).
-- **The air**: temperature follows the standard atmosphere; density falls faster with height (19% thinner at
-  32,000 ft; docs/QUIRKS.md). Nothing lets a mod change the air's density; aero forces and `getRelativeAirDensity`
+- **The air**: temperature follows the standard atmosphere (but with no tropopause); density falls faster with
+  height (19% thinner at 32,000 ft, 21% at 35,000; the model and data: docs/game-air.md). Nothing lets a mod change the air's density; aero forces and `getRelativeAirDensity`
   both use the game's.
 - **Engines**: a stock `combustionEngine` used as a stand-in loses torque (so rpm) with density, on top of anything
   the plane's script does.

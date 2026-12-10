@@ -267,14 +267,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   (`device.intakeAirDensityCoef`, `lua/vehicle/powertrain/combustionEngine.lua` ~616 and ~746). So a plane whose
   thrust comes from a dummy combustion engine's rpm loses thrust with height on top of anything its own script does.
   The 737 at full throttle there ran 3,835 of its 7,800 rpm (coef 0.66).
-- (2026-12-10) The game's air is a standard atmosphere from the world z and the map's sea-level temperature, and
-  nothing sets the density itself. The vehicle VM has only getters: `getAirDensity`, `getAirDensityAtSeaLevel`
-  (1.225), `getRelativeAirDensity`, `getEnvPressure`, `getEnvTemperature`, `getDensityAtNode`. At z 3,129 m with
-  14.8 °C at sea level they read 0.857 kg/m³ (rel 0.70), 74.6 kPa, 267.6 K. LevelInfo has `gravity` and
-  `temperatureCurveC` but no density field, and `core_environment` sets temperature, gravity, wind, fog and clouds
-  only. BeamNG.Earth writes the real sea-level temperature (`temperatureCurveC`, flat) and real gravity, and world z
-  is height above sea level. So the only levers are the temperature (the whole map) or a per-vehicle override like
-  the 737's.
+- (2026-12-10) The game's air comes from the world z and the map's sea-level temperature only, and nothing sets
+  the density itself (it is not a standard atmosphere: next lines, and docs/game-air.md). The vehicle VM has only
+  getters: `getAirDensity`, `getAirDensityAtSeaLevel` (1.225), `getRelativeAirDensity`, `getEnvPressure`,
+  `getEnvTemperature`, `getDensityAtNode`. LevelInfo has `gravity` and `temperatureCurveC` but no density field, and
+  `core_environment` sets temperature, gravity, wind, fog and clouds only. BeamNG.Earth writes the real sea-level
+  temperature (`temperatureCurveC`, flat) and real gravity, and world z is height above sea level. So the only
+  levers are the temperature (the whole map) or a per-vehicle override like the 737's.
 - (2026-12-10, #115) `obj:applyForce(node1, node2, F)` (vehicle VM) pushes with F newtons for one physics step only
   (the physics runs at 2000 Hz, `physicsDt` 0.0005 s): measured on the 737-100 (37,974 kg), 40,000 applied every
   step gave 38,600 N of push. The game's `thrusters.lua` calls it every step. A vehicle controller's
@@ -302,21 +301,18 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-10) Far from the map's origin the physics shakes: in the sandbox (no BeamNG.Earth rebase) the 737-100 at
   about 130 km out (y −130,255 m) shook violently, visually and in its structure (floating-point precision). Fly
   long tests back and forth over a plain map, or over BeamNG.Earth, which moves the origin along with the plane.
-- (2026-12-10, #115) The game's air gets thinner with height than the standard atmosphere's, though its
-  temperature follows it exactly. Relative density read in flight (sandbox, 15 °C at sea level) against the ISA's:
-  12,095 ft 0.646 (ISA 0.691), 20,000 ft 0.457 (0.533), 28,000 ft 0.340 (0.402), 32,000 ft 0.282 (0.347): 6% thinner
-  at 12,000 ft, 19% at 32,000 ft. So the game at 32,000 ft has the density of the ISA at about 37,200 ft (20,000 ft:
-  about 24,400). Its pressure doesn't fit either: 34.3 kPa at 32,000 ft (ISA 27.5) with 224.6 K, which by the gas law
-  would be 0.53 kg/m³, but `getAirDensity()` gives 0.344. Aero forces and anything using `getRelativeAirDensity`
-  (an engine's density cut, our IAS) see the thinner air, so a plane flies as if higher than its altitude says.
-  Checked live 2026-12-10 (smallgrid, 15 °C, z 9,781 m): 0.3436 kg/m³ (rel 0.2805; ISA 0.424, rel 0.346), 34.3 kPa
-  (ISA 27.3), 224.57 K (ISA exactly). The density is worked out in the closed engine library (`libbeamng`), not in
-  Lua: the game's Lua only calls the getters. Its formula fits neither the ISA nor a simple exponential (scale height
-  about 8,760 m at 3,129 m, 7,690 m at 9,781 m). It is one value per vehicle: `getDensityAtNode` gave the same
-  number at nodes 11 m apart in height. The three values don't make one gas: p / (ρT) gives a gas constant of 325
-  J/(kg·K) at 3,129 m and 445 at 9,781 m (air 287), and density falls faster with height than pressure, which real
-  air cooling with height can't do. Each looks computed on its own; density is the one the physics uses (to be
-  confirmed, #126).
+- (2026-12-10, #115, #126) The game's air, measured (docs/game-air.md, data in docs/game-air/): density is 1.225
+  at sea level whatever the temperature and halves every 18.075 m per kelvin of sea-level temperature (5,208 m at
+  15 °C), pressure 101,325 Pa halving every 20.629 m/K (5,944 m), both as straight lines between the halvings (the
+  shape of a fast exp approximation); temperature T₀ − 6.5 K/km with no tropopause (clamped at 2.73 K, ~44 km up).
+  It matches every reading to 0.01% (0-22 km; smallgrid, Utah, BeamNG.Earth). So it is thinner than the ISA up
+  high (4% at 10,000 ft, 14% at 20,000, 21% at 35,000 ft: the game's 35,000 ft is the ISA's 40,000), its three values
+  don't fit one gas (p / ρT runs from 287 to 467), and a hot or cold day doesn't change sea-level density. The
+  aero uses this density (a sideways wind at equal ½ρv² gave the same push within 6% at 1,000, 5,000 and 9,781 m;
+  with the ISA's density it would differ by 23%). One value per vehicle: `getDensityAtNode` is the same at nodes
+  29 m apart. Gravity doesn't change it, and `getAltitude()` is the world z, not height above ground. Worked out
+  in the closed engine library (`libbeamng`). `python3 dev/airsweep.py --check` tells whether a BeamNG update
+  changed it. Reported to BeamNG (#126).
 - (2026-12-10, #124) No mod can set the air. The vehicle VM's environment calls are getters (`getAirDensity`,
   `getAirDensityAtSeaLevel`, `getRelativeAirDensity`, `getDensityAtNode`, `getEnvPressure`, `getEnvTemperature`,
   `getAltitude`, `getWind`, `getFlow`); the only setters are `setWind` and `setGravity` (from `strings` on
