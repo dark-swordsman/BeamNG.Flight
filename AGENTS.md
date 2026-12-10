@@ -8,6 +8,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
 
 - Read `docs/QUIRKS.md` before touching game, plane-mod or BeamNG.Earth code, and a plane's
   `lua/ge/extensions/beamngFlight/planes/<model>.md` before touching anything for that plane.
+- Anything that changes how a plane flies (thrust, drag, lift, the air it sees), even in a local test copy: read
+  `docs/feature-specs/flight-model.md` first and add the change, why and its evidence to its decision log in the
+  same commit.
 - Work is tracked as GitHub issues on the repo, grouped by milestones that match `docs/ROADMAP.md` (`gh issue list`).
   Open an issue for new work or a deferred idea; reference it in commits (`#12`) and close it when done. Docs hold
   the specs and findings, issues hold what's left to do. Public issues are bugs only: other people's ideas and plane requests start
