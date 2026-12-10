@@ -80,7 +80,9 @@ async function poll() {
     $('rec').textContent = status.on ? 'Stop' : 'Record';
     $('rec').classList.toggle('rec', !!status.on);
     $('status').className = status.on ? 'on' : '';
-    $('status').textContent = status.on ? `● recording ${status.rows} rows, ${fmtT(status.t)} game time` : 'not recording';
+    const cur = status.on && d.files.find(f => f.name === status.name);
+    const size = cur ? (cur.size >= 1048576 ? (cur.size / 1048576).toFixed(1) + ' MB' : Math.round(cur.size / 1024) + ' kB') : '';
+    $('status').textContent = status.on ? `● recording ${status.rows} rows, ${fmtT(status.t)} game time, ${size}` : 'not recording';
     live = status.on && status.name === name;
   } catch (e) { $('status').className = 'err'; $('status').textContent = 'no game: ' + e.message; }
 }
