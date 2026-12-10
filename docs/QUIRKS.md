@@ -222,6 +222,15 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   `c:getpeername()` nil then means refused. `receive(n)` with nothing waiting gives `nil, 'timeout', partial`: keep
   the partial data. Nothing blocks the frame (lua/ge/extensions/beamngFlight/companion.lua).
 
+- (2026-12-10, #123) Starting a plane in the air from GE Lua: `veh:setClusterPosRelRot(veh:getRefNodeId(), x, y, z,
+  0, 0, 0, 1)` moves it (the ref node to x, y, z; the unit quaternion keeps its attitude) and
+  `veh:applyClusterVelocityScaleAdd(refNode, 0, vx, vy, vz)` replaces its velocity (scale 0 drops the old one; the
+  game's spawn.lua uses it with a zero vector). The 737-100 placed at 3,658 m at 130 m/s on smallgrid flew at once
+  (about 22 J of damage from the jolt), and our ALT + SPD caught its dive within about 30 s. Moving it back to the
+  ground the same way set it down tilted and damaged it (6,863 J); the clean way back is the vehicle's own reset,
+  `obj:requestReset(RESET_PHYSICS)` (vehicle Lua): the spawn point (its original transform, which a move like the
+  above doesn't change), no speed, repaired.
+
 ## BeamNG.drive: what a vehicle tells you about flight
 
 - (2026-12-07, #79) A vehicle being respawned or reloaded (Ctrl+R, `core_vehicle_manager.reloadVehicle`) reads a
