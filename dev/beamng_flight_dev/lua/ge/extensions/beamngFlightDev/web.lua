@@ -7,7 +7,7 @@
 -- record / stop. Its data: '/flights.json' (the recorder's status and the recordings, newest first),
 -- '/flights/<name>.csv?from=N' (a recording from byte N on, so a live chart fetches only the new rows) and
 -- '/record?on=1&rate=10&label=...' / '/record?on=0' (start / stop; answers the status).
--- The test pilot (#123) shows there too: its status rides in '/flights.json' (testpilot), '/testpilot/stop' stops it.
+-- The test pilot (#123) shows there too: its status rides in '/flights.json' (testpilot), '/testpilot/stop' stops it, '/testpilot/skip' skips its stage.
 
 local M = {}
 
@@ -62,9 +62,10 @@ local function flightRoute(sock, path, request)
     else reply(sock, '500 Internal Server Error', 'text/plain', 'no ' .. FLIGHT_PAGE_FILE) end
     return true
   end
-  if path == '/testpilot/stop' then   -- (the test pilot's Stop on the page: the autopilot holds altitude, #123)
+  if path == '/testpilot/stop' or path == '/testpilot/skip' then   -- (the test pilot's Stop / Skip on the page, #123)
     local tp = rawget(_G, 'beamngFlightDev_testpilot')
-    sendJson(sock, { text = tp and tp.stop() or 'beamngFlightDev_testpilot not loaded' })
+    local fn = path == '/testpilot/stop' and 'stop' or 'skip'
+    sendJson(sock, { text = tp and tp[fn]() or 'beamngFlightDev_testpilot not loaded' })
     return true
   end
   if path ~= '/flights.json' and path ~= '/record' and not path:match('^/flights/') then return false end

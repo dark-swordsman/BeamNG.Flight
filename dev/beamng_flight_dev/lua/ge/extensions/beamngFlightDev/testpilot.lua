@@ -350,6 +350,18 @@ function M.start(plan)
   return 'started: ' .. plan.name
 end
 
+-- skip the stage running (by hand: remote.py plan skip, the /flight page's Skip): it's marked skipped and the next
+-- one starts; during the start or a turn-back, nothing (those keep the plane safe)
+function M.skip()
+  if not run then return 'no plan running' end
+  if run.phase ~= 'stages' then return 'not in a stage yet (the start)' end
+  if run.tb then return 'turning back: skip after it' end
+  out('I', string.format('stage %s skipped by hand after %.0f s', run.stageName, run.t))
+  run.results[run.i] = { how = 'skipped', t = run.t }
+  nextStage()
+  return 'skipped'
+end
+
 function M.stop()
   if not run then return 'no plan running' end
   trip('stopped by hand')

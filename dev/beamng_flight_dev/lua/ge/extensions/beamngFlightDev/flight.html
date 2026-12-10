@@ -44,6 +44,7 @@
   #tp tr.done td:last-child { color: #8fd18f; }
   #tp tr.gaveup td:last-child { color: #ffcf7f; }
   #tp tr.stopped td:last-child { color: #ff9a9a; }
+  #tp tr.skipped td:last-child { color: #8b93a1; font-style: italic; }
   #tp .tog { cursor: pointer; color: #7fc8ff; user-select: none; }
   #tp .bar i { display: block; height: 100%; background: #7fc8ff; border-radius: 3px; }
 </style>
@@ -124,7 +125,7 @@ function stageTable(tp, esc) {
   if (!tpOpen || !tp.stages) return '';
   return '<table>' + tp.stages.map((s, k) => {
     const cur = tp.running && tp.phase === 'stages' && k + 1 === tp.i;
-    const cls = cur ? 'cur' : s.result === 'done' ? 'done' : s.result === 'gave up' ? 'gaveup' : s.result === 'stopped' ? 'stopped' : '';
+    const cls = cur ? 'cur' : s.result === 'done' ? 'done' : s.result === 'gave up' ? 'gaveup' : s.result === 'stopped' ? 'stopped' : s.result === 'skipped' ? 'skipped' : '';
     const res = s.result ? `${s.result} (${fmtT(s.t)})` : cur ? 'running' : '';
     return `<tr class="${cls}"><td>${k + 1}</td><td>${esc(s.name)}</td><td>${esc(s.what)}</td><td>until ${esc(s.until)}</td>` +
       `<td>${s.max_s ? 'max ' + fmtT(s.max_s) : ''}</td><td>${res}</td></tr>`;
@@ -149,10 +150,12 @@ function showTestPilot(tp) {
     `<span>${esc(tp.progress)}</span>` +
     `<span>${fmtT(tp.t)}${tp.max_s ? ` of ${fmtT(tp.max_s)} <span class="bar"><i style="width:${pct}%"></i></span>` : ''}</span>` +
     (tp.turnback ? '<span style="color:#ffcf7f">turn-back</span>' : '') +
+    (tp.phase === 'stages' && !tp.turnback ? `<button id="tpSkip">Skip stage</button>` : '') +
     `<button id="tpStop">Stop</button>` +
     (tp.stages ? `<span class="tog" id="tpTog">${tpOpen ? '▾' : '▸'} stages</span>` + stageTable(tp, esc) : '');
   hookTog(tp);
   $('tpStop').onclick = async () => { try { await getJson('/testpilot/stop'); } catch (e) { } poll(); };
+  if ($('tpSkip')) $('tpSkip').onclick = async () => { try { await getJson('/testpilot/skip'); } catch (e) { } poll(); };
 }
 
 // ---- reading a recording (in pieces: a live one grows) -------------------------------------------------------------

@@ -10,6 +10,7 @@
   python3 dev/remote.py plan start dev/testplans/737-steps.json   fly a test plan (beamngFlightDev_testpilot, #123;
                                                      the format: dev/testplans/README.md)
   python3 dev/remote.py plan status                  its stage, what it waits for; or how the last one ended
+  python3 dev/remote.py plan skip                    skip the stage it's in (marked skipped; the next one starts)
   python3 dev/remote.py plan stop                    stop it (the autopilot holds altitude and the start's speed)
 
 The free camera and screenshots (to look at a visual test without dark): beamngFlightDev_remote.cam(x, y, z, yaw,
@@ -47,7 +48,7 @@ def plan(args):
             # valid Lua one: no \u escapes left at the outer level)
             text = json.dumps(json.load(f))
         return 'lua', 'return beamngFlightDev_testpilot.start(%s)' % json.dumps(text, ensure_ascii=False)
-    if args in (['status'], ['stop']):
+    if args in (['status'], ['stop'], ['skip']):
         return 'lua', 'return beamngFlightDev_testpilot.%s()' % args[0]
     sys.exit(__doc__)
 
