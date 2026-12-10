@@ -3,9 +3,9 @@
   "model": "737_100",
   "start": { "alt_ft": 12000, "ias_kt": 220, "hdg": 0, "throttle": 0.7 },
   "stages": [
-    { "name": "settle", "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 300 },
-    { "name": "spd 200", "spd": 200, "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 400 },
-    { "name": "spd 220", "spd": 220, "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 400 },
+    { "name": "settle", "until": { "steady": "ias", "rate": 4, "for_s": 30 }, "max_s": 300 },
+    { "name": "spd 200", "spd": 200, "until": { "steady": "ias", "rate": 4, "for_s": 30 }, "max_s": 400 },
+    { "name": "spd 220", "spd": 220, "until": { "steady": "ias", "rate": 4, "for_s": 30 }, "max_s": 400 },
     { "name": "hdg 90", "hdg": 90, "until": { "reach": "hdg" }, "max_s": 120 },
     { "name": "hdg 90 hold", "until": { "time_s": 30 } },
     { "name": "hdg 0", "hdg": 0, "until": { "reach": "hdg" }, "max_s": 120 },
