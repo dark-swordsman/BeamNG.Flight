@@ -14,7 +14,8 @@ return {
   rollSign = 1,
   pitchSign = -1,
   gains = {
-    roll = { kp = 0.012, ki = 0.004, kd = 0.004 },
+    -- ki 0.004 overshot a 25 deg bank to about 30-33 (2026-12-10)
+    roll = { kp = 0.012, ki = 0.002, kd = 0.004 },
     pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
     vs = { kp = 1.0 },
     speed = { kp = 1.0, kd = 3 },
@@ -26,7 +27,9 @@ return {
     -- stall 115 kt, takeoff 140 kt, cruise 200 kt. minIas 72 = 140 kt (engage once flying), protectIas 75 = 146 kt
     -- (about 1.25 x stall: the vertical modes give way to speed below it)
     bank = 25, pitchUp = 12, pitchDown = -8, bankRate = 3, maxVs = 8,
-    authority = 0.5, rate = 1.0, integrator = 0.3, override = 0.3,
+    -- No pitch trim in the mod (none of its input actions), so the steady nose-up elevator has to come from us, as on
+    -- the Arrow: 0.5 / 0.3 sat at its limit holding 2-3 deg of pitch at 155 kt (2026-12-10)
+    authority = 0.9, rate = 1.0, integrator = 0.8, override = 0.3,
     tripBank = 45, tripPitch = 25, minIas = 72, protectIas = 75, stopIas = 30,
   },
 }
