@@ -31,6 +31,14 @@
   canvas { display: block; width: 100%; height: 150px; cursor: crosshair; }
   #custom select { margin-left: 4px; }
   .x { cursor: pointer; color: var(--dim); margin-left: 3px; }
+  /* the test pilot's plan (#123): shown while one runs, and how the last one ended */
+  #tp { display: none; position: sticky; top: 38px; z-index: 2; padding: 6px 10px; gap: 14px; align-items: center;
+        flex-wrap: wrap; background: #1b2a1f; border-bottom: 1px solid #2f4a35; }
+  #tp.show { display: flex; }
+  #tp.ended { background: #2a2419; border-color: #4a3f2f; }
+  #tp .stage { font-weight: bold; }
+  #tp .bar { display: inline-block; width: 120px; height: 6px; background: #333; border-radius: 3px; vertical-align: middle; }
+  #tp .bar i { display: block; height: 100%; background: #7fc8ff; border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -43,6 +51,7 @@
   <select id="files"></select>
   <span id="info" style="color:var(--dim)"></span>
 </header>
+<div id="tp"></div>
 <main id="main"></main>
 <script>
 const FT = 3.28084, KT = 1.943844, FPM = 196.8504;
@@ -87,6 +96,7 @@ async function poll() {
     const size = cur ? (cur.size >= 1048576 ? (cur.size / 1048576).toFixed(1) + ' MB' : Math.round(cur.size / 1024) + ' kB') : '';
     $('status').textContent = status.on ? `● recording ${status.rows} rows, ${fmtT(status.t)} game time, ${size}` : 'not recording';
     live = !!recFile && recFile === name;
+    showTestPilot(d.testpilot);
   } catch (e) { $('status').className = 'err'; $('status').textContent = 'no game: ' + e.message; }
 }
 $('rec').onclick = async () => {
@@ -95,6 +105,28 @@ $('rec').onclick = async () => {
   poll();
 };
 $('files').onchange = () => open($('files').value);
+
+// the test pilot's plan (#123): stage n of N, what it waits for, the stage's time against its limit; Stop
+function showTestPilot(tp) {
+  const el = $('tp');
+  if (!tp || (!tp.running && !tp.last)) { el.className = ''; return; }
+  const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  if (!tp.running) {
+    const l = tp.last;
+    el.className = 'show ended';
+    el.innerHTML = `<span>Test pilot: plan <b>${esc(l.plan)}</b> ${esc(l.result)}${l.reason ? ': ' + esc(l.reason) : ''}</span>`;
+    return;
+  }
+  const pct = tp.max_s ? Math.min(100, tp.t / tp.max_s * 100) : 0;
+  el.className = 'show';
+  el.innerHTML = `<span>Test pilot: <b>${esc(tp.plan)}</b></span>` +
+    `<span class="stage">${tp.phase === 'start' ? 'start' : `stage ${tp.i}/${tp.n}: ${esc(tp.stage)}`}</span>` +
+    `<span>${esc(tp.progress)}</span>` +
+    `<span>${fmtT(tp.t)}${tp.max_s ? ` of ${fmtT(tp.max_s)} <span class="bar"><i style="width:${pct}%"></i></span>` : ''}</span>` +
+    (tp.turnback ? '<span style="color:#ffcf7f">turn-back</span>' : '') +
+    `<button id="tpStop">Stop</button>`;
+  $('tpStop').onclick = async () => { try { await getJson('/testpilot/stop'); } catch (e) { } poll(); };
+}
 
 // ---- reading a recording (in pieces: a live one grows) -------------------------------------------------------------
 async function open(n) {
@@ -200,6 +232,23 @@ function draw() {
       }
       g.stroke();
     });
+    // the test pilot's stages (the stage column): a dashed line where each begins, named in the first panel
+    const si = cols.indexOf('stage');
+    if (si >= 0) {
+      g.save(); g.setLineDash([4, 4]); g.strokeStyle = '#6b7a8f'; g.fillStyle = '#9fb0c8'; g.lineWidth = 1;
+      let prev = null;
+      for (const r of rows) {
+        const st = r[si];
+        if (st != null && st !== prev) {
+          if (r[0] >= a && r[0] <= b) {
+            const x = X(r[0]); g.beginPath(); g.moveTo(x, T); g.lineTo(x, B); g.stroke();
+            if (d === panels[0]) g.fillText(String(st), x + 3, T + 10);
+          }
+          prev = st;
+        }
+      }
+      g.restore();
+    }
     if (hoverT != null) { g.strokeStyle = '#e6e9ee'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverT), T); g.lineTo(X(hoverT), B); g.stroke(); }
     if (drag) { g.fillStyle = 'rgba(127,200,255,.15)'; g.fillRect(Math.min(drag.x0, drag.x1), T, Math.abs(drag.x1 - drag.x0), B - T); }
     const r = hoverT != null && rows.length ? rowAt(hoverT) : rows[rows.length - 1];

@@ -326,12 +326,37 @@ function M.stop()
   return 'stopped'
 end
 
--- { running, plan, stage, i, n, t, waiting, rate, last } for remote.py plan status
+-- what the stage waits for and how far along it is, in words (for the /flight page and plan status)
+local UNIT = { ias = 'kt', alt = 'ft', vs = 'ft/min', hdg = 'deg' }
+local function progress(st)
+  if run.phase == 'start' then return string.format('the start: flying under the autopilot (%.0f of %d s)', run.t, START_S) end
+  if run.tb then return 'turning back toward the origin' end
+  local u = st and st['until'] or {}
+  if u.time_s then return string.format('time: %.0f of %d s', run.t, u.time_s) end
+  local f = state()
+  if u.reach then
+    local target = ({ ias = st.spd, alt = st.alt, hdg = st.hdg })[u.reach]
+    local v = value(u.reach, f)
+    if not (target and v) then return 'reach ' .. u.reach .. ': no target or value' end
+    local diff = u.reach == 'hdg' and wrap180(target - v) or target - v
+    return string.format('reach %s %g: %.0f %s to go (within %g)', u.reach, target, math.abs(diff), UNIT[u.reach],
+      u.within or DEFAULTS.within[u.reach] or 1)
+  end
+  if u.steady then
+    return string.format('%s steady: changing %s %s/min (needs %g or less), %.0f of %d s', u.steady,
+      run.rate and string.format('%.1f', run.rate) or '?', UNIT[u.steady], u.rate or 1, run.steadyT or 0, u.for_s or 30)
+  end
+  return ''
+end
+
+-- { running, plan, stage, i, n, t, max_s, waiting, progress, rate, steady_s, turnback, file; last } for remote.py
+-- plan status and the debug server's /flight page
 function M.status()
   if not run then return { running = false, last = last } end
   local st = run.plan.stages[run.i]
   return { running = true, plan = run.plan.name, phase = run.phase, stage = run.stageName, i = run.i,
-    n = #run.plan.stages, t = run.t, waiting = st and st['until'] or nil, rate = run.rate, steady_s = run.steadyT,
+    n = #run.plan.stages, t = run.t, max_s = run.phase == 'stages' and st and st.max_s or nil,
+    waiting = st and st['until'] or nil, progress = progress(st), rate = run.rate, steady_s = run.steadyT,
     turnback = run.tb ~= nil, file = run.file }
 end
 

@@ -7,6 +7,7 @@
 -- record / stop. Its data: '/flights.json' (the recorder's status and the recordings, newest first),
 -- '/flights/<name>.csv?from=N' (a recording from byte N on, so a live chart fetches only the new rows) and
 -- '/record?on=1&rate=10&label=...' / '/record?on=0' (start / stop; answers the status).
+-- The test pilot (#123) shows there too: its status rides in '/flights.json' (testpilot), '/testpilot/stop' stops it.
 
 local M = {}
 
@@ -61,6 +62,11 @@ local function flightRoute(sock, path, request)
     else reply(sock, '500 Internal Server Error', 'text/plain', 'no ' .. FLIGHT_PAGE_FILE) end
     return true
   end
+  if path == '/testpilot/stop' then   -- (the test pilot's Stop on the page: the autopilot holds altitude, #123)
+    local tp = rawget(_G, 'beamngFlightDev_testpilot')
+    sendJson(sock, { text = tp and tp.stop() or 'beamngFlightDev_testpilot not loaded' })
+    return true
+  end
   if path ~= '/flights.json' and path ~= '/record' and not path:match('^/flights/') then return false end
   if not recorder then reply(sock, '503 Service Unavailable', 'text/plain', 'beamngFlightDev_recorder not loaded'); return true end
   local dir = recorder.dir()
@@ -71,7 +77,8 @@ local function flightRoute(sock, path, request)
       files[#files + 1] = { name = name, size = FS:fileSize(f) }
     end
     table.sort(files, function(a, b) return a.name > b.name end)
-    sendJson(sock, { status = recorder.status(), files = files })
+    local tp = rawget(_G, 'beamngFlightDev_testpilot')
+    sendJson(sock, { status = recorder.status(), files = files, testpilot = tp and tp.status() or nil })
   elseif path == '/record' then
     local q = query(request)
     if q.on == '1' then recorder.start({ rate = tonumber(q.rate), label = q.label }) else recorder.stop() end
