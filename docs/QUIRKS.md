@@ -299,6 +299,9 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   axes, gravity included: gz about −9.8 parked; `gx2..gz2` smoothed), `obj:getPitchAngularVelocity()` /
   `getRollAngularVelocity()` / `getYawAngularVelocity()` (rad/s) and `beamstate.damage` (J of energy absorbed by the
   structure, from `obj:getDissipatedEnergy()`; it jumps when something bends or breaks).
+- (2026-12-10) Far from the map's origin the physics shakes: in the sandbox (no BeamNG.Earth rebase) the 737-100 at
+  about 130 km out (y −130,255 m) shook violently, visually and in its structure (floating-point precision). Fly
+  long tests back and forth over a plain map, or over BeamNG.Earth, which moves the origin along with the plane.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
