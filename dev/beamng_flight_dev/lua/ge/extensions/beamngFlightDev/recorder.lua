@@ -127,6 +127,7 @@ function M.start(opts)
   local label = tostring(opts.label or ''):gsub('[^%w_%-]+', '-'):gsub('^%-+', ''):gsub('%-+$', ''):sub(1, 40)
   local name = os.date('%Y-%m-%d_%H-%M-%S') .. '_' .. model:gsub('[^%w_%-]', '_') .. (label ~= '' and ('_' .. label) or '')
     .. '.csv'
+  name = name:lower()   -- (the game lowercases a file name it creates: keep ours the same, or the page can't match it)
   local file = io.open(DIR .. name, 'w')
   if not file then out('E', 'recorder: cannot write ' .. DIR .. name); return 'cannot write ' .. DIR .. name end
   file:write(header(extras), '\n')

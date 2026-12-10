@@ -56,7 +56,7 @@ const PANELS = [
   ['Engine', '%', [['throttle', 'throttle', 100], ['fuel', 'fuel', 100], ['density_rel', 'air density', 100]]],
 ];
 let cols = [], rows = [], name = null, offset = 0, rest = '', live = false, view = null, hoverT = null, drag = null;
-let gen = 0, busy = false;   // gen: which opened recording a fetch belongs to; busy: one tick at a time (an overlapping
+let gen = 0, busy = false, followed = null;   // gen: which opened recording a fetch belongs to; busy: one tick at a time (an overlapping
                              // tick read the same bytes twice and glued two rows together, #120)
 let custom = JSON.parse(localStorage.getItem('bnfCustom') || '["rpm"]');
 const $ = id => document.getElementById(id);
@@ -69,21 +69,24 @@ async function poll() {
   try {
     const d = await getJson('/flights.json');
     status = d.status || { on: false };
+    if (status.name) status.name = status.name.toLowerCase();   // (the file on disk is lowercase: the game makes it so)
     const sel = $('files'), keep = sel.value;
     const names = d.files.map(f => f.name);
     if (names.join() !== [...sel.options].map(o => o.value).join()) {
       sel.innerHTML = d.files.map(f => `<option value="${f.name}">${f.name} (${(f.size / 1024).toFixed(0)} kB)</option>`).join('');
       sel.value = names.includes(keep) ? keep : (names[0] || '');
     }
-    if (status.on && status.name !== name && sel.value !== status.name) { sel.value = status.name; }
+    const recFile = status.on && names.find(n => n.toLowerCase() === status.name);
+    // a new recording: follow it once (its name changed), then the dropdown is the user's again
+    if (recFile && recFile !== followed) { followed = recFile; sel.value = recFile; }
     if (sel.value && sel.value !== name) await open(sel.value);
     $('rec').textContent = status.on ? 'Stop' : 'Record';
     $('rec').classList.toggle('rec', !!status.on);
     $('status').className = status.on ? 'on' : '';
-    const cur = status.on && d.files.find(f => f.name === status.name);
+    const cur = status.on && d.files.find(f => f.name.toLowerCase() === status.name);
     const size = cur ? (cur.size >= 1048576 ? (cur.size / 1048576).toFixed(1) + ' MB' : Math.round(cur.size / 1024) + ' kB') : '';
     $('status').textContent = status.on ? `● recording ${status.rows} rows, ${fmtT(status.t)} game time, ${size}` : 'not recording';
-    live = status.on && status.name === name;
+    live = !!recFile && recFile === name;
   } catch (e) { $('status').className = 'err'; $('status').textContent = 'no game: ' + e.message; }
 }
 $('rec').onclick = async () => {
