@@ -1,5 +1,5 @@
 <!-- MFD page SYS, as a real unit's system pages: SETUP (the user's settings), STATUS (each part's version), and DEBUG
-     (ours only: switches for testing that real units don't have). `view` picks one (the softkeys, mfd.vue). On SETUP
+     (ours only: switches for testing that real units don't have, and the plane's position in the game's coordinates). `view` picks one (the softkeys, mfd.vue). On SETUP
      and DEBUG a cursor (click a row, or the wheel) picks a setting and the ◀ ▶ softkeys or a click on its value change
      it, as a real setup page's cursor and knob. Settings are stored by Lua (settings.lua) and kept across restarts.
      The instruments' places and the game's UI layouts are in the settings panel (shared/settingsPanel.vue), not here:
@@ -27,6 +27,14 @@
         </div>
         <p class="note">Park the plane on level ground, then ZERO RA: the radar altitude reads 0 on the wheels. Kept per plane model.</p>
       </template>
+      <template v-if="view === 'DEBUG'">
+        <h3 class="sub">WORLD POSITION</h3>
+        <div class="row stat"><span class="label">x / y / z (game, m)</span>
+          <span class="value">{{ world ? world.x.toFixed(0) + " / " + world.y.toFixed(0) + " / " + world.z.toFixed(0) : "---" }}</span></div>
+        <div class="row stat"><span class="label">From the map's origin</span>
+          <span class="value">{{ world ? (Math.hypot(world.x, world.y, world.z) / 1000).toFixed(1) + " km" : "---" }}</span></div>
+        <p class="note">Far from the origin (about 100 km and more) the physics loses precision and the plane shakes. BeamNG.Earth moves the origin with the plane; a plain map doesn't.</p>
+      </template>
       <p v-if="rows[cursor] && rows[cursor].note" class="note">{{ rows[cursor].note }}</p>
       <p class="note">{{ view === "DEBUG" ? "For testing; not on real units." : "Changed values (in cyan) are kept across restarts; DEFAULT puts one back." }}</p>
     </template>
@@ -46,6 +54,7 @@ const emit = defineEmits(["cursor"])
 
 const zero = computed(() => props.state && props.state.raZero)
 const ra = computed(() => props.state && props.state.fields && props.state.fields.ra)
+const world = computed(() => props.state && props.state.world && num(props.state.world.x) ? props.state.world : null)
 
 const rows = computed(() => USER_SETTINGS[props.view] || [])
 

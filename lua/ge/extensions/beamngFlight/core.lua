@@ -237,8 +237,15 @@ local function buildState(dt)
   -- the radar altitude: agl from the plane's zero (raZero), so it reads 0 on the wheels as a real one is set to
   local zero = raZero()
   if fields.agl then fields.ra = fields.agl - (zero or 0) end
+  -- the vehicle's position in the game's own coordinates (m), for the DEBUG page: far from the map's origin the
+  -- physics loses precision and shakes (docs/QUIRKS.md). Not a flight field: nothing flies by it.
+  local world = nil
+  if shared.veh then
+    local p = shared.veh:getPosition()
+    world = { x = p.x, y = p.y, z = p.z }
+  end
   return { plane = shared.plane, vehId = shared.vehId, model = shared.model, fields = fields, from = from,
-    sources = list, luaLoadedAt = LOADED_AT, raZero = zero }
+    sources = list, luaLoadedAt = LOADED_AT, raZero = zero, world = world }
 end
 
 -- ---- called from outside ----------------------------------------------------------------------------
