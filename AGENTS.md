@@ -55,6 +55,12 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   forever and hung the game, 2026-12-06; #47.)
 - Hook, don't edit. Never change BeamNG.Earth's, the game's or a plane mod's files; undo hooks cleanly when a part is
   turned off.
+- Testing changes to a plane mod (dark asks, e.g. the 737-100's thrust, #115): only in a local unpacked copy in
+  `<user folder>/mods/unpacked/`, with the original zip set aside outside `mods/`, never in this repo and never
+  shared. Many plane mods forbid redistributing modified versions; a copy for our own testing stays on dark's
+  machine. Mark every change in the code with a `LOCAL TWEAK (BeamNG.Flight testing, dark, <date>):` comment saying
+  what and why, keep the author's original line in it, and note in the plane's `planes/<model>.md` and flight files
+  which version was flown. `grep -rn 'LOCAL TWEAK'` lists them.
 - Behave like real avionics. Before designing how a feature works (modes, buttons, what couples to what), check how
   real units generally do it and follow that, in generic terms (no product names or one maker's exact layout). Note
   where we deliberately differ, and why. Check it against real documentation (pilot's guides, flight manual
