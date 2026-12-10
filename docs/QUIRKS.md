@@ -262,6 +262,16 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-04) Control sign conventions differ between plane mods: the Strato (vehicle `aerobatic`) binds
   "elevator up" to `input.event('elevator', -VALUE)`, the CL-215 binds "pitch up" to `+VALUE`. Anything that drives
   the controls (autopilot) needs a per-plane sign, or must find it out.
+- (2026-12-10, 737-100, #115) The air thins with height: `obj:getAirDensity()` read 0.806-0.823 at about 11,000 ft
+  (sea level 1.225). The stock `combustionEngine` scales its torque by `obj:getRelativeAirDensity()` each update
+  (`device.intakeAirDensityCoef`, `lua/vehicle/powertrain/combustionEngine.lua` ~616 and ~746). So a plane whose
+  thrust comes from a dummy combustion engine's rpm loses thrust with height on top of anything its own script does.
+  The 737 at full throttle there ran 3,835 of its 7,800 rpm (coef 0.66).
+- (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
+  `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
+  which version of a controller is running, read its file's upvalues in the vehicle VM:
+  `debug.getupvalue(controller.getController('<name>').updateFixedStep, i)`. Mark every change `LOCAL TWEAK` with the
+  original line kept.
 
 ## BeamNG.Earth
 
