@@ -313,7 +313,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   (ISA 27.3), 224.57 K (ISA exactly). The density is worked out in the closed engine library (`libbeamng`), not in
   Lua: the game's Lua only calls the getters. Its formula fits neither the ISA nor a simple exponential (scale height
   about 8,760 m at 3,129 m, 7,690 m at 9,781 m). It is one value per vehicle: `getDensityAtNode` gave the same
-  number at nodes 11 m apart in height.
+  number at nodes 11 m apart in height. The three values don't make one gas: p / (ρT) gives a gas constant of 325
+  J/(kg·K) at 3,129 m and 445 at 9,781 m (air 287), and density falls faster with height than pressure, which real
+  air cooling with height can't do. Each looks computed on its own; density is the one the physics uses (to be
+  confirmed, #126).
 - (2026-12-10, #124) No mod can set the air. The vehicle VM's environment calls are getters (`getAirDensity`,
   `getAirDensityAtSeaLevel`, `getRelativeAirDensity`, `getDensityAtNode`, `getEnvPressure`, `getEnvTemperature`,
   `getAltitude`, `getWind`, `getFlow`); the only setters are `setWind` and `setGravity` (from `strings` on
