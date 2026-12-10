@@ -37,6 +37,12 @@ return {
     -- protection held the nose at about 4 deg at 10,000 ft, where full throttle only makes about 146 kt (thrust lapses
     -- with height), so the plane couldn't climb. A bank raises the stall speed (about 1.08 x at 30 deg) and the mod's
     -- stall is untested, so raise this again if it gets close. Flight data: 737_100/.
+    -- Low speed test (2026-12-10, #122, dev/testplans/737-lowspeed.json, 8,000 ft, 37,974 kg, clean): idle in ALT, the
+    -- protection held 131-137 kt and let the plane descend (~1,500 ft/min, ~2,000 in a 25 deg turn); no stall. What
+    -- runs out there is the elevator, not the wing: at 132 kt the AoA is only 5.5-6 deg with the elevator pinned at
+    -- the 0.9 authority ("elevator at its limit"), so this airframe can't be held much slower whatever protectIas says.
+    -- A real 737-100 stalls nearer 105 kt clean (dark, 2026-12-10; not yet from a document), and trims with its
+    -- whole stabilizer, which this mod lacks: a flight model limit (docs/feature-specs/flight-model.md, #113).
     bank = 25, pitchUp = 12, pitchDown = -8, bankRate = 3, maxVs = 8,
     -- No pitch trim in the mod (none of its input actions), so the steady nose-up elevator has to come from us, as on
     -- the Arrow: 0.5 / 0.3 sat at its limit holding 2-3 deg of pitch at 155 kt (2026-12-10)

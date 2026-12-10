@@ -1,0 +1,13 @@
+{
+  "name": "737 lowspeed",
+  "model": "737_100",
+  "start": { "alt_ft": 8000, "ias_kt": 200, "hdg": 0, "throttle": 0.6 },
+  "guards": { "min_ias_kt": 112, "min_alt_ft": 2000 },
+  "stages": [
+    { "name": "settle", "spd": 200, "vert": "ALT", "until": { "steady": "ias", "rate": 4, "for_s": 20 }, "max_s": 120 },
+    { "name": "idle alt", "throttle": 0, "until": { "time_s": 90 } },
+    { "name": "idle turn", "throttle": 0, "hdg": 90, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "climb short", "throttle": 0.6, "alt": 10000, "vert": "VS", "vs": 2500, "until": { "time_s": 90 } },
+    { "name": "recover", "spd": 200, "alt": 8000, "vert": "FLC", "until": { "reach": "alt" }, "max_s": 240 }
+  ]
+}
