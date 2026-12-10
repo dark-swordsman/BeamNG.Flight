@@ -1,0 +1,7 @@
+{
+  "name": "turnback",
+  "start": { "alt_ft": 10000, "ias_kt": 250, "hdg": 45, "throttle": 0.7, "behind_km": -55 },
+  "stages": [
+    { "name": "cruise out and back", "until": { "time_s": 600 } }
+  ]
+}

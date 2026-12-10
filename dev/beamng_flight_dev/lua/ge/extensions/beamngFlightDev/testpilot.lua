@@ -294,6 +294,11 @@ function M.start(plan)
     radius_km = gp.radius_km or DEFAULTS.radius_km,
   }
   run = { plan = plan, prof = prof, guards = guards, phase = 'start', t = 0, i = 0, veh = veh:getID() }
+  -- the autopilot and SPD off first: their buttons toggle, so pressing ALT / HDG / SPD with them already on (a plan
+  -- run before, the pilot) switched them off and the start never settled (2026-12-10)
+  local _, a = state()
+  if a.engaged or a.pending then ap('toggle') end
+  if a.at then ap('spd') end
   run.file = recorder().start({ label = plan.name })
   setStage('start')
   if s.throttle then setThrottle(veh, s.throttle) end
@@ -327,9 +332,11 @@ local function update(dt)
     if run.t >= START_ENGAGE_S and not run.pressed then
       run.pressed = true
       local s = run.plan.start
-      ap('hdgSet', s.hdg or 0); ap('hdg')   -- (engages the autopilot in HDG)
-      ap('alt')
-      ap('spdSet', s.ias_kt); ap('spd')
+      ap('hdgSet', s.hdg or 0)
+      if a.lat ~= 'HDG' then ap('hdg') end   -- (engages the autopilot in HDG)
+      if a.vert ~= 'ALT' then ap('alt') end
+      ap('spdSet', s.ias_kt)
+      if not a.at then ap('spd') end
     end
     if run.pressed and a.engaged and a.vert == 'ALT' and f.vs and math.abs(f.vs) < 500 * FPM
         and f.roll and math.abs(f.roll) < 10 and run.t > 5 then
