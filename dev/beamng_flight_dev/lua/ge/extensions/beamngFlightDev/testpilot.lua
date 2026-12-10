@@ -117,8 +117,9 @@ end
 local function trip(reason)
   local f, a = state()
   pcall(function()
-    if not (a.engaged or a.pending) then ap('toggle') end
-    if a.vert ~= 'ALT' then ap('alt') end
+    -- (off, the autopilot still reports its last modes; engaging starts it in ROL / PIT, so then ALT is pressed)
+    if not (a.engaged or a.pending) then ap('toggle'); ap('alt')
+    elseif a.vert ~= 'ALT' then ap('alt') end
     ap('spdSet', run.plan.start.ias_kt)
     if not a.at then ap('spd') end
   end)
@@ -332,9 +333,12 @@ local function update(dt)
     if run.t >= START_ENGAGE_S and not run.pressed then
       run.pressed = true
       local s = run.plan.start
+      -- engaged fresh (ROL / PIT; switched off in M.start, but the pilot may have engaged it since), then HDG and ALT.
+      -- Not by the modes it reports: off, it still reports its last ones (HDG / ALT left from the plan before, so
+      -- nothing was pressed and it never engaged, 2026-12-10).
       ap('hdgSet', s.hdg or 0)
-      if a.lat ~= 'HDG' then ap('hdg') end   -- (engages the autopilot in HDG)
-      if a.vert ~= 'ALT' then ap('alt') end
+      if a.engaged or a.pending then ap('toggle') end
+      ap('toggle'); ap('hdg'); ap('alt')
       ap('spdSet', s.ias_kt)
       if not a.at then ap('spd') end
     end
