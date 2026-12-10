@@ -201,8 +201,10 @@ local function enterStage(i)
   if st.alt then
     ap('altSet', st.alt)
     local vert = st.vert or 'FLC'
-    if vert == 'VS' and st.vs then ap('vsSet', st.vs) end
     if a.vert ~= vert then ap(vert:lower()) end
+    -- (after pressing: VS takes the current vertical speed as its bug, so a value set before was overwritten and the
+    -- plane held level, 2026-12-10)
+    if vert == 'VS' and st.vs then ap('vsSet', st.vs) end
   elseif st.vert == 'ALT' and a.vert ~= 'ALT' then
     ap('alt')
   end
