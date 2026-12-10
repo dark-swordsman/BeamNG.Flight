@@ -69,7 +69,9 @@ def height(row):
 
 
 def takeoff(rows):
-    start = next((i for i, r in enumerate(rows) if num(r, 'gs_mps', 0) > 2 / KT and num(r, 'throttle', 0) > 0.5), None)
+    # (a roll starts slow: a recording begun in the air has no takeoff)
+    start = next((i for i, r in enumerate(rows) if 2 / KT < num(r, 'gs_mps', 0) < 30 / KT
+                  and num(r, 'throttle', 0) > 0.5), None)
     if start is None:
         return None
     a0 = num(rows[start], 'alt_m')
