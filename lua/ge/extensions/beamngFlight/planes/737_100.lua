@@ -24,12 +24,13 @@ return {
   altGain = 0.1,
   limits = {
     -- airliner-like: gentle bank and bank rate, small vertical speeds. Speeds (m/s) from the mod's published ones:
-    -- stall 115 kt, takeoff 140 kt, cruise 200 kt. minIas 72 = 140 kt (engage once flying), protectIas 75 = 146 kt
-    -- (about 1.25 x stall: the vertical modes give way to speed below it)
+    -- stall 115 kt, takeoff 140 kt, cruise 200 kt. minIas 57 = 110 kt (dark, 2026-12-10: 140 kt refused to engage at
+    -- 133 kt mid-test; protectIas still guards the vertical modes), protectIas 75 = 146 kt (about 1.25 x stall: the
+    -- vertical modes give way to speed below it). Flight data: 737_100/.
     bank = 25, pitchUp = 12, pitchDown = -8, bankRate = 3, maxVs = 8,
     -- No pitch trim in the mod (none of its input actions), so the steady nose-up elevator has to come from us, as on
     -- the Arrow: 0.5 / 0.3 sat at its limit holding 2-3 deg of pitch at 155 kt (2026-12-10)
     authority = 0.9, rate = 1.0, integrator = 0.8, override = 0.3,
-    tripBank = 45, tripPitch = 25, minIas = 72, protectIas = 75, stopIas = 30,
+    tripBank = 45, tripPitch = 25, minIas = 57, protectIas = 75, stopIas = 30,
   },
 }

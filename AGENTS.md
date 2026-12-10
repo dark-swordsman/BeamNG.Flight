@@ -83,7 +83,9 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   details. Use `<game>` / `<user folder>`; machine-specific notes go in the gitignored `CLAUDE.local.md`.
 - When you learn something non-obvious about BeamNG, its Lua/UI, plane mods in general or BeamNG.Earth, add a dated
   line to `docs/QUIRKS.md`; about one plane mod, to `lua/ge/extensions/beamngFlight/planes/<model>.md` (next to its
-  profile, kept out of the release zip).
+  profile, kept out of the release zip). Flight test data for a plane (what was flown, results, what changed after, the
+  autopilot trace from the log) goes in `planes/<model>/YYYY-MM-DD-flight-N.md`, one file per session, Markdown only
+  (the release leaves out `.md`).
 - Comments explain why, especially where behavior depends on someone else's code.
 - Every feature explains itself in the code, for someone who has never read the specs: a short plain comment where it
   lives saying what it does and how it behaves (e.g. how a mode arms, captures and hands over to the next), in plain
