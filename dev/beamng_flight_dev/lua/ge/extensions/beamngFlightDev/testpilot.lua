@@ -29,7 +29,8 @@
 --   heading on that side: the autopilot always turns the intended way and aims at the origin as it comes round,
 --   which cancels the turn's offset. Rolled out on the bearing to the origin, it keeps that heading (it flies on
 --   through the origin and turns back again at the far side) and the stage goes on. The stage's clock is paused
---   during the turn (the turn isn't the stage's test; dark, 2026-12-10), its steady timer starts again after it; a
+--   during the turn (the turn isn't the stage's test; dark, 2026-12-10; a plan's "turnback_pauses": false keeps it
+--   running, so max_s bounds the stage's whole time), its steady timer starts again after it; a
 --   turn-back longer than TURNBACK_MAX_S stops the plan. It triggers only heading away from the origin.
 --
 -- Recording: the flight recorder (#120) runs for the whole plan, labelled with the plan's name, its stage column
@@ -462,7 +463,7 @@ local function update(dt)
   local why = guard(f, a)
   if why then return trip(why) end
   if turnback(veh, f) then
-    run.t = run.t - dt   -- (the stage's clock paused)
+    if run.plan.turnback_pauses ~= false then run.t = run.t - dt end   -- (the stage's clock paused)
     run.tb.t = (run.tb.t or 0) + dt
     if run.tb.t > TURNBACK_MAX_S then return trip(string.format('turn-back not done after %d s', TURNBACK_MAX_S)) end
     return

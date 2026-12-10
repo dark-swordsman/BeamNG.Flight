@@ -29,6 +29,8 @@ A plan is JSON. Units as on the panel: ft, kt, ft/min, degrees.
 - `start`: where the cruise start puts the plane: `alt_ft` and `ias_kt` (needed), `hdg` (0), `pitch` (2 deg nose up),
   `throttle` (the lever before SPD takes over), `behind_km` (30: placed that far back from the origin against
   the heading, so it crosses the origin and has a long straight run before the first turn-back), or `x` / `y` (m).
+- `turnback_pauses`: optional, `true` by default: a turn-back pauses the stage's clock (the turn isn't part of the
+  stage's test). `false` keeps it running, so `max_s` bounds the stage's whole time, turn included.
 - `guards`: optional. Defaults: `min_ias_kt` the profile's `protectIas`, `max_ias_kt` 1.3 × the plan's highest speed,
   `min_alt_ft` 2,000, `damage_J` 500 (growth since the start), `radius_km` 60 (the turn-back). The bank and pitch
   limits are the profile's `tripBank` / `tripPitch`.
