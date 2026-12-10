@@ -4,6 +4,10 @@ What BeamNG.drive's atmosphere is, measured (#126, 2026-12-10, BeamNG.drive 0.40
 in this air, so it sets how high a plane really "is" for its wings and engines. Where this matters to the flight
 model: `docs/feature-specs/flight-model.md`. Short form: `docs/QUIRKS.md`.
 
+![The game's density, density against the ISA's, pressure and temperature by altitude](game-air/chart.png)
+
+`docs/game-air/chart.html` is the same chart with values on hover.
+
 ## The model
 
 What the vehicle VM reports (`obj:getAirDensity()`, `getRelativeAirDensity()`, `getEnvPressure()`,

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BeamNG's air against the standard atmosphere</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e8e8e8;
+  --axis: #c4c4c4;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --ref: #8a8a8a;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2c2c2c;
+    --axis: #4a4a4a;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --ref: #7a7a7a;
+  }
+}
+html, body { margin: 0; background: var(--surface-1); }
+.viz-root { font: 14px/1.4 system-ui, sans-serif; color: var(--text-primary); background: var(--surface-1);
+  padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0 0 14px; }
+.legend { display: flex; gap: 22px; margin: 0 0 6px; color: var(--text-primary); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend svg { overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 12px; }
+svg .title { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+svg .lbl { font-size: 12px; fill: var(--text-primary); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.axisline { stroke: var(--axis); stroke-width: 1; }
+.game { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+.isa { fill: none; stroke: var(--series-2); stroke-width: 2; stroke-dasharray: 6 4; }
+.refline { stroke: var(--ref); stroke-width: 1; stroke-dasharray: 2 3; }
+.cross { stroke: var(--text-secondary); stroke-width: 1; }
+.dot1 { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.dot2 { fill: var(--series-2); stroke: var(--surface-1); stroke-width: 2; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 8px 10px; font-size: 13px; display: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15); white-space: nowrap; }
+#tip b { font-weight: 600; }
+#tip .k { color: var(--text-secondary); }
+.notes { color: var(--text-secondary); margin-top: 10px; max-width: 900px; }
+details { margin-top: 14px; }
+table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>BeamNG's air against the standard atmosphere</h1>
+  <p class="sub">BeamNG.drive 0.40.6, 15 °C at sea level, read from vehicle Lua every 100 m from 0 to 13,000 m (#126, docs/game-air.md)</p>
+  <div class="legend" aria-label="Legend">
+    <span><svg width="28" height="4"><line x1="0" y1="2" x2="28" y2="2" class="game"/></svg>Game (measured)</span>
+    <span><svg width="28" height="4"><line x1="0" y1="2" x2="28" y2="2" class="isa"/></svg>Standard atmosphere (ISA)</span>
+  </div>
+  <svg id="chart" role="img" aria-label="Four panels against altitude: density, game density as a percent of the ISA's, pressure and temperature"></svg>
+  <p class="notes">The game's density and pressure are straight lines between halvings (every 5,208 m and 5,944 m), hence the
+    corners at about 17,100 and 34,200 ft (density) and 19,500 and 39,000 ft (pressure). Temperature is the same as the
+    ISA's up to the tropopause (36,089 ft), where the game's keeps falling. Hover for values.</p>
+  <details><summary>Table</summary><table id="tbl"></table></details>
+</div>
+<div id="tip"></div>
+<script>
+const DATA = [[0, 1.225, 1.225, 101.325, 101.325, 288.15, 288.15], [328, 1.21325, 1.21328, 100.473, 100.129, 287.5, 287.5], [656, 1.20147, 1.20165, 99.62, 98.945, 286.85, 286.85], [984, 1.18972, 1.19011, 98.768, 97.773, 286.2, 286.2], [1312, 1.17797, 1.17864, 97.916, 96.611, 285.55, 285.55], [1640, 1.16619, 1.16727, 97.064, 95.461, 284.9, 284.9], [1969, 1.15444, 1.15598, 96.211, 94.322, 284.25, 284.25], [2297, 1.14268, 1.14477, 95.359, 93.194, 283.6, 283.6], [2625, 1.13091, 1.13364, 94.507, 92.076, 282.95, 282.95], [2953, 1.11916, 1.1226, 93.654, 90.97, 282.3, 282.3], [3281, 1.1074, 1.11164, 92.802, 89.875, 281.65, 281.65], [3609, 1.09563, 1.10077, 91.95, 88.79, 281.0, 281.0], [3937, 1.08387, 1.08997, 91.098, 87.716, 280.35, 280.35], [4265, 1.07212, 1.07925, 90.245, 86.652, 279.7, 279.7], [4593, 1.06035, 1.06862, 89.393, 85.599, 279.05, 279.05], [4921, 1.04859, 1.05807, 88.54, 84.556, 278.4, 278.4], [5249, 1.03684, 1.04759, 87.688, 83.524, 277.75, 277.75], [5577, 1.02507, 1.0372, 86.836, 82.501, 277.1, 277.1], [5906, 1.01331, 1.02688, 85.983, 81.489, 276.45, 276.45], [6234, 1.00156, 1.01665, 85.131, 80.487, 275.8, 275.8], [6562, 0.98979, 1.00649, 84.279, 79.495, 275.15, 275.15], [6890, 0.97804, 0.99641, 83.427, 78.513, 274.5, 274.5], [7218, 0.96628, 0.98641, 82.574, 77.541, 273.85, 273.85], [7546, 0.95451, 0.97648, 81.722, 76.578, 273.2, 273.2], [7874, 0.94276, 0.96663, 80.87, 75.626, 272.55, 272.55], [8202, 0.931, 0.95686, 80.017, 74.683, 271.9, 271.9], [8530, 0.91923, 0.94716, 79.165, 73.749, 271.25, 271.25], [8858, 0.90747, 0.93754, 78.313, 72.825, 270.6, 270.6], [9186, 0.89572, 0.92799, 77.461, 71.91, 269.95, 269.95], [9514, 0.88394, 0.91852, 76.608, 71.005, 269.3, 269.3], [9843, 0.87219, 0.90912, 75.756, 70.109, 268.65, 268.65], [10171, 0.86044, 0.8998, 74.904, 69.222, 268.0, 268.0], [10499, 0.84866, 0.89055, 74.051, 68.344, 267.35, 267.35], [10827, 0.83691, 0.88137, 73.199, 67.475, 266.7, 266.7], [11155, 0.82516, 0.87226, 72.347, 66.615, 266.05, 266.05], [11483, 0.81338, 0.86323, 71.495, 65.764, 265.4, 265.4], [11811, 0.80163, 0.85427, 70.642, 64.922, 264.75, 264.75], [12139, 0.78988, 0.84538, 69.79, 64.089, 264.1, 264.1], [12467, 0.7781, 0.83656, 68.938, 63.264, 263.45, 263.45], [12795, 0.76635, 0.82781, 68.085, 62.448, 262.8, 262.8], [13123, 0.7546, 0.81913, 67.233, 61.64, 262.15, 262.15], [13451, 0.74282, 0.81052, 66.381, 60.841, 261.5, 261.5], [13780, 0.73107, 0.80198, 65.528, 60.051, 260.85, 260.85], [14108, 0.71932, 0.79351, 64.676, 59.268, 260.2, 260.2], [14436, 0.70754, 0.78511, 63.824, 58.494, 259.55, 259.55], [14764, 0.69579, 0.77677, 62.971, 57.728, 258.9, 258.9], [15092, 0.68403, 0.76851, 62.119, 56.971, 258.25, 258.25], [15420, 0.67226, 0.76031, 61.267, 56.221, 257.6, 257.6], [15748, 0.66051, 0.75218, 60.414, 55.479, 256.95, 256.95], [16076, 0.64873, 0.74411, 59.562, 54.746, 256.3, 256.3], [16404, 0.63698, 0.73612, 58.71, 54.02, 255.65, 255.65], [16732, 0.62523, 0.72818, 57.858, 53.302, 255.0, 255.0], [17060, 0.61345, 0.72032, 57.005, 52.592, 254.35, 254.35], [17388, 0.6071, 0.71251, 56.153, 51.889, 253.7, 253.7], [17717, 0.60122, 0.70478, 55.301, 51.194, 253.05, 253.05], [18045, 0.59534, 0.69711, 54.449, 50.507, 252.4, 252.4], [18373, 0.58946, 0.6895, 53.596, 49.827, 251.75, 251.75], [18701, 0.58358, 0.68195, 52.744, 49.154, 251.1, 251.1], [19029, 0.57769, 0.67447, 51.892, 48.489, 250.45, 250.45], [19357, 0.57182, 0.66705, 51.039, 47.832, 249.8, 249.8], [19685, 0.56594, 0.6597, 50.425, 47.181, 249.15, 249.15], [20013, 0.56005, 0.6524, 49.999, 46.538, 248.5, 248.5], [20341, 0.55418, 0.64517, 49.572, 45.901, 247.85, 247.85], [20669, 0.5483, 0.638, 49.146, 45.272, 247.2, 247.2], [20997, 0.54241, 0.63089, 48.72, 44.65, 246.55, 246.55], [21325, 0.53654, 0.62384, 48.294, 44.035, 245.9, 245.9], [21654, 0.53066, 0.61686, 47.868, 43.426, 245.25, 245.25], [21982, 0.52477, 0.60993, 47.442, 42.825, 244.6, 244.6], [22310, 0.5189, 0.60306, 47.015, 42.23, 243.95, 243.95], [22638, 0.51302, 0.59625, 46.589, 41.642, 243.3, 243.3], [22966, 0.50713, 0.5895, 46.163, 41.061, 242.65, 242.65], [23294, 0.50126, 0.58281, 45.737, 40.486, 242.0, 242.0], [23622, 0.49538, 0.57618, 45.311, 39.918, 241.35, 241.35], [23950, 0.48949, 0.5696, 44.885, 39.356, 240.7, 240.7], [24278, 0.48362, 0.56308, 44.459, 38.8, 240.05, 240.05], [24606, 0.47774, 0.55662, 44.032, 38.251, 239.4, 239.4], [24934, 0.47185, 0.55022, 43.606, 37.709, 238.75, 238.75], [25262, 0.46598, 0.54387, 43.18, 37.172, 238.1, 238.1], [25591, 0.4601, 0.53758, 42.754, 36.642, 237.45, 237.45], [25919, 0.45421, 0.53135, 42.328, 36.118, 236.8, 236.8], [26247, 0.44833, 0.52517, 41.902, 35.6, 236.15, 236.15], [26575, 0.44246, 0.51904, 41.476, 35.088, 235.5, 235.5], [26903, 0.43657, 0.51297, 41.049, 34.582, 234.85, 234.85], [27231, 0.43069, 0.50696, 40.623, 34.082, 234.2, 234.2], [27559, 0.42482, 0.501, 40.197, 33.587, 233.55, 233.55], [27887, 0.41893, 0.49509, 39.771, 33.099, 232.9, 232.9], [28215, 0.41305, 0.48924, 39.345, 32.616, 232.25, 232.25], [28543, 0.40718, 0.48344, 38.919, 32.139, 231.6, 231.6], [28871, 0.40129, 0.47769, 38.493, 31.668, 230.95, 230.95], [29199, 0.39542, 0.47199, 38.066, 31.203, 230.3, 230.3], [29528, 0.38954, 0.46635, 37.64, 30.742, 229.65, 229.65], [29856, 0.38365, 0.46076, 37.214, 30.288, 229.0, 229.0], [30184, 0.37778, 0.45522, 36.788, 29.839, 228.35, 228.35], [30512, 0.3719, 0.44973, 36.362, 29.395, 227.7, 227.7], [30840, 0.36601, 0.44429, 35.936, 28.957, 227.05, 227.05], [31168, 0.36013, 0.4389, 35.509, 28.524, 226.4, 226.4], [31496, 0.35426, 0.43356, 35.083, 28.096, 225.75, 225.75], [31824, 0.34837, 0.42827, 34.657, 27.673, 225.1, 225.1], [32152, 0.34249, 0.42304, 34.231, 27.256, 224.45, 224.45], [32480, 0.33661, 0.41785, 33.805, 26.844, 223.8, 223.8], [32808, 0.33073, 0.41271, 33.379, 26.436, 223.15, 223.15], [33136, 0.32485, 0.40761, 32.953, 26.034, 222.5, 222.5], [33465, 0.31898, 0.40257, 32.526, 25.637, 221.85, 221.85], [33793, 0.31309, 0.39757, 32.1, 25.244, 221.2, 221.2], [34121, 0.30721, 0.39263, 31.674, 24.857, 220.55, 220.55], [34449, 0.30379, 0.38773, 31.248, 24.474, 219.9, 219.9], [34777, 0.30085, 0.38287, 30.822, 24.097, 219.25, 219.25], [35105, 0.29791, 0.37806, 30.396, 23.723, 218.6, 218.6], [35433, 0.29497, 0.3733, 29.97, 23.355, 217.95, 217.95], [35761, 0.29203, 0.36859, 29.543, 22.991, 217.3, 217.3], [36089, 0.28909, 0.36392, 29.117, 22.632, 216.65, 216.65], [36417, 0.28615, 0.35822, 28.691, 22.278, 216.0, 216.65], [36745, 0.28321, 0.35262, 28.265, 21.929, 215.35, 216.65], [37073, 0.28027, 0.3471, 27.839, 21.586, 214.7, 216.65], [37402, 0.27733, 0.34167, 27.413, 21.249, 214.05, 216.65], [37730, 0.27439, 0.33633, 26.987, 20.916, 213.4, 216.65], [38058, 0.27145, 0.33107, 26.56, 20.589, 212.75, 216.65], [38386, 0.26851, 0.32589, 26.134, 20.267, 212.1, 216.65], [38714, 0.26557, 0.32079, 25.708, 19.95, 211.45, 216.65], [39042, 0.26263, 0.31577, 25.307, 19.638, 210.8, 216.65], [39370, 0.25969, 0.31083, 25.093, 19.33, 210.15, 216.65], [39698, 0.25675, 0.30597, 24.88, 19.028, 209.5, 216.65], [40026, 0.25381, 0.30118, 24.667, 18.73, 208.85, 216.65], [40354, 0.25087, 0.29647, 24.454, 18.437, 208.2, 216.65], [40682, 0.24793, 0.29183, 24.241, 18.149, 207.55, 216.65], [41010, 0.24499, 0.28726, 24.028, 17.865, 206.9, 216.65], [41339, 0.24205, 0.28277, 23.815, 17.585, 206.25, 216.65], [41667, 0.23911, 0.27834, 23.602, 17.31, 205.6, 216.65], [41995, 0.23617, 0.27399, 23.389, 17.039, 204.95, 216.65], [42323, 0.23323, 0.2697, 23.176, 16.773, 204.3, 216.65], [42651, 0.23029, 0.26548, 22.963, 16.51, 203.65, 216.65]];  // [ft, rho game, rho ISA, p game kPa, p ISA kPa, T game K, T ISA K]
+const NS = 'http://www.w3.org/2000/svg';
+const W = 270, H = 560, M = { t: 34, r: 22, b: 44, l: 18 }, YAX = 58, GAP = 26;
+const panels = [
+  { title: 'Density (kg/m³)', g: 1, i: 2, min: 0, max: 1.3, ticks: [0, 0.25, 0.5, 0.75, 1, 1.25], fmt: v => v.toFixed(2) },
+  { title: 'Game density ÷ ISA density', g: d => 100 * d[1] / d[2], min: 75, max: 102, ticks: [75, 80, 85, 90, 95, 100], fmt: v => v.toFixed(0) + '%', ref: 100 },
+  { title: 'Pressure (kPa)', g: 3, i: 4, min: 0, max: 105, ticks: [0, 25, 50, 75, 100], fmt: v => v.toFixed(0) },
+  { title: 'Temperature (K)', g: 5, i: 6, min: 200, max: 290, ticks: [200, 220, 240, 260, 280], fmt: v => v.toFixed(0) },
+];
+const FTMAX = 43000;
+const svg = document.getElementById('chart');
+const totalW = YAX + panels.length * W + (panels.length - 1) * GAP;
+svg.setAttribute('viewBox', `0 0 ${totalW} ${H}`);
+svg.style.width = '100%';
+const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const y = ft => M.t + (H - M.t - M.b) * (1 - ft / FTMAX);
+const val = (p, d, which) => { const f = which === 'g' ? p.g : p.i; return typeof f === 'function' ? f(d) : d[f]; };
+
+// shared altitude axis on the left
+for (let ft = 0; ft <= 40000; ft += 5000) {
+  el('text', { x: YAX - 8, y: y(ft) + 4, 'text-anchor': 'end' }).textContent = ft === 0 ? '0 ft' : (ft / 1000) + 'k';
+}
+el('text', { x: 0, y: M.t - 14 }).textContent = 'Altitude';
+
+const dots = [];
+panels.forEach((p, k) => {
+  const x0 = YAX + k * (W + GAP) + M.l, x1 = YAX + k * (W + GAP) + W - M.r;
+  const x = v => x0 + (x1 - x0) * (v - p.min) / (p.max - p.min);
+  p.x = x; p.x0 = x0; p.x1 = x1;
+  el('text', { x: x0, y: M.t - 14, class: 'title' }).textContent = p.title;
+  for (let ft = 0; ft <= 40000; ft += 5000) el('line', { x1: x0, x2: x1, y1: y(ft), y2: y(ft), class: 'gridline' });
+  el('line', { x1: x0, x2: x1, y1: y(0), y2: y(0), class: 'axisline' });
+  p.ticks.forEach(t => el('text', { x: x(t), y: H - M.b + 18, 'text-anchor': 'middle' }).textContent = p.fmt(t));
+  if (p.ref !== undefined) el('line', { x1: x(p.ref), x2: x(p.ref), y1: y(0), y2: y(FTMAX), class: 'refline' });
+  const path = which => DATA.map((d, j) => (j ? 'L' : 'M') + x(val(p, d, which)).toFixed(1) + ',' + y(d[0]).toFixed(1)).join('');
+  if (p.i !== undefined) el('path', { d: path('i'), class: 'isa' });
+  el('path', { d: path('g'), class: 'game' });
+  // direct labels near the top end of each line
+  const top = DATA[DATA.length - 1];
+  if (p.i !== undefined) {
+    const gx = x(val(p, top, 'g')), ix = x(val(p, top, 'i'));
+    const left = Math.min(gx, ix), right = Math.max(gx, ix);
+    el('text', { x: left - 6, y: y(top[0]) + 4, 'text-anchor': 'end', class: 'lbl' }).textContent = gx < ix ? 'Game' : 'ISA';
+    el('text', { x: right + 6, y: y(top[0]) + 4, class: 'lbl' }).textContent = gx < ix ? 'ISA' : 'Game';
+  } else {
+    el('text', { x: x(val(p, top, 'g')) + 8, y: y(top[0]) + 4, class: 'lbl' }).textContent = 'Game ÷ ISA';
+  }
+  dots.push([el('circle', { r: 4.5, class: 'dot1', visibility: 'hidden' }), p.i !== undefined ? el('circle', { r: 4.5, class: 'dot2', visibility: 'hidden' }) : null]);
+});
+
+// hover: one altitude crosshair through every panel, one tooltip
+const cross = el('line', { x1: YAX, x2: totalW, class: 'cross', visibility: 'hidden' });
+const hit = el('rect', { x: YAX, y: M.t, width: totalW - YAX, height: H - M.t - M.b, fill: 'transparent' });
+const tip = document.getElementById('tip');
+const fmtN = n => n.toLocaleString('en-US');
+hit.addEventListener('mousemove', ev => {
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const sy = pt.matrixTransform(svg.getScreenCTM().inverse()).y;
+  const ft = FTMAX * (1 - (sy - M.t) / (H - M.t - M.b));
+  let d = DATA[0];
+  for (const r of DATA) if (Math.abs(r[0] - ft) < Math.abs(d[0] - ft)) d = r;
+  cross.setAttribute('y1', y(d[0])); cross.setAttribute('y2', y(d[0])); cross.setAttribute('visibility', 'visible');
+  panels.forEach((p, k) => {
+    const [c1, c2] = dots[k];
+    c1.setAttribute('cx', p.x(val(p, d, 'g'))); c1.setAttribute('cy', y(d[0])); c1.setAttribute('visibility', 'visible');
+    if (c2) { c2.setAttribute('cx', p.x(val(p, d, 'i'))); c2.setAttribute('cy', y(d[0])); c2.setAttribute('visibility', 'visible'); }
+  });
+  tip.innerHTML = `<b>${fmtN(d[0])} ft</b> <span class="k">(${fmtN(Math.round(d[0] * 0.3048))} m)</span><br>` +
+    `<span class="k">Density</span> game ${d[1].toFixed(3)} · ISA ${d[2].toFixed(3)} kg/m³ (${(100 * d[1] / d[2]).toFixed(1)}%)<br>` +
+    `<span class="k">Pressure</span> game ${d[3].toFixed(1)} · ISA ${d[4].toFixed(1)} kPa<br>` +
+    `<span class="k">Temperature</span> game ${d[5].toFixed(1)} · ISA ${d[6].toFixed(1)} K`;
+  tip.style.display = 'block';
+  const tx = ev.clientX + 16, tw = tip.offsetWidth;
+  tip.style.left = (tx + tw > innerWidth - 8 ? ev.clientX - tw - 16 : tx) + 'px';
+  tip.style.top = (ev.clientY + 14) + 'px';
+});
+hit.addEventListener('mouseleave', () => {
+  tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden');
+  dots.flat().forEach(c => c && c.setAttribute('visibility', 'hidden'));
+});
+
+// table view, every 5,000 ft
+const tbl = document.getElementById('tbl');
+tbl.innerHTML = '<tr><th>ft</th><th>game ρ</th><th>ISA ρ</th><th>game ÷ ISA</th><th>game p (kPa)</th><th>ISA p</th><th>game T (K)</th><th>ISA T</th></tr>';
+for (let ft = 0; ft <= 40000; ft += 5000) {
+  let d = DATA[0];
+  for (const r of DATA) if (Math.abs(r[0] - ft) < Math.abs(d[0] - ft)) d = r;
+  tbl.insertAdjacentHTML('beforeend', `<tr><td>${fmtN(d[0])}</td><td>${d[1].toFixed(3)}</td><td>${d[2].toFixed(3)}</td><td>${(100 * d[1] / d[2]).toFixed(0)}%</td><td>${d[3].toFixed(1)}</td><td>${d[4].toFixed(1)}</td><td>${d[5].toFixed(1)}</td><td>${d[6].toFixed(1)}</td></tr>`);
+}
+</script>
+</body>
+</html>
