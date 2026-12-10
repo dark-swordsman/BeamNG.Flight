@@ -51,6 +51,8 @@ local SAMPLE_S = 1          -- s between the samples the rate is taken from
 local MAX_SAMPLES = 60
 local MAX_STAGES = 100
 local TURNBACK_LEAD = 90    -- deg: the most the heading bug leads the plane in a turn-back
+local SPD_RETRY_S = 1       -- s between SPD presses while SPD should be on and isn't
+local SPD_TRIES = 5         -- presses before giving up (the guards then see the speed)
 local DEFAULTS = { min_alt_ft = 2000, damage_J = 500, radius_km = 60, within = { ias = 2, alt = 50, hdg = 2 } }
 
 local run = nil   -- the plan running (see M.start)
@@ -60,9 +62,12 @@ local function out(level, msg) log(level, 'beamngFlightDev', 'testpilot: ' .. ms
 local function core() return rawget(_G, 'beamngFlight_core') end
 local function recorder() return rawget(_G, 'beamngFlightDev_recorder') end
 local function ap(cmd, arg) core().ap(cmd, arg) end
+-- the flight state's fields, and the autopilot's state live from its module (the core's copy is taken once a frame,
+-- so after a press in this frame it would still show the old modes)
 local function state()
   local st = core().getState()
-  return st and st.fields or {}, st and st.ap or {}
+  local apm = package.loaded['beamngFlight/autopilot']
+  return st and st.fields or {}, apm and apm.ui() or st and st.ap or {}
 end
 local function wrap180(d) return (d + 180) % 360 - 180 end
 local function vlua(veh, code) veh:queueLuaCommand(code) end
@@ -121,7 +126,11 @@ local function trip(reason)
     if not (a.engaged or a.pending) then ap('toggle'); ap('alt')
     elseif a.vert ~= 'ALT' then ap('alt') end
     ap('spdSet', run.plan.start.ias_kt)
-    if not a.at then ap('spd') end
+    -- SPD: a latched SPD OFF caution takes one press to acknowledge, then one to engage (keepSpd's reason)
+    for _ = 1, 2 do   -- (bounded: two presses)
+      local _, now = state()
+      if not now.at then ap('spd') end
+    end
   end)
   finish('stopped', reason)
 end
@@ -156,10 +165,12 @@ local function enterStage(i)
   local f, a = state()
   if st.hdg then ap('hdgSet', st.hdg); if a.lat ~= 'HDG' then ap('hdg') end end
   if st.throttle then
+    run.wantSpd = false
     if a.at then ap('spd') end
     setThrottle(getPlayerVehicle(0), st.throttle)
   elseif st.spd then
-    ap('spdSet', st.spd); if not a.at then ap('spd') end
+    ap('spdSet', st.spd)
+    run.wantSpd, run.spdTries = true, 0
   end
   if st.alt then
     ap('altSet', st.alt)
@@ -324,6 +335,22 @@ function M.status()
     turnback = run.tb ~= nil, file = run.file }
 end
 
+-- SPD on while the plan wants it: pressed until it is. Not one press: with an SPD OFF caution latched (a disconnect
+-- before, a reset) the first press only acknowledges it, and the plan flew on at a fixed throttle (2026-12-10).
+local function keepSpd(a, dt)
+  if not run.wantSpd or a.at then return end
+  run.spdIn = (run.spdIn or 0) - dt
+  if run.spdIn > 0 then return end
+  run.spdTries = (run.spdTries or 0) + 1
+  if run.spdTries > SPD_TRIES then
+    run.wantSpd = false
+    out('W', 'SPD would not come on after ' .. SPD_TRIES .. ' presses')
+    return
+  end
+  run.spdIn = SPD_RETRY_S
+  ap('spd')
+end
+
 local function update(dt)
   local veh = getPlayerVehicle(0)
   if not veh or veh:getID() ~= run.veh then return finish('stopped', 'the vehicle changed') end
@@ -340,8 +367,9 @@ local function update(dt)
       if a.engaged or a.pending then ap('toggle') end
       ap('toggle'); ap('hdg'); ap('alt')
       ap('spdSet', s.ias_kt)
-      if not a.at then ap('spd') end
+      run.wantSpd, run.spdTries, run.spdIn = true, 0, 0
     end
+    keepSpd(a, dt)
     if run.pressed and a.engaged and a.vert == 'ALT' and f.vs and math.abs(f.vs) < 500 * FPM
         and f.roll and math.abs(f.roll) < 10 and run.t > 5 then
       local r = recorder()
@@ -359,6 +387,7 @@ local function update(dt)
     end
     return
   end
+  keepSpd(a, dt)
   local why = guard(f, a)
   if why then return trip(why) end
   if turnback(veh, f) then return end
