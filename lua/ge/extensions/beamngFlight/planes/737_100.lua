@@ -26,7 +26,6 @@ return {
     -- SPD targets engine speed (N1) instead of the lever (#127); retune after that.
     speedHold = { kp = 0.12, ki = 0.004, kd = 0.1 },
   },
-  hdgGain = 1.0,
   altGain = 0.1,
   limits = {
     -- airliner-like: gentle bank and bank rate, small vertical speeds. Speeds (m/s) from the mod's published ones:

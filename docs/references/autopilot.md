@@ -28,6 +28,16 @@ section 29 "Autothrust Engagement, Disengagement, and Indications" and section 3
 category aircraft (airliners), the generic rules autopilots and auto-throttles are certified against.
 https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_25_1329-1C.pdf
 
+**[FAA-ADM]** M. Peters, M. A. Konyak, *The Engineering Analysis and Design of the Aircraft Dynamics Model for the
+FAA Target Generation Facility*, 99162-01, FAA William J. Hughes Technical Center (October 2012), sections 7.2-7.3
+"The Heading Capture Algorithm", pp. 150-152. Primary (an FAA simulation model of airliner-class flight, not one
+unit's manual). https://www.faa.gov/sites/faa.gov/files/about/office_org/headquarters_offices/ang/AircraftDynamicsModel.pdf
+
+**[NASA-TN-1970]** NASA technical note, analytical study of the effects of autopilot operation on a subsonic jet
+transport in severe turbulence (1970), NTRS 19700018068. Secondary as used here: the scan has no text layer, and the
+one point taken (the heading-error gain "increased with indicated airspeed") comes from a search summary; read the
+scan before relying on more. https://ntrs.nasa.gov/citations/19700018068
+
 ## What we took
 
 Mode display
@@ -81,3 +91,12 @@ Auto-throttle (SPD, #46)
 - The disconnect must be smooth, without a thrust jump. [AC-25.1329] 29.b(3), p. 20.
 - The pilot moving the thrust levers: it may stay engaged, or disconnect if that's unlikely to happen by accident
   and is alerted. [AC-25.1329] 30.c(3), p. 22.
+
+Heading capture (HDG, NAV's intercept; #128)
+- Bank in proportion to the heading error, limited; no integral term needed (heading is the integral of the bank).
+  Beyond about 15 deg of error a constant bank (nominally 30 deg) toward the heading. [FAA-ADM] 7.2-7.3, pp. 150-152.
+- The gain scheduled with airspeed, k_psi proportional to V / g, "which accounts for variations in airspeed": the
+  roll-out then takes the same time at any speed. [FAA-ADM] eq. 7.65, p. 152; [NASA-TN-1970] (gain rising with IAS).
+- Ours: tan(bank) = TAS x (error / tau) / g, limited to the profile's bank limit (the same law, with the nonlinear
+  form so large errors saturate at the limit: the constant-bank turn). tau per profile (`hdgTau`, default 6 s).
+  LATER: airliners' bank limit in AUTO varies with true airspeed (secondary: crew study cards), not modelled.

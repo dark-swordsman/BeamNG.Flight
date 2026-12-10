@@ -72,7 +72,7 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
 ## How it works (docs/ARCHITECTURE.md)
 
 - `lua/ge/extensions/beamngFlight/autopilot.lua` (GE, plane-agnostic): modes, bugs and the outer loops. Each frame
-  it turns the flight state into targets: a bank angle (ROL: 0; HDG: `hdgGain` × heading error, limited) and a pitch
+  it turns the flight state into targets: a bank angle (ROL: 0; HDG: the bank that turns at heading error / `hdgTau` at the true airspeed, limited; docs/references/autopilot.md "Heading capture") and a pitch
   target (PIT), a vertical speed target (VS; ALT / ALTS: `altGain` × altitude error, limited to `maxVs`) or an
   airspeed target (FLC, with the direction to the preselect and, with SPD, THR full / idle). Sent to the vehicle
   ~30 Hz. Arming and capturing (NAV, ALTS) happen here too.

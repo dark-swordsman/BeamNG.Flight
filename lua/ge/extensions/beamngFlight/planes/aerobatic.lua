@@ -14,7 +14,6 @@ return {
     vs = { kp = 1.0 },
     speed = { kp = 1.0, kd = 3 },
   },
-  hdgGain = 1.0,
   altGain = 0.1,
   limits = {
     bank = 25, pitchUp = 15, pitchDown = -10, bankRate = 8, maxVs = 5,

@@ -28,7 +28,8 @@
 --   gains.vs.kp             degrees of extra pitch per m/s of vertical speed error
 --   gains.speed.kp / .kd    low speed protection: pitch cap of kp degrees per m/s of speed above limits.protectIas,
 --                           predicted kd seconds ahead on the current speed trend (nose down when short of it)
---   hdgGain                 degrees of bank per degree of heading error (HDG)
+--   hdgTau                  (optional) HDG / NAV roll-out time constant, s: the heading error shrinks to about a third
+--                           every hdgTau seconds, at any speed (the bank scales with true airspeed); default 6 (#128)
 --   altGain                 m/s of vertical speed per metre of altitude error (ALT)
 --   limits                  bank / pitchUp / pitchDown (targets, deg), bankRate (deg/s the bank target may change),
 --                           maxVs (m/s, ALT), authority (largest command), rate (command change per second),
@@ -46,7 +47,6 @@ return {
     vs = { kp = 1.0 },
     speed = { kp = 1.0, kd = 3 },
   },
-  hdgGain = 1.0,
   altGain = 0.1,
   limits = {
     bank = 20, pitchUp = 12, pitchDown = -8, bankRate = 6, maxVs = 4,

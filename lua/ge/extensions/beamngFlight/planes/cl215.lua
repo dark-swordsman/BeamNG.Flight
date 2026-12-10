@@ -11,7 +11,7 @@ return {
     vs = { kp = 0.8 },
     speed = { kp = 1.0, kd = 2.5 },
   },
-  hdgGain = 0.8,
+  hdgTau = 8,   -- a gentler roll-out than the default 6 s (was hdgGain 0.8, about 10 s at its cruise; #128)
   altGain = 0.08,
   limits = {
     bank = 20, pitchUp = 12, pitchDown = -8, bankRate = 4, maxVs = 4,

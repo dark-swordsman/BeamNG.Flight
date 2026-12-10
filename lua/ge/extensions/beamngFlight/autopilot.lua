@@ -38,6 +38,7 @@ local NAV_INTERCEPT = 30          -- NAV: deg of intercept angle per nm off the 
 local NAV_MAX_INTERCEPT = 45      -- NAV: the most
 local NAV_CAPTURE_PAD = 100       -- m: armed NAV captures this much before the turn's lead, and always this close to the leg
 local GRAVITY = 9.81
+local HDG_TAU_S = 6               -- HDG / NAV: default roll-out time constant (profile hdgTau), see bankForHeading
 local ALT_BAND = 50 * FT          -- ALTS becomes ALT this close to the bug; VS / FLC / PIT this close capture it at once
 local ALTS_DECEL = 0.1 * 9.81    -- m/s²: the most the level-off slows the climb / descent (0.1 g; ours, not documented)
 -- LATER: find out how real units shape the altitude capture (g limit, lead from vertical speed; certification or
@@ -82,6 +83,19 @@ local resume, resumeWait = nil, 0   -- the snapshot to restore after a reload
 
 local function clamp(x, lo, hi) return math.min(hi, math.max(lo, x)) end
 local function wrap180(d) return (d + 540) % 360 - 180 end
+
+-- HDG and NAV: the bank that turns the plane onto a heading (or track) err degrees away. Real heading capture banks in
+-- proportion to the heading error, limited, with the gain scheduled with airspeed (docs/references/autopilot.md,
+-- [FAA-ADM]): a fixed degrees-of-bank-per-degree slowed the roll-out the faster the plane flew (737 at 270 kt: 18 s
+-- from 6 deg to 2, #128). So the error asks for a turn rate, err / tau (the roll-out time constant: the error shrinks
+-- to about a third every tau seconds), and the bank is what that rate needs at the true airspeed,
+-- tan(bank) = TAS x rate / g, limited to the bank limit. Large errors hit the limit: a constant-bank turn, as in the
+-- reference beyond about 15 deg.
+local function bankForHeading(err, f, prof, L)
+  local tas = f.tas or f.ias or 0
+  local rate = math.rad(err) / (prof.hdgTau or HDG_TAU_S)
+  return clamp(math.deg(math.atan(tas * rate / GRAVITY)), -L.bank, L.bank)
+end
 
 local function say(text)
   ap.msg = text
@@ -473,13 +487,13 @@ function M.update(dt, ctx, flight)
     end
   end
   if ap.lat == 'HDG' and ap.hdg and f.heading then
-    want = clamp(prof.hdgGain * wrap180(ap.hdg - f.heading), -L.bank, L.bank)
+    want = bankForHeading(wrap180(ap.hdg - f.heading), f, prof, L)
   elseif ap.lat == 'NAV' then
     -- fly a track, not a heading (wind corrects itself): the leg's DTK plus an intercept angle of NAV_INTERCEPT deg
     -- per nm off the leg (at most NAV_MAX_INTERCEPT), compared with the ground track (heading when slow)
     local intercept = clamp(-nav.xtk / 1852 * NAV_INTERCEPT, -NAV_MAX_INTERCEPT, NAV_MAX_INTERCEPT)
     local trk = f.track or f.heading
-    if trk then want = clamp(prof.hdgGain * wrap180(nav.dtk + intercept - trk), -L.bank, L.bank) end
+    if trk then want = bankForHeading(wrap180(nav.dtk + intercept - trk), f, prof, L) end
   end
   local step = L.bankRate * dt
   ap.rollT = ap.rollT + clamp(want - ap.rollT, -step, step)
