@@ -9,7 +9,8 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   states, plane detected, our `E` / `W` lines in the log. Add `--model <vehicle>` to check the plane.
 - `http://127.0.0.1:51918/state.json` (`beamngFlightDev_web`): the live flight state, i.e. what the UI gets.
 - `python3 dev/remote.py lua '<GE Lua>'`: query anything; `return dumps(x)` for tables. A module's locals:
-  `debug.getupvalue(fn, i)`. In Python helpers, `remote.send(kind, arg)` from `dev/remote.py`.
+  `debug.getupvalue(fn, i)`. `python3 dev/remote.py vlua '<vehicle Lua>'` does the same in the player's vehicle
+  (`obj:getRelativeAirDensity()`, `electrics.values.rpm`, a controller's state); tables come back as JSON. In Python helpers, `remote.send(kind, arg)` from `dev/remote.py`.
 - Give the log a few seconds after an action before grepping it.
 
 ## Faking and driving

@@ -3,7 +3,9 @@
 -- localhost (its browser cancels outside URLs: "OnBeforeResourceLoad| Resource cancel"), but GE Lua has LuaSocket.
 --
 -- Request: JSON {id, kind, arg}. kind: 'reload' (a GE extension), 'vreload' (an extension in the player's vehicle),
--- 'lua' (GE Lua, an expression or statements). Answer: JSON {id, ok, text}.
+-- 'lua' (GE Lua, an expression or statements), 'vlua' (Lua in the player's vehicle, likewise). Answer: JSON {id, ok,
+-- text}. A vlua answer comes a frame or two later: the chunk is queued in the vehicle, which sends its result back
+-- through queueGameEngineLua to M.vreply, and the waiting request is answered from there (or times out).
 -- It runs whatever Lua it's sent: localhost only, and this mod never ships.
 
 local M = {}
@@ -13,6 +15,9 @@ local MAX_REPLY = 60000   -- (a UDP datagram holds ~64 KB)
 
 local udp = nil
 local deferred = nil      -- a reload of this extension itself runs after its answer is sent
+local VLUA_WAIT_S = 3
+local vPending = {}       -- [n] = { ip, port, id, left (s) }: vlua requests waiting for the vehicle's answer
+local vNext = 0
 
 local function out(level, msg) log(level, 'beamngFlightDev', msg) end
 
@@ -42,8 +47,56 @@ local function run(req)
     local res = { pcall(f) }
     if not res[1] then return false, tostring(res[2]) end
     return true, res[2]
+  elseif kind == 'vlua' then
+    local v = getPlayerVehicle(0)
+    if not v then return false, 'no player vehicle' end
+    vNext = vNext + 1
+    -- in the vehicle: compile as an expression, else as statements; run; send back JSON {ok, v} (tables as JSON,
+    -- anything jsonEncode refuses as tostring)
+    local chunk = string.format([[
+local src, n = %q, %d
+local f, err = loadstring('return ' .. src, 'vremote')
+if not f then f, err = loadstring(src, 'vremote') end
+local r
+if not f then r = { ok = false, v = 'compile: ' .. tostring(err) }
+else
+  local res = { pcall(f) }
+  r = { ok = res[1], v = res[2] }
+  if not res[1] then r.v = tostring(res[2]) end
+end
+local okE, s = pcall(jsonEncode, r)
+if not okE then s = jsonEncode({ ok = r.ok, v = tostring(r.v) }) end
+obj:queueGameEngineLua(string.format('beamngFlightDev_remote.vreply(%%d, %%q)', n, s))]], arg, vNext)
+    v:queueLuaCommand(chunk)
+    return 'pending', vNext
   end
   return false, 'unknown kind ' .. tostring(kind)
+end
+
+local function sendReply(reply, ip, port)
+  local s = encode(reply)
+  if #s > MAX_REPLY then s = encode({ id = reply.id, ok = reply.ok, text = s:sub(1, MAX_REPLY) .. ' (truncated)' }) end
+  udp:sendto(s, ip, port)
+end
+
+-- the vehicle's answer to a vlua request (called from the vehicle through queueGameEngineLua)
+function M.vreply(n, s)
+  local p = vPending[n]
+  if not p then return end
+  vPending[n] = nil
+  local ok, r = pcall(jsonDecode, s)
+  if not ok or type(r) ~= 'table' then r = { ok = false, v = 'bad answer from the vehicle: ' .. tostring(s) } end
+  if udp then sendReply({ id = p.id, ok = r.ok and true or false, text = r.v }, p.ip, p.port) end
+end
+
+local function stepVPending(dt)
+  for n, p in pairs(vPending) do
+    p.left = p.left - dt
+    if p.left <= 0 then
+      vPending[n] = nil
+      if udp then sendReply({ id = p.id, ok = false, text = 'no answer from the vehicle (error? see the log)' }, p.ip, p.port) end
+    end
+  end
 end
 
 -- ---- camera and screenshots, so an agent can look at a visual test itself --------------------------------------
@@ -286,6 +339,7 @@ function M.onUpdate(dtReal)
   pcall(stepScaleTest, dtReal or 0)
   local lok, lerr = pcall(stepLineUp, dtReal or 0)
   if not lok then lineUpWait = nil; out('E', 'remote: lineUp: ' .. tostring(lerr)) end
+  pcall(stepVPending, dtReal or 0)
   if deferred then local n = deferred; deferred = nil; extensions.reload(n); return end
   if not udp then return end
   for _ = 1, 10 do   -- (a few per frame at most)
@@ -298,13 +352,12 @@ function M.onUpdate(dtReal)
     else
       local okRun, ok, text = pcall(run, req)
       if not okRun then ok, text = false, tostring(ok) end
-      reply = { id = req.id, ok = ok, text = text }
       out('I', string.format('remote: %s %s -> %s', tostring(req.kind), tostring(req.arg):sub(1, 80),
-        ok and 'ok' or 'failed'))
+        ok == 'pending' and 'queued' or ok and 'ok' or 'failed'))
+      if ok == 'pending' then vPending[text] = { ip = ip, port = port, id = req.id, left = VLUA_WAIT_S }
+      else reply = { id = req.id, ok = ok, text = text } end
     end
-    local s = encode(reply)
-    if #s > MAX_REPLY then s = encode({ id = reply.id, ok = reply.ok, text = s:sub(1, MAX_REPLY) .. ' (truncated)' }) end
-    udp:sendto(s, ip, port)
+    if reply then sendReply(reply, ip, port) end
   end
 end
 

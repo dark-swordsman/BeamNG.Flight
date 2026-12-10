@@ -6,6 +6,7 @@
                                                      vehicle side, so ap.lua / probe.lua load fresh)
   python3 dev/remote.py vreload beamngFlight_ap      reload an extension in the player's vehicle
   python3 dev/remote.py lua 'be:getPlayerVehicleID(0)'   run GE Lua (an expression or statements), print the result
+  python3 dev/remote.py vlua 'obj:getRelativeAirDensity()'   the same in the player's vehicle (its own Lua VM)
 
 The free camera and screenshots (to look at a visual test without dark): beamngFlightDev_remote.cam(x, y, z, yaw,
 pitchDown), .camAt(dist, yaw, pitchDown[, x, y, z]) and .shot(name), which returns the JPG's path, e.g.
@@ -35,7 +36,7 @@ def send(kind, arg):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ('reload', 'vreload', 'lua'):
+    if len(sys.argv) != 3 or sys.argv[1] not in ('reload', 'vreload', 'lua', 'vlua'):
         sys.exit(__doc__)
     try:
         ok, t = send(sys.argv[1], sys.argv[2])

@@ -124,7 +124,7 @@ plane (the plane mod's jbeam aero); this mod never writes a flight model.
   `http://127.0.0.1:51918/` (the live flight state as a tree; `/state.json` for scripts). Its GE extension `beamngFlightDev_remote`
   takes commands from `dev/remote.py` (UDP, 127.0.0.1 only): reload our code yourself after an edit
   (`python3 dev/remote.py reload beamngFlight_core`, which also reloads the vehicle side) and query the game
-  (`python3 dev/remote.py lua '<GE Lua>'`). A reload disconnects the autopilot: not while dark is mid-test without
+  (`python3 dev/remote.py lua '<GE Lua>'`, `vlua '<vehicle Lua>'` for the player's vehicle). A reload disconnects the autopilot: not while dark is mid-test without
   asking. Point dark at Mod Dev Tools rather than Ctrl+L when they reload by hand.
 - Stream goals: while OBS is running, keep the goal list on dark's stream current with `dev/goals.py` (its docstring
   has the commands; it does nothing when OBS isn't running). One run per issue or task: the title names it, with the
