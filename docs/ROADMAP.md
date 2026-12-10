@@ -10,8 +10,9 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 The agreed order (dark); take the top one, drop it when closed.
 
 1. The 737-100 (dark, 2026-12-10, while flying it). #115 done 2026-12-10 (realistic thrust, drag x0.4 in dark's local
-   copy; docs/feature-specs/flight-model.md). Next: #124 its drag shape (first dark decides the flight-model scope,
-   on the issue), then #122 / #113 its autopilot retune and profile. Tools made on the way: the flight recorder (#120);
+   copy; docs/feature-specs/flight-model.md). Next: #122 / #113 its autopilot retune and profile, on drag × 0.4.
+   #124 (drag shape) parked until BeamNG fixes its thin air (dark posts #126 on their forum; decision 5 in
+   flight-model.md); #125 shared physics levers with it. Tools made on the way: the flight recorder (#120);
    a test harness to fly tests without dark is #123.
 2. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a

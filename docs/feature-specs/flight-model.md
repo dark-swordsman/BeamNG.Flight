@@ -4,7 +4,7 @@ Every change BeamNG.Flight makes, or tests, to how a plane flies (thrust, drag, 
 the reasoning, the data behind it and the numbers it was checked against. Read this before touching any of it; add
 to the decision log below in the same commit as the change.
 
-Status (2026-12-10): **rule changed, where it lives still open.** AGENTS.md used to say "BeamNG's own physics flies
+Status (2026-12-10): **rule changed; the drag shape (#124) parked until BeamNG fixes its air (#126), decision 5.** AGENTS.md used to say "BeamNG's own physics flies
 the plane; this mod never writes a flight model." dark changed it on 2026-12-10: the game gives no way to change its
 aero model short of modding the game itself, so we correct a plane where BeamNG's physics can't make it fly like the
 real one, as little as needed, from real data, and log each change here. So far everything lives only in dark's
@@ -66,6 +66,15 @@ Newest last. Each entry: what, where it lives, why, the evidence, and what it wa
    match the real plane, as little as needed, from real data, logged here". Why: the triangle aero has no induced
    drag and no Mach rise, nothing can change the game's air density, and plane mods' own thrust scripts vary widely
    (the 737's was a twentieth off by a timing detail); the only alternative is modding the game itself.
+
+5. **2026-12-10, keep drag × 0.4; park the drag shape until BeamNG fixes its air (dark, #124).** The drag scale
+   stays as tuned at 220 kt / 12,000 ft: approach, climb and the autopilot's speeds are right, cruise is about 1.4×
+   too draggy (tops out at Mach 0.70). Tuning for cruise instead (about × 0.29) would leave low speeds about 30% too
+   clean (lift / drag near 17.5, floats, can't descend and slow down, too fast low down); a sluggish cruise is the
+   kinder error. Why wait: the game's air is up to 19% thin at cruise heights and no mod can set it (QUIRKS), which
+   skews what the plane does at height (flies about 5,000 ft high) more than the drag shape does, and the cruise fit
+   would have to be redone once BeamNG fixes it. Reported to BeamNG: #126. Then #124: induced and Mach drag as a
+   force (the triangle rewrite doesn't work in flight, #125), corrections written in IAS, Mach and weight.
 
 ## Data and tools
 
