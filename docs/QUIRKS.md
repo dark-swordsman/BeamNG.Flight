@@ -267,6 +267,14 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   (`device.intakeAirDensityCoef`, `lua/vehicle/powertrain/combustionEngine.lua` ~616 and ~746). So a plane whose
   thrust comes from a dummy combustion engine's rpm loses thrust with height on top of anything its own script does.
   The 737 at full throttle there ran 3,835 of its 7,800 rpm (coef 0.66).
+- (2026-12-10) The game's air is a standard atmosphere from the world z and the map's sea-level temperature, and
+  nothing sets the density itself. The vehicle VM has only getters: `getAirDensity`, `getAirDensityAtSeaLevel`
+  (1.225), `getRelativeAirDensity`, `getEnvPressure`, `getEnvTemperature`, `getDensityAtNode`. At z 3,129 m with
+  14.8 °C at sea level they read 0.857 kg/m³ (rel 0.70), 74.6 kPa, 267.6 K. LevelInfo has `gravity` and
+  `temperatureCurveC` but no density field, and `core_environment` sets temperature, gravity, wind, fog and clouds
+  only. BeamNG.Earth writes the real sea-level temperature (`temperatureCurveC`, flat) and real gravity, and world z
+  is height above sea level. So the only levers are the temperature (the whole map) or a per-vehicle override like
+  the 737's.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
