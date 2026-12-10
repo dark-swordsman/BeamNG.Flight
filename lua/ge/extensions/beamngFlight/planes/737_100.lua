@@ -19,7 +19,12 @@ return {
     roll = { kp = 0.012, ki = 0.002, kd = 0.004 },
     pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
     vs = { kp = 1.0 },
-    speed = { kp = 1.0, kd = 3 },
+    speed = { kp = 1.0, kd = 3 },   -- (the low speed protection, not SPD)
+    -- SPD (auto-throttle). The engines follow the lever with a lag of about 3.5 s and thrust rises steeply with rpm,
+    -- so the default gains (kp 0.04, ki 0.008, kd 0.08) swung the speed with a ~50 s period and 10-15 kt overshoot.
+    -- Picked in a simulator fitted to the step-test recordings (#122): more proportional, less integral. Interim until
+    -- SPD targets engine speed (N1) instead of the lever (#127); retune after that.
+    speedHold = { kp = 0.12, ki = 0.004, kd = 0.1 },
   },
   hdgGain = 1.0,
   altGain = 0.1,
