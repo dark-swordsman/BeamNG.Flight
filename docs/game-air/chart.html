@@ -71,8 +71,9 @@ th { color: var(--text-secondary); font-weight: 500; }
   <p class="notes"><b>How it was measured.</b> A vehicle (the 737-100 plane mod) on the flat Small Grid map, held still
     with gravity set to 0 and teleported to every 100 m of height from 100 to 13,000 m (the 0 m points are the formula's sea-level values); at each height, after 0.15 s, its
     vehicle Lua read <code>obj:getAirDensity()</code>, <code>getEnvPressure()</code> and <code>getEnvTemperature()</code>.
-    Sea-level temperature set with <code>core_environment.setTemperatureProfile</code>. Repeated on Utah (same density
-    over high and low ground at one height) and on a BeamNG.Earth map; the curves match a simple formula to 0.01%.</p>
+    Sea-level temperature set with <code>core_environment.setTemperatureProfile</code>. A stock pickup and a prop box read the same values to every digit. Repeated on Utah (same density
+    over high and low ground at one height) and on a BeamNG.Earth map; the curves match a simple formula to 0.01%. A sideways
+    wind at equal ½ρv² pushes a rigid box equally (within 0.15%) at 1,000, 5,000 and 9,781 m, so the aero uses this density.</p>
   <details><summary>Table</summary><table id="tbl"></table></details>
 </div>
 <div id="tip"></div>
