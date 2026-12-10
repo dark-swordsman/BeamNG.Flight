@@ -108,10 +108,34 @@ local function setThrottle(veh, x)
   -- LATER: a profile without held = true needs the lever written every frame (or through the input system)
 end
 
+-- the plan's stages for the /flight page: name, targets and end condition in words, and how each went (done /
+-- gave up / stopped, with its time) so far
+local function stageList()
+  local list = {}
+  for k, st in ipairs(run.plan.stages) do   -- (bounded: MAX_STAGES)
+    local what = {}
+    if st.spd then what[#what + 1] = 'SPD ' .. st.spd .. ' kt' end
+    if st.throttle then what[#what + 1] = string.format('throttle %.0f%%', st.throttle * 100) end
+    if st.hdg then what[#what + 1] = 'HDG ' .. st.hdg end
+    if st.alt then
+      what[#what + 1] = (st.vert or 'FLC') .. ' to ' .. st.alt .. ' ft' .. (st.vert == 'VS' and st.vs and (' at ' .. st.vs .. ' ft/min') or '')
+    elseif st.vert == 'ALT' then what[#what + 1] = 'ALT hold' end
+    local u = st['until'] or {}
+    local untilText = u.time_s and (u.time_s .. ' s')
+      or u.reach and ('reach ' .. u.reach)
+      or u.steady and string.format('%s steady (%g/min for %d s)', u.steady, u.rate or 1, u.for_s or 30) or ''
+    local r = run.results[k]
+    list[k] = { name = st.name or ('stage ' .. k), what = table.concat(what, ', '), ['until'] = untilText,
+      max_s = st.max_s, result = r and r.how, t = r and r.t }
+  end
+  return list
+end
+
 local function finish(result, reason)
   local r = recorder()
   if r then r.stop() end
-  last = { plan = run.plan.name, result = result, reason = reason, file = run.file }
+  if run.phase == 'stages' and run.i > 0 and not run.results[run.i] then run.results[run.i] = { how = 'stopped', t = run.t } end
+  last = { plan = run.plan.name, result = result, reason = reason, file = run.file, stages = stageList() }
   local msg = string.format('plan "%s" %s%s', run.plan.name, result, reason and (': ' .. reason) or '')
   out(result == 'done' and 'I' or 'W', msg)
   ui_message('Test pilot: ' .. msg, 10, 'beamngFlightDevTestpilot', result == 'done' and 'info' or 'warning')
@@ -305,7 +329,7 @@ function M.start(plan)
     damage_J = gp.damage_J or DEFAULTS.damage_J,
     radius_km = gp.radius_km or DEFAULTS.radius_km,
   }
-  run = { plan = plan, prof = prof, guards = guards, phase = 'start', t = 0, i = 0, veh = veh:getID() }
+  run = { plan = plan, prof = prof, guards = guards, phase = 'start', t = 0, i = 0, veh = veh:getID(), results = {} }
   -- the autopilot and SPD off first: their buttons toggle, so pressing ALT / HDG / SPD with them already on (a plan
   -- run before, the pilot) switched them off and the start never settled (2026-12-10)
   local _, a = state()
@@ -357,7 +381,7 @@ function M.status()
   return { running = true, plan = run.plan.name, phase = run.phase, stage = run.stageName, i = run.i,
     n = #run.plan.stages, t = run.t, max_s = run.phase == 'stages' and st and st.max_s or nil,
     waiting = st and st['until'] or nil, progress = progress(st), rate = run.rate, steady_s = run.steadyT,
-    turnback = run.tb ~= nil, file = run.file }
+    turnback = run.tb ~= nil, file = run.file, stages = stageList() }
 end
 
 -- SPD on while the plan wants it: pressed until it is. Not one press: with an SPD OFF caution latched (a disconnect
@@ -419,10 +443,12 @@ local function update(dt)
   local st = run.plan.stages[run.i]
   if stageDone(st, f, dt) then
     out('I', string.format('stage %s done after %.0f s', run.stageName, run.t))
+    run.results[run.i] = { how = 'done', t = run.t }
     return nextStage()
   end
   if st.max_s and run.t >= st.max_s then
     out('W', string.format('stage %s gave up after %d s (max_s)', run.stageName, st.max_s))
+    run.results[run.i] = { how = 'gave up', t = run.t }
     return nextStage()
   end
 end

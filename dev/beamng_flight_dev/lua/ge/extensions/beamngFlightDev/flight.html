@@ -38,6 +38,13 @@
   #tp.ended { background: #2a2419; border-color: #4a3f2f; }
   #tp .stage { font-weight: bold; }
   #tp .bar { display: inline-block; width: 120px; height: 6px; background: #333; border-radius: 3px; vertical-align: middle; }
+  #tp table { flex-basis: 100%; border-collapse: collapse; margin-top: 4px; }
+  #tp td { padding: 2px 10px 2px 0; color: var(--dim); }
+  #tp tr.cur td { color: #e6e9ee; font-weight: bold; }
+  #tp tr.done td:last-child { color: #8fd18f; }
+  #tp tr.gaveup td:last-child { color: #ffcf7f; }
+  #tp tr.stopped td:last-child { color: #ff9a9a; }
+  #tp .tog { cursor: pointer; color: #7fc8ff; user-select: none; }
   #tp .bar i { display: block; height: 100%; background: #7fc8ff; border-radius: 3px; }
 </style>
 </head>
@@ -106,7 +113,23 @@ $('rec').onclick = async () => {
 };
 $('files').onchange = () => open($('files').value);
 
+function hookTog(tp) {
+  const t = $('tpTog');
+  if (t) t.onclick = () => { tpOpen = !tpOpen; localStorage.setItem('bnfTpOpen', tpOpen ? '1' : '0'); showTestPilot(tp); };
+}
 // the test pilot's plan (#123): stage n of N, what it waits for, the stage's time against its limit; Stop
+let tpOpen = localStorage.getItem('bnfTpOpen') === '1';
+// the plan's stages as a table: the current one bold, each finished one with how it went and how long it took
+function stageTable(tp, esc) {
+  if (!tpOpen || !tp.stages) return '';
+  return '<table>' + tp.stages.map((s, k) => {
+    const cur = tp.running && tp.phase === 'stages' && k + 1 === tp.i;
+    const cls = cur ? 'cur' : s.result === 'done' ? 'done' : s.result === 'gave up' ? 'gaveup' : s.result === 'stopped' ? 'stopped' : '';
+    const res = s.result ? `${s.result} (${fmtT(s.t)})` : cur ? 'running' : '';
+    return `<tr class="${cls}"><td>${k + 1}</td><td>${esc(s.name)}</td><td>${esc(s.what)}</td><td>until ${esc(s.until)}</td>` +
+      `<td>${s.max_s ? 'max ' + fmtT(s.max_s) : ''}</td><td>${res}</td></tr>`;
+  }).join('') + '</table>';
+}
 function showTestPilot(tp) {
   const el = $('tp');
   if (!tp || (!tp.running && !tp.last)) { el.className = ''; return; }
@@ -114,7 +137,9 @@ function showTestPilot(tp) {
   if (!tp.running) {
     const l = tp.last;
     el.className = 'show ended';
-    el.innerHTML = `<span>Test pilot: plan <b>${esc(l.plan)}</b> ${esc(l.result)}${l.reason ? ': ' + esc(l.reason) : ''}</span>`;
+    el.innerHTML = `<span>Test pilot: plan <b>${esc(l.plan)}</b> ${esc(l.result)}${l.reason ? ': ' + esc(l.reason) : ''}</span>` +
+      (l.stages ? `<span class="tog" id="tpTog">${tpOpen ? '▾' : '▸'} stages</span>` + stageTable({ stages: l.stages }, esc) : '');
+    hookTog(tp);
     return;
   }
   const pct = tp.max_s ? Math.min(100, tp.t / tp.max_s * 100) : 0;
@@ -124,7 +149,9 @@ function showTestPilot(tp) {
     `<span>${esc(tp.progress)}</span>` +
     `<span>${fmtT(tp.t)}${tp.max_s ? ` of ${fmtT(tp.max_s)} <span class="bar"><i style="width:${pct}%"></i></span>` : ''}</span>` +
     (tp.turnback ? '<span style="color:#ffcf7f">turn-back</span>' : '') +
-    `<button id="tpStop">Stop</button>`;
+    `<button id="tpStop">Stop</button>` +
+    (tp.stages ? `<span class="tog" id="tpTog">${tpOpen ? '▾' : '▸'} stages</span>` + stageTable(tp, esc) : '');
+  hookTog(tp);
   $('tpStop').onclick = async () => { try { await getJson('/testpilot/stop'); } catch (e) { } poll(); };
 }
 
