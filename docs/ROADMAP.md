@@ -9,16 +9,20 @@ Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
 
 The agreed order (dark); take the top one, drop it when closed.
 
-1. The 737-100 (dark, 2026-12-10, while flying it). #115 done 2026-12-10 (realistic thrust, drag x0.4 in dark's local
-   copy; docs/feature-specs/flight-model.md). Next: #122 / #113 its autopilot retune and profile, on drag × 0.4,
-   with the test pilot (#123 done 2026-12-10: `dev/testplans/737-steps.json`, docs/TESTING.md; the baseline is on
-   #122). #126 posted on BeamNG's forum, waiting for their answer. #124 (drag shape) parked until BeamNG fixes its
-   thin air (decision 5 in flight-model.md); #125 shared physics levers with it. Tools made on the way: the flight
-   recorder (#120), the test pilot (#123).
-2. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
+1. The 737-100 (dark, 2026-12-10, while flying it). #115 done (realistic thrust, drag x0.4 in dark's local copy;
+   docs/feature-specs/flight-model.md). #122 autopilot retune and #128 speed-scaled heading law done 2026-12-10 with
+   the test pilot (#123; `dev/testplans/737-steps.json`, `737-lowspeed.json`; planes/737_100/2026-12-10-flight-4.md).
+   Still open: #113 (finish the profile), #127 SPD on engine speed (N1) then retune, #129 fuel has no weight. #126
+   posted on BeamNG's forum, waiting for their answer. #124 (drag shape) parked until BeamNG fixes its thin air
+   (decision 5 in flight-model.md); #125 shared physics levers with it.
+2. #4 rudder / yaw damper in the autopilot (dark, 2026-12-10: first, to get it out of the way).
+3. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; weigh the order with dark
+   against item 4, #113 and #127 before starting): waypoints and fixes (#39 nav data), Little Navmap flight plan
+   import or a live connection (#101, in Later now), SIDs, STARs, coded departure routes and other procedure / route
+   data (no issue yet). Related: #100 SimBrief, #54 FMS vertical.
+4. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a
    job: ARCHITECTURE.md "Frame time". #61 ATIS done 2026-12-09; #108 voice quality on real messages, later.)
-3. #4 rudder / yaw damper
 
 Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragging the instruments: after 0.2.0,
 dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
