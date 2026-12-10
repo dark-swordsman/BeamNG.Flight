@@ -288,6 +288,17 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   lists the node groups that carry the fuel's mass (`lua/vehicle/energyStorage/fuelTank.lua`, `fuelNodes`). With no
   node in that group the tank still drains, but `fuelNodeMassCoef` is 0 and the vehicle's mass never changes. Check
   in the vehicle: `energyStorage.getStorages()[name].fuelNodes`.
+- (2026-12-10, #115) Triangle aero in jbeam: a `{"dragCoef": X}` (or `liftCoef`, `stallAngle`) line inside a
+  `triangles` list sets that value for every triangle after it, up to the next such line, so a plane's drag is a
+  handful of lines, not one per triangle. In the vehicle VM `v.data.triangles` lists each triangle with its
+  `id1..3`, `dragCoef`, `liftCoef`, `skinDragCoef` and `partName`, so its frontal area by block can be summed from
+  `obj:getNodePosition` (the cross product of two edges, dotted with `obj:getDirectionVector()`). On the 737-100,
+  Σ(frontal area × dragCoef / 100) × ½ρv² came out about twice the measured drag, so the game's formula is not that
+  plain one (an angle weighting, or a factor); use it for shares between blocks, not absolute drag.
+- (2026-12-10, #120) Airframe values in the vehicle VM: `sensors.gx / gy / gz` (acceleration, m/s², the vehicle's
+  axes, gravity included: gz about −9.8 parked; `gx2..gz2` smoothed), `obj:getPitchAngularVelocity()` /
+  `getRollAngularVelocity()` / `getYawAngularVelocity()` (rad/s) and `beamstate.damage` (J of energy absorbed by the
+  structure, from `obj:getDissipatedEnergy()`; it jumps when something bends or breaks).
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:

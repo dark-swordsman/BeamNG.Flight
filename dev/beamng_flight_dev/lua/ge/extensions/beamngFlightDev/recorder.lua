@@ -7,8 +7,9 @@
 --   electrics the test names).
 -- The vehicle values live in the vehicle's own Lua VM: each sample asks for them (queueLuaCommand) and the answer
 -- comes back a frame later (M.vrow), so a row carries the vehicle values from the previous sample's request, at
--- most one frame plus one sample old. Mass (the nodes' masses summed; fuel burn shows there) every MASS_EVERY
--- samples. Size: about 300 bytes a row, so 10 rows/s is about 10 MB an hour.
+-- most one frame plus one sample old.
+-- Size: about 400 bytes a row with the airframe columns, so 10 rows/s is about 15 MB an hour. Mass (the nodes' masses summed; fuel burn shows there) every MASS_EVERY
+-- samples.
 -- Extra electrics: start({ extras = { ... } }), or per plane model in EXTRAS below (used when start gives none).
 --   python3 dev/remote.py lua 'return beamngFlightDev_recorder.start({ rate = 10 })'
 --   python3 dev/remote.py lua 'return beamngFlightDev_recorder.stop()'
@@ -42,6 +43,21 @@ local VEH = {
   { 'fuel', 'electrics.values.fuel' },
   { 'density_rel', 'obj:getRelativeAirDensity()' },
   { 'temp_K', 'obj:getEnvTemperature()' },
+  -- the airframe (for later work, #115): the controls as the plane's electrics have them (pitch / roll / yaw, the
+  -- usual names; empty where a plane uses others: add those as extras), the game's acceleration sensor (vehicle
+  -- sensors.gx / gy / gz, m/s^2, in the vehicle's own axes, gravity included: gz about -9.8 parked), the rotation
+  -- rates (rad/s, obj:getPitch/Roll/YawAngularVelocity) and the damage so far (beamstate.damage: energy the
+  -- structure has absorbed, J; it jumps when something bends or comes off)
+  { 'ctl_pitch', 'electrics.values.pitch' },
+  { 'ctl_roll', 'electrics.values.roll' },
+  { 'ctl_yaw', 'electrics.values.yaw' },
+  { 'sensor_gx', 'sensors.gx' },
+  { 'sensor_gy', 'sensors.gy' },
+  { 'sensor_gz', 'sensors.gz' },
+  { 'rate_pitch', 'obj:getPitchAngularVelocity()' },
+  { 'rate_roll', 'obj:getRollAngularVelocity()' },
+  { 'rate_yaw', 'obj:getYawAngularVelocity()' },
+  { 'damage_J', 'beamstate.damage' },
 }
 
 local rec = nil   -- while recording: { file, path, name, rate, extras, t, acc, rows, flushIn, n, veh = {}, mass }
