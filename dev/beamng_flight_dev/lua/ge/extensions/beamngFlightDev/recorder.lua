@@ -4,7 +4,7 @@
 --   t_s: game time since the start; our flight state's fields (beamngFlight_core, SI units as in
 --   lua/ge/extensions/beamngFlight/fields.lua: m, m/s, degrees); the autopilot's modes; and values from the
 --   player's vehicle (throttle, rpm, brakes, fuel, relative air density, air temperature, total mass, plus any extra
---   electrics the test names).
+--   electrics the test names); last, the stage: a label a test sets with setStage (the test pilot, #123), else empty.
 -- The vehicle values live in the vehicle's own Lua VM: each sample asks for them (queueLuaCommand) and the answer
 -- comes back a frame later (M.vrow), so a row carries the vehicle values from the previous sample's request, at
 -- most one frame plus one sample old.
@@ -33,7 +33,8 @@ local FIELDS = { 'alt', 'agl', 'ra', 'ias', 'tas', 'gs', 'vs', 'pitch', 'roll', 
   'lat', 'lon' }
 local UNITS = { alt = 'm', agl = 'm', ra = 'm', ias = 'mps', tas = 'mps', gs = 'mps', vs = 'mps', pitch = 'deg',
   roll = 'deg', heading = 'deg', track = 'deg', aoa = 'deg', slip = 'deg', g = 'g', lat = 'deg', lon = 'deg' }
-local AP = { 'engaged', 'lat', 'vert', 'at' }
+-- the autopilot's modes and its bugs (SI: m/s, m, deg; the targets a step test is measured against, #123)
+local AP = { 'engaged', 'lat', 'vert', 'at', 'spd', 'alt', 'hdg', 'vs' }
 -- the vehicle's standard values: column name and the vehicle Lua that reads it
 local VEH = {
   { 'throttle', 'electrics.values.throttle' },
@@ -109,6 +110,7 @@ local function header(extras)
   for _, c in ipairs(VEH) do h[#h + 1] = c[1] end
   h[#h + 1] = 'mass_kg'
   for _, e in ipairs(extras) do h[#h + 1] = 'x_' .. e end
+  h[#h + 1] = 'stage'
   return table.concat(h, ',')
 end
 
@@ -126,6 +128,7 @@ local function sample()
   for _, c in ipairs(VEH) do row[#row + 1] = cell(rec.veh[c[1]]) end
   row[#row + 1] = cell(rec.veh.mass_kg)
   for _, e in ipairs(rec.extras) do row[#row + 1] = cell(rec.veh[e]) end
+  row[#row + 1] = cell(rec.stage)
   rec.file:write(table.concat(row, ','), '\n')
   rec.rows = rec.rows + 1
 end
@@ -170,6 +173,12 @@ function M.status()
 end
 
 function M.dir() return DIR end
+
+-- the stage column's label from now on (nil: empty)
+function M.setStage(name) if rec then rec.stage = name end end
+
+-- the vehicle's values from the last sample (VEH's columns and the extras; {} while not recording)
+function M.latest() return rec and rec.veh or {} end
 
 function M.onUpdate(dtReal, dtSim)
   if not rec then return end

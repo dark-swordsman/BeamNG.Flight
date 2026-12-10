@@ -12,6 +12,10 @@ Prints, in aviation units (ft, kt, ft/min), all in game time:
   - climb: per 1,000 ft band climbed through, the mean vertical speed, IAS, TAS and throttle;
   - level stretches: 30 s or more within 100 ft/min of level above 60 kt, with the speed at the end and how fast it was still
     changing (near 0 at full throttle: the top speed at that height).
+  - stages, when the recording has them (a test plan flown by the test pilot, #123): per stage its length, and for
+    IAS, altitude and heading measured against the autopilot's bug at the stage's end: where it started and ended,
+    the overshoot past the bug, when it settled (stayed within 2 kt / 50 ft / 2 deg to the end) and the period of
+    any swing around the bug (from its crossings).
 Charts of the same recording: http://127.0.0.1:51918/flight (the debug server).
 """
 import csv
@@ -131,6 +135,61 @@ def level(rows, min_s=30, tol_fpm=100):
     return out
 
 
+# per stage: (name, value column, bug column, to these units, settled within, wraps at 360)
+STEP = [('IAS kt', 'ias_mps', 'ap_spd', KT, 2, False), ('alt ft', 'alt_m', 'ap_alt', FT, 50, False),
+        ('hdg deg', 'heading_deg', 'ap_hdg', 1, 2, True)]
+
+
+def stages(rows):
+    """consecutive rows with the same stage label: [(name, rows)]"""
+    out = []
+    for r in rows:
+        name = r.get('stage')
+        if name is None:
+            continue
+        name = str(name)
+        if out and out[-1][0] == name:
+            out[-1][1].append(r)
+        else:
+            out.append((name, [r]))
+    return out
+
+
+def step(seg, col, bug, k, within, wraps):
+    """how a value went to the stage's bug: None when either is missing"""
+    target = num(seg[-1], bug)
+    pts = [(r['t_s'], num(r, col)) for r in seg if num(r, col) is not None]
+    if target is None or len(pts) < 2:
+        return None
+    t0 = pts[0][0]
+    err = []
+    for t, v in pts:
+        e = (v - target) * k
+        if wraps:
+            e = (e + 180) % 360 - 180
+        err.append((t - t0, e))
+    first = err[0][1]
+    # overshoot: the farthest past the bug on the other side from where it started
+    past = [-e if first > 0 else e for _, e in err]
+    over = max(0.0, max(past)) if abs(first) > within else None
+    settled = None
+    for t, e in reversed(err):
+        if abs(e) > within:
+            break
+        settled = t
+    # crossings of the bug (with a dead band of half the tolerance, so noise isn't counted): period from them
+    cross, side = [], 0
+    for t, e in err:
+        s = 1 if e > within / 2 else -1 if e < -within / 2 else 0
+        if s and side and s != side:
+            cross.append(t)
+        if s:
+            side = s
+    period = (cross[-1] - cross[0]) / (len(cross) - 1) * 2 if len(cross) >= 3 else None
+    return {'from': first, 'to': err[-1][1], 'over': over, 'settled': settled, 'period': period,
+            'swings': len(cross), 'target': target * k}
+
+
 def mmss(s):
     return '%d:%02d' % (s // 60, s % 60)
 
@@ -188,6 +247,25 @@ def main():
         for s in lv:
             print('  %-13s %8.0f %7.0f %7.0f %8.0f%% %12.1f %6.1f°' % (
                 mmss(s['from']) + '-' + mmss(s['to']), s['alt'], s['ias'], s['tas'], s['thr'], s['acc'], s['pitch']))
+
+    st = stages(rows)
+    if st:
+        print('\nStages (error = value - the bug at the stage\'s end; settled: within 2 kt / 50 ft / 2 deg from then on)')
+        for name, seg in st:
+            print('  %-20s %s-%s (%.0f s)' % (name, mmss(seg[0]['t_s']), mmss(seg[-1]['t_s']),
+                                              seg[-1]['t_s'] - seg[0]['t_s']))
+            for label, col, bug, k, within, wraps in STEP:
+                r = step(seg, col, bug, k, within, wraps)
+                if not r or (abs(r['from']) <= within and r['swings'] < 3 and abs(r['to']) <= within):
+                    continue   # (nothing happened to this one in the stage)
+                print('    %-8s bug %6.0f  error %+7.1f -> %+7.1f  overshoot %s  settled %s  swings %d%s' % (
+                    label, r['target'], r['from'], r['to'],
+                    '%.1f' % r['over'] if r['over'] is not None else '-',
+                    '%.0f s' % r['settled'] if r['settled'] is not None else 'no',
+                    r['swings'], ', period %.0f s' % r['period'] if r['period'] else ''))
+            thr = [num(r, 'throttle') for r in seg if num(r, 'throttle') is not None]
+            if thr:
+                print('    throttle %.0f-%.0f%%, %.0f%% at the end' % (min(thr) * 100, max(thr) * 100, thr[-1] * 100))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,18 @@
+{
+  "name": "737 steps",
+  "model": "737_100",
+  "start": { "alt_ft": 12000, "ias_kt": 220, "hdg": 0, "throttle": 0.7 },
+  "stages": [
+    { "name": "settle", "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 300 },
+    { "name": "spd 200", "spd": 200, "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 400 },
+    { "name": "spd 220", "spd": 220, "until": { "steady": "ias", "rate": 1, "for_s": 30 }, "max_s": 400 },
+    { "name": "hdg 90", "hdg": 90, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "hdg 90 hold", "until": { "time_s": 30 } },
+    { "name": "hdg 0", "hdg": 0, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "hdg 0 hold", "until": { "time_s": 30 } },
+    { "name": "flc 13000", "alt": 13000, "vert": "FLC", "until": { "reach": "alt" }, "max_s": 400 },
+    { "name": "alt 13000 hold", "until": { "steady": "alt", "rate": 20, "for_s": 30 }, "max_s": 180 },
+    { "name": "vs 12000", "alt": 12000, "vert": "VS", "vs": -1000, "until": { "reach": "alt" }, "max_s": 400 },
+    { "name": "alt 12000 hold", "until": { "steady": "alt", "rate": 20, "for_s": 30 }, "max_s": 180 }
+  ]
+}

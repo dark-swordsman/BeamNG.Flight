@@ -1,0 +1,9 @@
+{
+  "name": "smoke",
+  "start": { "alt_ft": 10000, "ias_kt": 220, "hdg": 0, "throttle": 0.7 },
+  "stages": [
+    { "name": "settle", "until": { "time_s": 20 } },
+    { "name": "spd 230", "spd": 230, "until": { "time_s": 20 } },
+    { "name": "hdg 30", "hdg": 30, "until": { "reach": "hdg" }, "max_s": 90 }
+  ]
+}
