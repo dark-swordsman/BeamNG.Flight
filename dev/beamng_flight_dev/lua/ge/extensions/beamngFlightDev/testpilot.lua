@@ -27,8 +27,9 @@
 --   turns the short way, the wrong side (dark, 2026-12-10). The turn's side is chosen once (toward the origin), and
 --   each frame the heading bug is set to the bearing to the origin, but at most TURNBACK_LEAD deg past the plane's
 --   heading on that side: the autopilot always turns the intended way and aims at the origin as it comes round,
---   which cancels the turn's offset. Back within half the radius, it keeps that heading (it flies on through the
---   origin and turns back again at the far side). The stage's clock and steady timer restart after it.
+--   which cancels the turn's offset. Rolled out on the bearing to the origin, it keeps that heading (it flies on
+--   through the origin and turns back again at the far side) and the stage goes on: its clock runs through the
+--   turn (max_s still bounds it), its steady timer starts again. It triggers only heading away from the origin.
 --
 -- Recording: the flight recorder (#120) runs for the whole plan, labelled with the plan's name, its stage column
 -- naming the stage (or 'start', 'turnback'). dev/flightlog.py summarizes each stage.
@@ -45,12 +46,13 @@ local FT, KT, FPM = 0.3048, 0.514444, 0.00508
 local START_S = 30          -- s for a cruise start to be flying under the autopilot
 local START_ENGAGE_S = 0.5  -- s after placing before the autopilot is pressed (the flight state catches up)
 local DEFAULT_PITCH = 2     -- deg of nose up at the start
-local BEHIND_KM = 12        -- km the start is placed back from the origin, against the start heading
+local BEHIND_KM = 30        -- km the start is placed back from the origin, against the start heading
 local RATE_WINDOW_S = 10    -- s over which a value's rate of change is taken (steady)
 local SAMPLE_S = 1          -- s between the samples the rate is taken from
 local MAX_SAMPLES = 60
 local MAX_STAGES = 100
 local TURNBACK_LEAD = 90    -- deg: the most the heading bug leads the plane in a turn-back
+local TURNBACK_DONE_DEG = 5 -- deg: a turn-back is done when the heading is this close to the origin's bearing, wings this level
 local SPD_RETRY_S = 1       -- s between SPD presses while SPD should be on and isn't
 local SPD_TRIES = 5         -- presses before giving up (the guards then see the speed)
 local DEFAULTS = { min_alt_ft = 2000, damage_J = 500, radius_km = 60, within = { ias = 2, alt = 50, hdg = 2 } }
@@ -273,24 +275,28 @@ local function turnback(veh, f)
   local p = veh:getPosition()
   local dist = math.sqrt(p.x * p.x + p.y * p.y)
   local R = run.guards.radius_km * 1000
+  local hdg = f.heading or 0
+  local brg = (math.deg(math.atan2(-p.x, -p.y)) + 360) % 360
+  local off = wrap180(brg - hdg)
   if not run.tb then
-    if dist < R then return false end
-    local brg = (math.deg(math.atan2(-p.x, -p.y)) + 360) % 360
-    run.tb = { side = wrap180(brg - (f.heading or 0)) >= 0 and 1 or -1 }
+    -- (only when heading away: rolled out inbound beyond the radius, it just flies in)
+    if dist < R or math.abs(off) <= 90 then return false end
+    run.tb = { side = off >= 0 and 1 or -1 }
     setStage('turnback')
     local _, a = state()
     if a.lat ~= 'HDG' then ap('hdg') end
     out('I', string.format('turn-back at %.1f km from the origin', dist / 1000))
   end
-  if dist < R / 2 then
+  if math.abs(off) <= TURNBACK_DONE_DEG and math.abs(f.roll or 90) <= TURNBACK_DONE_DEG then
+    -- rolled out on the bearing to the origin: the stage goes on (its clock kept running through the turn, so its
+    -- max_s still bounds it; its steady timer starts again, the turn having disturbed it)
     run.tb = nil
+    ap('hdgSet', brg)
     setStage(run.plan.stages[run.i].name or ('stage ' .. run.i))
-    run.t, run.steadyT, run.samples = 0, 0, {}
-    out('I', 'turn-back done, stage restarted')
+    run.steadyT, run.samples = 0, {}
+    out('I', string.format('turn-back done at %.1f km, inbound %03.0f', dist / 1000, brg))
     return false
   end
-  local hdg = f.heading or 0
-  local brg = (math.deg(math.atan2(-p.x, -p.y)) + 360) % 360
   local turn = (brg - hdg) * run.tb.side % 360   -- (degrees still to turn on the chosen side)
   ap('hdgSet', hdg + run.tb.side * math.min(turn, TURNBACK_LEAD))
   return true
