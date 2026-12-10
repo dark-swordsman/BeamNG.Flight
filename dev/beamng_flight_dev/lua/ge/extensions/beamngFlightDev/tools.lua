@@ -6,6 +6,11 @@
 -- Autopilot trace: the autopilot's detailed log line twice a second (beamngFlight_ap.setTrace), for tuning; off, it
 -- logs one summary line every 30 s. Pushed to the player vehicle every second while on, so a vehicle Lua reload or
 -- a vehicle switch picks it up again.
+-- Fuel load: every fuel tank of the player vehicle set to the same share of its capacity (empty, half, full), through
+-- the game's own call (lua/vehicle/energyStorage/fuelTank.lua: setRemainingRatio); the game puts the fuel's mass on the
+-- tank's nodes, so the weight follows. If infinite fuel is on, its held level (beamngFlight/fuel.lua's
+-- beamngFlightFuel, in the vehicle) is moved too, or it would put the old level back. What's on board (litres, kg,
+-- capacity) is asked from the vehicle every FUEL_POLL_S for the panel.
 -- BeamNG.Earth CPUs: a CPU cap on BeamNG.Earth's server, set by dev/cpucap.py (the game's Lua can't write cgroups),
 -- asked over UDP on 127.0.0.1; its answers are polled every frame, without blocking. Started with dev/earth.sh.
 
@@ -23,6 +28,38 @@ local capStatus = nil   -- the helper's last answer; nil: no answer (not running
 local capAsked = nil    -- when the last request went out without an answer yet
 
 local function out(level, msg) log(level, 'beamngFlightDev', msg) end
+
+local FUEL_POLL_S = 1
+local fuelWait = 0
+local fuelLoad = nil   -- { l, kg, capL } from the vehicle; nil: no answer yet / no fuel tanks
+local FUEL_SET = [[
+for n, s in pairs(energyStorage.getStorages()) do
+  if s.type == 'fuelTank' and (s.capacity or 0) > 0 and s.setRemainingRatio then
+    s:setRemainingRatio(%s)
+    if beamngFlightFuel and beamngFlightFuel[n] then beamngFlightFuel[n] = %s end
+  end
+end]]
+local FUEL_QUERY = [[
+local l, kg, cap = 0, 0, 0
+for _, s in pairs(energyStorage.getStorages()) do
+  if s.type == 'fuelTank' and (s.capacity or 0) > 0 then
+    local rem = s.remainingVolume or 0
+    l, cap, kg = l + rem, cap + s.capacity, kg + rem * (s.fuelLiquidDensity or 0)
+  end
+end
+obj:queueGameEngineLua(string.format('if beamngFlightDev_tools then beamngFlightDev_tools.fuelLoadIn(%.1f, %.1f, %.1f) end', l, kg, cap))]]
+
+-- ratio 0..1 of each fuel tank's capacity
+function M.setFuelLoad(ratio)
+  ratio = math.max(0, math.min(1, tonumber(ratio) or 0))
+  local v = getPlayerVehicle(0)
+  if not v then return out('W', 'tools: fuel load: no player vehicle') end
+  v:queueLuaCommand(string.format(FUEL_SET, ratio, ratio))
+  fuelWait = 0.2
+  out('I', string.format('tools: fuel load %.0f %%', ratio * 100))
+end
+function M.fuelLoadIn(l, kg, cap) fuelLoad = cap > 0 and { l = l, kg = kg, capL = cap } or nil end
+function M.fuelLoad() return fuelLoad end
 
 -- (through beamngFlight_core.settings, so the MFD's SYS page shows the change; nil while BeamNG.Flight isn't loaded)
 function M.setInfiniteFuel(on)
@@ -90,6 +127,12 @@ function M.onExtensionUnloaded()
 end
 
 function M.onUpdate(dtReal)
+  fuelWait = fuelWait - dtReal
+  if fuelWait <= 0 then
+    fuelWait = FUEL_POLL_S
+    local v = getPlayerVehicle(0)
+    if v then v:queueLuaCommand(FUEL_QUERY) else fuelLoad = nil end
+  end
   capWait = capWait - dtReal
   if capWait <= 0 then capWait = CAP_POLL_S; capSend({ cmd = 'get' }) end
   if capSock then

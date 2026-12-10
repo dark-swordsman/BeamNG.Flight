@@ -2,6 +2,7 @@
 // also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
 // current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua. Testing switches
 // (infinite fuel, autopilot trace, cabin filter, BeamNG.Earth CPUs) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
+// Fuel: Empty / Half / Full set every fuel tank to that share of its capacity (beamngFlightDev_tools.setFuelLoad).
 // The flight recorder switch starts / stops beamngFlightDev_recorder (recorder.lua, #120) at its default rate; the
 // charts, a label and the rate are on the debug server's page, http://127.0.0.1:51918/flight.
 angular.module('beamng.apps')
@@ -30,6 +31,11 @@ angular.module('beamng.apps')
           '<div ng-if="fuel !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;">Infinite fuel</span>' +
             '<span ng-click="setFuel(!fuel)" style="' + BTN + '{{ fuel ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ fuel ? "On" : "Off" }}</span></div>' +
+          '<div ng-if="fuelLoad" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;" title="every fuel tank set to the same share of its capacity; the weight follows">Fuel {{ fuelLoad.l | number:0 }} L ({{ fuelLoad.kg | number:0 }} kg) of {{ fuelLoad.capL | number:0 }}</span>' +
+            '<span ng-click="setFuelLoad(0)" style="' + BTN + '">Empty</span>' +
+            '<span ng-click="setFuelLoad(0.5)" style="' + BTN + '">Half</span>' +
+            '<span ng-click="setFuelLoad(1)" style="' + BTN + '">Full</span></div>' +
           '<div ng-if="trace !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;" title="the autopilot\'s detailed log line twice a second (for tuning); off: one summary line every 30 s">Autopilot trace</span>' +
             '<span ng-click="setTrace(!trace)" style="' + BTN + '{{ trace ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ trace ? "On" : "Off" }}</span></div>' +
@@ -111,6 +117,9 @@ angular.module('beamng.apps')
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.apTrace()', function (on) {
           scope.$evalAsync(function () { scope.trace = on === true || on === false ? on : null })
         })
+        bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.fuelLoad()', function (f) {
+          scope.$evalAsync(function () { scope.fuelLoad = f && typeof f.l === 'number' ? f : null })
+        })
         bngApi.engineLua('beamngFlightDev_recorder and beamngFlightDev_recorder.status()', function (r) {
           scope.$evalAsync(function () { scope.recorder = r && typeof r === 'object' ? r : null })
         })
@@ -154,6 +163,12 @@ angular.module('beamng.apps')
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setInfiniteFuel(' + on + ') end')
         say('infinite fuel ' + (on ? 'on' : 'off'), true)
         setTimeout(refresh, 200)
+      }
+
+      scope.setFuelLoad = function (r) {
+        bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setFuelLoad(' + r + ') end')
+        say('fuel ' + (r === 0 ? 'empty' : r === 1 ? 'full' : Math.round(r * 100) + ' %'), true)
+        setTimeout(refresh, 500)
       }
 
       scope.setRecorder = function (on) {

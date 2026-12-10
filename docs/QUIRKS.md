@@ -284,6 +284,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   step, or an extension's `onPhysicsStep`). Hooking the physics step from outside: `thrusters`, `hydros`, `beamstate` and `powertrain`
   swap their own `M.update` to `nop` and back, so a wrapper around one can vanish; `powertrain.update` stays put
   while the vehicle has a running powertrain.
+- (2026-12-10, #120) Fuel has weight only if its tank names nodes for it: a `fuelTank`'s jbeam `"fuel": {"[engineGroup]:": ["<group>"]}`
+  lists the node groups that carry the fuel's mass (`lua/vehicle/energyStorage/fuelTank.lua`, `fuelNodes`). With no
+  node in that group the tank still drains, but `fuelNodeMassCoef` is 0 and the vehicle's mass never changes. Check
+  in the vehicle: `energyStorage.getStorages()[name].fuelNodes`.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
