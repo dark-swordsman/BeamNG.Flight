@@ -28,8 +28,9 @@
 --   each frame the heading bug is set to the bearing to the origin, but at most TURNBACK_LEAD deg past the plane's
 --   heading on that side: the autopilot always turns the intended way and aims at the origin as it comes round,
 --   which cancels the turn's offset. Rolled out on the bearing to the origin, it keeps that heading (it flies on
---   through the origin and turns back again at the far side) and the stage goes on: its clock runs through the
---   turn (max_s still bounds it), its steady timer starts again. It triggers only heading away from the origin.
+--   through the origin and turns back again at the far side) and the stage goes on. The stage's clock is paused
+--   during the turn (the turn isn't the stage's test; dark, 2026-12-10), its steady timer starts again after it; a
+--   turn-back longer than TURNBACK_MAX_S stops the plan. It triggers only heading away from the origin.
 --
 -- Recording: the flight recorder (#120) runs for the whole plan, labelled with the plan's name, its stage column
 -- naming the stage (or 'start', 'turnback'). dev/flightlog.py summarizes each stage.
@@ -52,6 +53,7 @@ local SAMPLE_S = 1          -- s between the samples the rate is taken from
 local MAX_SAMPLES = 60
 local MAX_STAGES = 100
 local TURNBACK_LEAD = 90    -- deg: the most the heading bug leads the plane in a turn-back
+local TURNBACK_MAX_S = 300  -- s: a turn-back taking longer stops the plan (the stage's clock is paused meanwhile)
 local TURNBACK_DONE_DEG = 5 -- deg: a turn-back is done when the heading is this close to the origin's bearing, wings this level
 local SPD_RETRY_S = 1       -- s between SPD presses while SPD should be on and isn't
 local SPD_TRIES = 5         -- presses before giving up (the guards then see the speed)
@@ -290,8 +292,8 @@ local function turnback(veh, f)
     out('I', string.format('turn-back at %.1f km from the origin', dist / 1000))
   end
   if math.abs(off) <= TURNBACK_DONE_DEG and math.abs(f.roll or 90) <= TURNBACK_DONE_DEG then
-    -- rolled out on the bearing to the origin: the stage goes on (its clock kept running through the turn, so its
-    -- max_s still bounds it; its steady timer starts again, the turn having disturbed it)
+    -- rolled out on the bearing to the origin: the stage goes on (its clock was paused through the turn; its steady
+    -- timer starts again, the turn having disturbed it)
     run.tb = nil
     ap('hdgSet', brg)
     setStage(run.plan.stages[run.i].name or ('stage ' .. run.i))
@@ -459,7 +461,12 @@ local function update(dt)
   keepSpd(a, dt)
   local why = guard(f, a)
   if why then return trip(why) end
-  if turnback(veh, f) then return end
+  if turnback(veh, f) then
+    run.t = run.t - dt   -- (the stage's clock paused)
+    run.tb.t = (run.tb.t or 0) + dt
+    if run.tb.t > TURNBACK_MAX_S then return trip(string.format('turn-back not done after %d s', TURNBACK_MAX_S)) end
+    return
+  end
   local st = run.plan.stages[run.i]
   if stageDone(st, f, dt) then
     out('I', string.format('stage %s done after %.0f s', run.stageName, run.t))

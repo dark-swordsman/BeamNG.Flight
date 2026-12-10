@@ -50,7 +50,7 @@ there: `dev/testplans/README.md`.
 - **Guards** stop the plan and leave the autopilot holding altitude at the start's speed: too slow (the profile's
   `protectIas`), too fast, bank / pitch past the profile's trip limits, too low, damage, the autopilot disconnecting.
 - **Turn-back** at 60 km from the origin (`radius_km`; the physics shakes far out, docs/QUIRKS.md): a turn toward the
-  origin that ends on the bearing to it. To test the turn-back itself, start near it:
+  origin that ends on the bearing to it. The stage's clock is paused during the turn. To test the turn-back itself, start near it:
   `dev/testplans/turnback.json` starts 55 km out flying away.
 - **Results:** the recorder runs for the whole plan (label = the plan's name), with a `stage` column;
   `python3 dev/flightlog.py` summarizes each stage. The log (`testpilot:` lines) says when each stage ended, gave up
