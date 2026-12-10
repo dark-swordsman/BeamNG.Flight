@@ -46,7 +46,7 @@ Newest last. Each entry: what, where it lives, why, the evidence, and what it wa
    part. Next: #124.
 3. **2026-12-10, the atmosphere: left as the game has it.** Our IAS uses the game's density, which is what the
    wings feel, so it's right for the sim; it reads about 10% lower than a real plane's at the same true airspeed at
-   32,000 ft. Compare against real figures at the ISA height with the same density (game 32,000 ft ≈ ISA 36,000 ft).
+   32,000 ft. Compare against real figures at the ISA height with the same density (game 32,000 ft ≈ ISA 37,200 ft).
 
 4. **2026-12-10, the rule (dark).** "Never write a flight model" becomes "correct BeamNG's physics where it can't
    match the real plane, as little as needed, from real data, logged here". Why: the triangle aero has no induced
