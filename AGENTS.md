@@ -2,7 +2,10 @@
 
 BeamNG.Flight is a BeamNG.drive mod that adds a flight-sim experience to plane mods: instruments, autopilot,
 navigation, airports and flight plans, mainly over BeamNG.Earth's real-world terrain. BeamNG's own physics flies the
-plane (the plane mod's jbeam aero); this mod never writes a flight model.
+plane (the plane mod's jbeam aero). Where it can't make a plane fly like the real one (thrust, drag; the game offers
+no way to change its aero model), we correct it, as little as needed, from real data, each change logged in
+`docs/feature-specs/flight-model.md` (dark, 2026-12-10; before that the rule was "never write a flight model"). Where
+the corrections live (per plane, in our mod, or a mod of their own) is #124.
 
 ## Before you start
 

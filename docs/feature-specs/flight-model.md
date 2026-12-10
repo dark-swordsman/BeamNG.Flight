@@ -4,11 +4,13 @@ Every change BeamNG.Flight makes, or tests, to how a plane flies (thrust, drag, 
 the reasoning, the data behind it and the numbers it was checked against. Read this before touching any of it; add
 to the decision log below in the same commit as the change.
 
-Status (2026-12-10): **open question of scope.** AGENTS.md says "BeamNG's own physics flies the plane (the plane
-mod's jbeam aero); this mod never writes a flight model." Everything so far lives only in dark's local, unshared copy
-of one plane mod (the 737-100, `LOCAL TWEAK` comments). dark wants to go further: an induced-drag force for the 737
-(#124), and maybe later a generic model for every plane, possibly as its own mod. That changes the rule above, so it
-is dark's decision, to be recorded here and in AGENTS.md when made.
+Status (2026-12-10): **rule changed, where it lives still open.** AGENTS.md used to say "BeamNG's own physics flies
+the plane; this mod never writes a flight model." dark changed it on 2026-12-10: the game gives no way to change its
+aero model short of modding the game itself, so we correct a plane where BeamNG's physics can't make it fly like the
+real one, as little as needed, from real data, and log each change here. So far everything lives only in dark's
+local, unshared copy of one plane mod (the 737-100, `LOCAL TWEAK` comments). Still to decide on #124: whether
+corrections stay per plane, move into BeamNG.Flight as a force every plane gets with per-plane constants in its
+profile, or become a flight-model mod of their own that works on any plane without editing it.
 
 ## How BeamNG flies a plane (what we found)
 
@@ -45,6 +47,11 @@ Newest last. Each entry: what, where it lives, why, the evidence, and what it wa
 3. **2026-12-10, the atmosphere: left as the game has it.** Our IAS uses the game's density, which is what the
    wings feel, so it's right for the sim; it reads about 10% lower than a real plane's at the same true airspeed at
    32,000 ft. Compare against real figures at the ISA height with the same density (game 32,000 ft ≈ ISA 36,000 ft).
+
+4. **2026-12-10, the rule (dark).** "Never write a flight model" becomes "correct BeamNG's physics where it can't
+   match the real plane, as little as needed, from real data, logged here". Why: the triangle aero has no induced
+   drag and no Mach rise, nothing can change the game's air density, and plane mods' own thrust scripts vary widely
+   (the 737's was a twentieth off by a timing detail); the only alternative is modding the game itself.
 
 ## Data and tools
 
