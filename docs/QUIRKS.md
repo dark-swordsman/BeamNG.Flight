@@ -308,8 +308,8 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   It matches every reading to 0.01% (100 m to 22 km on Small Grid; spot checks on Utah and BeamNG.Earth). So it is thinner than the ISA up
   high (4% at 10,000 ft, 14% at 20,000, 21% at 35,000 ft: the game's 35,000 ft is the ISA's 40,000), its three values
   don't fit one gas (p / ρT runs from 287 at sea level to 467 at 35,000 ft), and a hot or cold day doesn't change sea-level density. The
-  aero uses this density (a sideways wind at equal ½ρv² gave the same push within 2-5% at 1,000, 5,000 and 9,781 m;
-  with the ISA's density it would differ by 23%). One value per vehicle: `getDensityAtNode` is the same at nodes
+  aero uses this density exactly (a sideways wind at equal ½ρv² gave a rigid box the same push within 0.15% at 1,000, 5,000 and 9,781 m;
+  with the ISA's density it would differ by 23%). The same for any vehicle (737, stock pickup, a prop box), and one value per vehicle: `getDensityAtNode` is the same at nodes
   29 m apart. Gravity doesn't change it, and `getAltitude()` is the world z, not height above ground. Worked out
   in the closed engine library (`libbeamng`). `python3 dev/airsweep.py --check` tells whether a BeamNG update
   changed it. Reported to BeamNG (#126).

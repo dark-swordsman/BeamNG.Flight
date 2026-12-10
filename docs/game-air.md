@@ -60,15 +60,22 @@ So a plane at 35,000 ft flies in the density of the ISA's 40,000 ft.
 
 ## What the physics uses
 
-The reported density is the one the aero uses. Test: the 737-100 held still (gravity 0), a sideways wind set with
-`obj:setWind`, its sideways acceleration measured from two velocity readings, the wind blown both ways and halved
-so the engines' thrust cancels. Wind speeds chosen so ½ρv² (with the game's ρ, 15 °C) is the same at each height:
-30 m/s at 1,000 m, 39.6 at 5,000 m, 53.9 at 9,781 m (about 500 Pa) gave 0.411, 0.417 and 0.418 m/s², equal within
-2%; double those speeds (about 2,000 Pa) gave 1.549, 1.590 and 1.621 m/s², within 5%. With the ISA's density the
-9,781 m ones would have been 23% higher. (The small rise with height at the higher speeds: the force isn't quite
-proportional to dynamic pressure on this plane; at 1,000 m, 120 m/s gave 3.2 times the 60 m/s force, not 4, likely
-the structure flexing or the plane turning under the load within the measuring window. An earlier run with 40.5 m/s at
-5,000 m, 5% too much dynamic pressure, had given a 6% spread.)
+The reported density is the one the aero uses, exactly. Test: a vehicle held still (gravity 0) on Small Grid at 15 °C,
+a sideways wind set with `obj:setWind`, its sideways acceleration measured from two velocity readings about 0.3 s
+apart, the wind blown both ways and halved (cancels engine thrust), and each reading scaled by (w / (w − v))² for the
+speed v the vehicle has already picked up from the wind. Wind speeds chosen so ½ρw² (with the game's ρ) is the same at
+each height: 30 m/s at 1,000 m, 39.6 at 5,000 m, 53.9 at 9,781 m (about 500 Pa), and double those (about 2,000 Pa).
+
+- A rigid prop (the stock `metal_box`): 4.602, 4.605, 4.608 m/s² at about 500 Pa and 18.37, 18.38, 18.40 m/s² at
+  about 2,000 Pa, equal within 0.15%; four times the dynamic pressure gave 3.99 times the force. With the ISA's density
+  the 9,781 m ones would have been 23% higher. So aero force follows the reported density × v².
+- The 737-100 (uncorrected for its drift): 0.411, 0.417, 0.418 m/s² and 1.549, 1.590, 1.621 m/s², within 2% and 5%.
+  The spread is the plane drifting with the wind and its structure flexing under load (at 1,000 m, 120 m/s gave 3.2
+  times the 60 m/s force, not 4); the box shows the air itself is consistent.
+
+The air values themselves don't depend on the vehicle: the stock `pickup` and the `metal_box` read the same density,
+pressure and temperature as the 737 to every digit at 500, 3,000, 6,000, 9,781 and 12,000 m (`dev/airsweep.py --check`).
+No installed mod sets them (only BeamNG.Earth sets the sea-level temperature, on its own maps).
 
 The stock `combustionEngine` sets `intakeAirDensityCoef = obj:getRelativeAirDensity()` in its `updateGFX`
 (`lua/vehicle/powertrain/combustionEngine.lua` ~616), so engines see the same thin air. (The 737-100's local test
