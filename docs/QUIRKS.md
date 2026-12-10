@@ -312,7 +312,7 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   with the ISA's density it would differ by 23%). The same for any vehicle (737, stock pickup, a prop box), and one value per vehicle: `getDensityAtNode` is the same at nodes
   29 m apart. Gravity doesn't change it, and `getAltitude()` is the world z, not height above ground. Worked out
   in the closed engine library (`libbeamng`). `python3 dev/airsweep.py --check` tells whether a BeamNG update
-  changed it. Reported to BeamNG (#126).
+  changed it. Reported to BeamNG 2026-12-10 (#126): https://www.beamng.com/threads/air-density-falls-off-too-fast-with-height-and-doesnt-match-pressure-temperature-0-40-6.113078/
 - (2026-12-10, #124) No mod can set the air. The vehicle VM's environment calls are getters (`getAirDensity`,
   `getAirDensityAtSeaLevel`, `getRelativeAirDensity`, `getDensityAtNode`, `getEnvPressure`, `getEnvTemperature`,
   `getAltitude`, `getWind`, `getFlow`); the only setters are `setWind` and `setGravity` (from `strings` on

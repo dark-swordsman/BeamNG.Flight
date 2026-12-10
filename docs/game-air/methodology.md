@@ -6,6 +6,8 @@ getters `obj:getAirDensity()`, `obj:getRelativeAirDensity()`, `obj:getEnvPressur
 model they fit: [`../game-air.md`](../game-air.md). Data: the CSV files in this folder. Chart: [`chart.png`](chart.png)
 ([`chart.html`](chart.html) has values on hover).
 
+Reported to BeamNG on 2026-12-10: [forum thread](https://www.beamng.com/threads/air-density-falls-off-too-fast-with-height-and-doesnt-match-pressure-temperature-0-40-6.113078/).
+
 ## Reproduce it
 
 On Small Grid with any vehicle, in the Lua console:

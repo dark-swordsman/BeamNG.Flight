@@ -1,5 +1,7 @@
 # The game's air
 
+Reported to BeamNG on 2026-12-10 (#126): [forum thread](https://www.beamng.com/threads/air-density-falls-off-too-fast-with-height-and-doesnt-match-pressure-temperature-0-40-6.113078/).
+
 What BeamNG.drive's atmosphere is, measured (#126, 2026-12-10, BeamNG.drive 0.40.6). The physics flies every plane
 in this air, so it sets how high a plane really "is" for its wings and engines. Where this matters to the flight
 model: `docs/feature-specs/flight-model.md`. Short form: `docs/QUIRKS.md`.
