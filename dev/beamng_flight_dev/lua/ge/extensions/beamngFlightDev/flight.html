@@ -1,0 +1,219 @@
+<!doctype html>
+<!-- BeamNG.Flight flight recorder page (development only, #120), served by beamngFlightDev_web at /flight. Starts and
+     stops the recorder (beamngFlightDev_recorder, recorder.lua), lists its recordings and draws one as stacked charts
+     over game time: height, speeds, vertical speed, attitude, engine, and a custom panel for any column. The
+     recording in progress is followed live (only the new rows are fetched, /flights/<name>?from=byte). Hover: values
+     at that moment; drag across a chart: zoom to that stretch; double-click: whole flight. Units shown are aviation
+     ones (ft, kt, ft/min); the CSV is SI. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BeamNG.Flight flight recorder</title>
+<style>
+  :root { color-scheme: dark; --bg: #101216; --text: #e6e9ee; --dim: #8b93a1; --err: #ff7b7b; --grid: #2c2c2c;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 8px 16px; background: #181b21; border-bottom: 1px solid #2a2f38; }
+  header b { font-size: 14px; }
+  button, select, input { font: inherit; color: var(--text); background: #232831; border: 1px solid #39404c;
+    border-radius: 3px; padding: 2px 8px; }
+  button.rec { background: #8e1f1f; border-color: #e05555; }
+  #status { color: var(--dim); }
+  #status.on { color: #ff9a9a; }
+  #status.err { color: var(--err); }
+  main { padding: 8px 16px 40px; }
+  .panel { margin: 6px 0 2px; }
+  .panel .head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; color: var(--dim); }
+  .panel .head .t { color: var(--text); }
+  .panel .head .v { color: var(--text); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  canvas { display: block; width: 100%; height: 150px; cursor: crosshair; }
+  #custom select { margin-left: 4px; }
+  .x { cursor: pointer; color: var(--dim); margin-left: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Flight recorder</b>
+  <input id="label" placeholder="label (e.g. climb-200kt)" size="22">
+  <label>rows/s <input id="rate" type="number" value="10" min="1" max="60" style="width:4em"></label>
+  <button id="rec">Record</button>
+  <span id="status">…</span>
+  <select id="files"></select>
+  <span id="info" style="color:var(--dim)"></span>
+</header>
+<main id="main"></main>
+<script>
+const FT = 3.28084, KT = 1.943844, FPM = 196.8504;
+const C = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+// the panels: [title, unit, [[column, label, factor], ...]]; a column the recording lacks is skipped
+const PANELS = [
+  ['Height', 'ft', [['alt_m', 'altitude', FT], ['agl_m', 'above ground', FT]]],
+  ['Speed', 'kt', [['ias_mps', 'IAS', KT], ['tas_mps', 'TAS', KT], ['gs_mps', 'GS', KT]]],
+  ['Vertical speed', 'ft/min', [['vs_mps', 'VS', FPM]]],
+  ['Attitude', '°', [['pitch_deg', 'pitch', 1], ['aoa_deg', 'AoA', 1], ['roll_deg', 'bank', 1]]],
+  ['Engine', '%', [['throttle', 'throttle', 100], ['fuel', 'fuel', 100], ['density_rel', 'air density', 100]]],
+];
+let cols = [], rows = [], name = null, offset = 0, rest = '', live = false, view = null, hoverT = null, drag = null;
+let custom = JSON.parse(localStorage.getItem('bnfCustom') || '["rpm"]');
+const $ = id => document.getElementById(id);
+
+async function getJson(url) { const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+
+// ---- the recorder and the list -------------------------------------------------------------------------------------
+let status = { on: false };
+async function poll() {
+  try {
+    const d = await getJson('/flights.json');
+    status = d.status || { on: false };
+    const sel = $('files'), keep = sel.value;
+    const names = d.files.map(f => f.name);
+    if (names.join() !== [...sel.options].map(o => o.value).join()) {
+      sel.innerHTML = d.files.map(f => `<option value="${f.name}">${f.name} (${(f.size / 1024).toFixed(0)} kB)</option>`).join('');
+      sel.value = names.includes(keep) ? keep : (names[0] || '');
+    }
+    if (status.on && status.name !== name && sel.value !== status.name) { sel.value = status.name; }
+    if (sel.value && sel.value !== name) await open(sel.value);
+    $('rec').textContent = status.on ? 'Stop' : 'Record';
+    $('rec').classList.toggle('rec', !!status.on);
+    $('status').className = status.on ? 'on' : '';
+    $('status').textContent = status.on ? `● recording ${status.rows} rows, ${fmtT(status.t)} game time` : 'not recording';
+    live = status.on && status.name === name;
+  } catch (e) { $('status').className = 'err'; $('status').textContent = 'no game: ' + e.message; }
+}
+$('rec').onclick = async () => {
+  const q = status.on ? 'on=0' : `on=1&rate=${encodeURIComponent($('rate').value)}&label=${encodeURIComponent($('label').value)}`;
+  try { status = await getJson('/record?' + q); } catch (e) { $('status').textContent = e.message; }
+  poll();
+};
+$('files').onchange = () => open($('files').value);
+
+// ---- reading a recording (in pieces: a live one grows) -------------------------------------------------------------
+async function open(n) {
+  name = n; cols = []; rows = []; offset = 0; rest = ''; view = null;
+  await fetchMore();
+  build();
+}
+async function fetchMore() {
+  if (!name) return;
+  for (let i = 0; i < 50; i++) {   // (1 MB a request; a long recording takes a few)
+    const r = await fetch(`/flights/${encodeURIComponent(name)}?from=${offset}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const text = await r.text();
+    if (!text) return;
+    offset += new TextEncoder().encode(text).length;
+    const lines = (rest + text).split('\n');
+    rest = lines.pop();   // (an unfinished row: kept for the next piece)
+    for (const l of lines) {
+      if (!l) continue;
+      if (!cols.length) { cols = l.split(','); continue; }
+      rows.push(l.split(',').map(v => v === '' ? null : (isNaN(+v) ? v : +v)));
+    }
+    if (text.length < 1048576) return;
+  }
+}
+
+// ---- drawing -------------------------------------------------------------------------------------------------------
+function fmtT(s) { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+function fmtV(v) { return v == null ? '–' : (typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) : v); }
+let panels = [];
+function build() {
+  const main = $('main'); main.innerHTML = ''; panels = [];
+  const ci = c => cols.indexOf(c);
+  const defs = PANELS.map(([t, u, s]) => ({ title: t, unit: u, series: s.filter(x => ci(x[0]) >= 0).map(x => ({ i: ci(x[0]), label: x[1], f: x[2] })) }));
+  defs.push({ title: 'Custom', unit: 'each scaled alone', own: true,
+    series: custom.filter(c => ci(c) >= 0).map(c => ({ i: ci(c), label: c, f: 1 })) });
+  for (const d of defs) {
+    if (!d.series.length && !d.own) continue;
+    const el = document.createElement('div'); el.className = 'panel';
+    if (d.own) el.id = 'custom';
+    el.innerHTML = `<div class="head"><span class="t">${d.title}</span><span>${d.unit}</span><span class="legend"></span></div><canvas></canvas>`;
+    main.appendChild(el);
+    d.el = el; d.cv = el.querySelector('canvas'); d.lg = el.querySelector('.legend');
+    if (d.own) {
+      const s = document.createElement('select');
+      s.innerHTML = '<option value="">+ column</option>' + cols.slice(1).map(c => `<option>${c}</option>`).join('');
+      s.onchange = () => { if (s.value && !custom.includes(s.value)) { custom.push(s.value); localStorage.setItem('bnfCustom', JSON.stringify(custom)); build(); } };
+      el.querySelector('.head').appendChild(s);
+    }
+    hook(d); panels.push(d);
+  }
+  $('info').textContent = rows.length ? `${rows.length} rows, ${fmtT(rows[rows.length - 1][0])}` : 'empty';
+  draw();
+}
+function range() {
+  const t0 = rows.length ? rows[0][0] : 0, t1 = rows.length ? rows[rows.length - 1][0] : 1;
+  return view || [t0, Math.max(t1, t0 + 1)];
+}
+function rowAt(t) {   // (binary search on time)
+  let lo = 0, hi = rows.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] < t) lo = m + 1; else hi = m; }
+  return rows[lo];
+}
+function draw() {
+  const [a, b] = range();
+  for (const d of panels) {
+    const cv = d.cv, dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const L = 56, R = W - 8, T = 6, B = H - 18;
+    const vis = rows.filter(r => r[0] >= a && r[0] <= b);
+    // LATER: min/max per pixel column instead of a stride, so short spikes always show in a long recording
+    const step = Math.max(1, Math.floor(vis.length / (R - L) / 2));
+    const X = t => L + (t - a) / (b - a) * (R - L);
+    let lo = Infinity, hi = -Infinity;
+    const ranges = d.series.map(s => {
+      let l = Infinity, h = -Infinity;
+      for (const r of vis) { const v = r[s.i]; if (typeof v === 'number') { l = Math.min(l, v * s.f); h = Math.max(h, v * s.f); } }
+      lo = Math.min(lo, l); hi = Math.max(hi, h); return [l, h];
+    });
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    // grid: time every nice step; values (shared scale only)
+    g.strokeStyle = C.length && getComputedStyle(document.documentElement).getPropertyValue('--grid'); g.fillStyle = '#8b93a1'; g.font = '11px ui-monospace, monospace';
+    const span = b - a, ts = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find(s => span / s <= 10) || 3600;
+    for (let t = Math.ceil(a / ts) * ts; t <= b; t += ts) { const x = X(t); g.beginPath(); g.moveTo(x, T); g.lineTo(x, B); g.stroke(); g.fillText(fmtT(t), x - 12, H - 4); }
+    if (!d.own) {
+      const vs = (hi - lo) / 4;
+      for (let k = 0; k <= 4; k++) { const v = lo + k * vs, y = B - (v - lo) / (hi - lo) * (B - T); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.fillText(fmtV(v), 2, y + 4); }
+    }
+    d.series.forEach((s, k) => {
+      const [l, h] = d.own ? (ranges[k][1] - ranges[k][0] < 1e-9 ? [ranges[k][0] - 1, ranges[k][1] + 1] : ranges[k]) : [lo, hi];
+      g.strokeStyle = C[k % C.length]; g.lineWidth = 1.5; g.beginPath();
+      let pen = false;
+      for (let j = 0; j < vis.length; j += step) {
+        const v = vis[j][s.i];
+        if (typeof v !== 'number') { pen = false; continue; }
+        const x = X(vis[j][0]), y = B - (v * s.f - l) / (h - l) * (B - T);
+        if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
+      }
+      g.stroke();
+    });
+    if (hoverT != null) { g.strokeStyle = '#e6e9ee'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverT), T); g.lineTo(X(hoverT), B); g.stroke(); }
+    if (drag) { g.fillStyle = 'rgba(127,200,255,.15)'; g.fillRect(Math.min(drag.x0, drag.x1), T, Math.abs(drag.x1 - drag.x0), B - T); }
+    const r = hoverT != null && rows.length ? rowAt(hoverT) : rows[rows.length - 1];
+    d.lg.innerHTML = (hoverT != null ? `<span>${fmtT(r && r[0])}</span> ` : '') + d.series.map((s, k) =>
+      `<span><span class="sw" style="background:${C[k % C.length]}"></span>${s.label} <span class="v">${fmtV(r && typeof r[s.i] === 'number' ? r[s.i] * s.f : r && r[s.i])}</span>` +
+      (d.own ? `<span class="x" data-c="${cols[s.i]}">✕</span>` : '') + '</span>').join(' ');
+    d.lg.querySelectorAll('.x').forEach(x => x.onclick = () => { custom = custom.filter(c => c !== x.dataset.c); localStorage.setItem('bnfCustom', JSON.stringify(custom)); build(); });
+  }
+}
+function hook(d) {
+  const tAt = e => { const rc = d.cv.getBoundingClientRect(), [a, b] = range(); return a + (e.clientX - rc.left - 56) / (rc.width - 64) * (b - a); };
+  d.cv.onmousemove = e => { hoverT = tAt(e); if (drag) drag.x1 = e.clientX - d.cv.getBoundingClientRect().left; draw(); };
+  d.cv.onmouseleave = () => { hoverT = null; drag = null; draw(); };
+  d.cv.onmousedown = e => { const x = e.clientX - d.cv.getBoundingClientRect().left; drag = { x0: x, x1: x, t0: tAt(e) }; };
+  d.cv.onmouseup = e => { if (drag && Math.abs(drag.x1 - drag.x0) > 5) { const t1 = tAt(e); view = [Math.min(drag.t0, t1), Math.max(drag.t0, t1)]; } drag = null; draw(); };
+  d.cv.ondblclick = () => { view = null; draw(); };
+}
+addEventListener('resize', draw);
+
+async function tick() {
+  await poll();
+  if (live) { const n = rows.length; await fetchMore(); if (rows.length !== n) { $('info').textContent = `${rows.length} rows, ${fmtT(rows[rows.length - 1][0])}`; draw(); } }
+}
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>

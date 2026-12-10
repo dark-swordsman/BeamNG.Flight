@@ -2,6 +2,8 @@
 // also restarts much of BeamNG.Earth. GE extensions via extensions.reload (unload + load, common/extensions.lua); the
 // current vehicle's extensions the same way inside its VM. Everything goes through bngApi.engineLua. Testing switches
 // (infinite fuel, autopilot trace, cabin filter, BeamNG.Earth CPUs) live in beamngFlightDev_tools (lua/ge/extensions/beamngFlightDev/tools.lua).
+// The flight recorder switch starts / stops beamngFlightDev_recorder (recorder.lua, #120) at its default rate; the
+// charts, a label and the rate are on the debug server's page, http://127.0.0.1:51918/flight.
 angular.module('beamng.apps')
 .directive('flightDevTools', [function () {
   var PREFIXES = ['beamngFlight_', 'darksTweaks_']   // whose extensions to list
@@ -31,6 +33,9 @@ angular.module('beamng.apps')
           '<div ng-if="trace !== null" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;" title="the autopilot\'s detailed log line twice a second (for tuning); off: one summary line every 30 s">Autopilot trace</span>' +
             '<span ng-click="setTrace(!trace)" style="' + BTN + '{{ trace ? \'background:#2e7d32;border-color:#66bb6a;\' : \'\' }}">{{ trace ? "On" : "Off" }}</span></div>' +
+          '<div ng-if="recorder" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
+            '<span style="flex:1;" title="writes the flight to a CSV in the user folder\'s beamng_flight_dev/flights/; charts at http://127.0.0.1:51918/flight">Flight recorder {{ recorder.on ? (recorder.rows + " rows") : "" }}</span>' +
+            '<span ng-click="setRecorder(!recorder.on)" style="' + BTN + '{{ recorder.on ? \'background:#8e1f1f;border-color:#e05555;\' : \'\' }}">{{ recorder.on ? "Stop" : "Record" }}</span></div>' +
           '<div ng-if="cabin" style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
             '<span style="flex:1;" title="how muffled the sound is from inside (0: not at all, 1: full)">Cabin filter {{ cabin.value | number:2 }}{{ cabin.override ? "" : " (vehicle)" }}</span>' +
             '<span ng-click="cabinStep(-0.1)" style="' + BTN + '">−</span>' +
@@ -106,6 +111,9 @@ angular.module('beamng.apps')
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.apTrace()', function (on) {
           scope.$evalAsync(function () { scope.trace = on === true || on === false ? on : null })
         })
+        bngApi.engineLua('beamngFlightDev_recorder and beamngFlightDev_recorder.status()', function (r) {
+          scope.$evalAsync(function () { scope.recorder = r && typeof r === 'object' ? r : null })
+        })
         bngApi.engineLua('beamngFlightDev_tools and beamngFlightDev_tools.cpuCap()', function (c) {
           scope.$evalAsync(function () { scope.cap = c && typeof c === 'object' ? c : null })
         })
@@ -145,6 +153,12 @@ angular.module('beamng.apps')
       scope.setFuel = function (on) {
         bngApi.engineLua('if beamngFlightDev_tools then beamngFlightDev_tools.setInfiniteFuel(' + on + ') end')
         say('infinite fuel ' + (on ? 'on' : 'off'), true)
+        setTimeout(refresh, 200)
+      }
+
+      scope.setRecorder = function (on) {
+        bngApi.engineLua('if beamngFlightDev_recorder then beamngFlightDev_recorder.' + (on ? 'start()' : 'stop()') + ' end')
+        say('flight recorder ' + (on ? 'on' : 'off'), true)
         setTimeout(refresh, 200)
       }
 

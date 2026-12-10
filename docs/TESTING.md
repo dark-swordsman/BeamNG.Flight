@@ -13,6 +13,18 @@ releases"), before asking dark to look. Script what a script can check; dark jud
   (`obj:getRelativeAirDensity()`, `electrics.values.rpm`, a controller's state); tables come back as JSON. In Python helpers, `remote.send(kind, arg)` from `dev/remote.py`.
 - Give the log a few seconds after an action before grepping it.
 
+## Flight tests (#120)
+
+- The flight recorder (`beamngFlightDev_recorder`) writes a CSV per recording, in game time, to `<user folder>/beamng_flight_dev/flights/`:
+  our flight fields (SI), autopilot modes, throttle, rpm, brakes, fuel, air density and temperature, mass, and extra
+  electrics per plane (its `EXTRAS` table, or `start({ extras = {...} })`). Start / stop: Mod Dev Tools ("Flight
+  recorder"), the page below, or `python3 dev/remote.py lua 'return beamngFlightDev_recorder.start({ rate = 10, label = "climb" })'`
+  / `...stop()`.
+- `http://127.0.0.1:51918/flight`: record / stop with a label and rate, and a recording as charts (live while it
+  records; hover for values, drag to zoom, double-click for all).
+- `python3 dev/flightlog.py [file]` (newest by default; `--list`): takeoff roll, climb rate per 1,000 ft band, level
+  stretches with the speed and how fast it's still changing. Read it after a test flight instead of the raw CSV.
+
 ## Faking and driving
 
 - A plane state without touching files: `package.preload['beamngFlight/planes/<model>'] = function() return

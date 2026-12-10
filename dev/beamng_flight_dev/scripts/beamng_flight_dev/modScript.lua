@@ -3,3 +3,4 @@
 setExtensionUnloadMode('beamngFlightDev_remote', 'manual')
 setExtensionUnloadMode('beamngFlightDev_tools', 'manual')
 setExtensionUnloadMode('beamngFlightDev_web', 'manual')
+setExtensionUnloadMode('beamngFlightDev_recorder', 'manual')

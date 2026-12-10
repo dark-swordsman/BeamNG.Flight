@@ -3,11 +3,17 @@
 -- '/' is the page (web.html next to this file), '/state.json' the live data: beamngFlight_core's flight state, its
 -- parts' times per frame (frameTimes) and the dev tools' switches; '/frames.json?since=N' the frame-by-frame times
 -- for the page's frame chart. Listens on 127.0.0.1 only; never blocks a frame (each client is read a little per frame).
+-- '/flight' is the flight recorder's page (flight.html, #120): its recordings as charts, live while one records, and
+-- record / stop. Its data: '/flights.json' (the recorder's status and the recordings, newest first),
+-- '/flights/<name>.csv?from=N' (a recording from byte N on, so a live chart fetches only the new rows) and
+-- '/record?on=1&rate=10&label=...' / '/record?on=0' (start / stop; answers the status).
 
 local M = {}
 
 local PORT = 51918
 local PAGE_FILE = '/lua/ge/extensions/beamngFlightDev/web.html'
+local FLIGHT_PAGE_FILE = '/lua/ge/extensions/beamngFlightDev/flight.html'
+local MAX_CHUNK = 1024 * 1024   -- PERFORMANCE: read and sent within one frame; the most of a recording one answer carries (the page asks again for the rest)
 local MAX_CLIENTS = 8
 local CLIENT_TIMEOUT_S = 2
 
@@ -32,8 +38,60 @@ local function reply(sock, status, ctype, body)
     '\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n' .. body)
 end
 
+local function query(request)
+  local q = {}
+  local s = request:match('^GET%s+[^%s?]*%?([^%s]*)') or ''
+  for k, v in s:gmatch('([^&=]+)=([^&]*)') do
+    q[k] = v:gsub('%+', ' '):gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)
+  end
+  return q
+end
+
+local function sendJson(sock, v)
+  local ok, body = pcall(jsonEncode, v)
+  if ok then reply(sock, '200 OK', 'application/json', body)
+  else reply(sock, '500 Internal Server Error', 'text/plain', 'jsonEncode: ' .. tostring(body)) end
+end
+
+local function flightRoute(sock, path, request)
+  local recorder = rawget(_G, 'beamngFlightDev_recorder')
+  if path == '/flight' then
+    local html = readFile(FLIGHT_PAGE_FILE)
+    if html then reply(sock, '200 OK', 'text/html; charset=utf-8', html)
+    else reply(sock, '500 Internal Server Error', 'text/plain', 'no ' .. FLIGHT_PAGE_FILE) end
+    return true
+  end
+  if path ~= '/flights.json' and path ~= '/record' and not path:match('^/flights/') then return false end
+  if not recorder then reply(sock, '503 Service Unavailable', 'text/plain', 'beamngFlightDev_recorder not loaded'); return true end
+  local dir = recorder.dir()
+  if path == '/flights.json' then
+    local files = {}
+    for _, f in ipairs(FS:findFiles(dir, '*.csv', 0, false, false) or {}) do
+      local name = f:match('([^/]+)$')
+      files[#files + 1] = { name = name, size = FS:fileSize(f) }
+    end
+    table.sort(files, function(a, b) return a.name > b.name end)
+    sendJson(sock, { status = recorder.status(), files = files })
+  elseif path == '/record' then
+    local q = query(request)
+    if q.on == '1' then recorder.start({ rate = tonumber(q.rate), label = q.label }) else recorder.stop() end
+    sendJson(sock, recorder.status())
+  else
+    local name = path:match('^/flights/([%w_%-%.]+%.csv)$')
+    local f = name and io.open(dir .. name, 'r')
+    if not f then reply(sock, '404 Not Found', 'text/plain', 'no such recording'); return true end
+    local from = tonumber(query(request).from) or 0
+    f:seek('set', from)
+    local body = f:read(MAX_CHUNK) or ''
+    f:close()
+    reply(sock, '200 OK', 'text/csv; charset=utf-8', body)
+  end
+  return true
+end
+
 local function handle(sock, request)
   local path = request:match('^GET%s+([^%s?]+)') or ''
+  if flightRoute(sock, path, request) then return end
   if path == '/' or path == '/index.html' then
     local html = readFile(PAGE_FILE)
     if html then reply(sock, '200 OK', 'text/html; charset=utf-8', html)
