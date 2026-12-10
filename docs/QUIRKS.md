@@ -275,6 +275,15 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   only. BeamNG.Earth writes the real sea-level temperature (`temperatureCurveC`, flat) and real gravity, and world z
   is height above sea level. So the only levers are the temperature (the whole map) or a per-vehicle override like
   the 737's.
+- (2026-12-10, #115) `obj:applyForce(node1, node2, F)` (vehicle VM) pushes with F newtons for one physics step only
+  (the physics runs at 2000 Hz, `physicsDt` 0.0005 s): measured on the 737-100 (37,974 kg), 40,000 applied every
+  step gave 38,600 N of push. The game's `thrusters.lua` calls it every step. A vehicle controller's
+  `updateFixedStep` runs only at 100 Hz (`controller.lua`, `fixedStepTime = 1 / 100`), so a force applied from there
+  averages F / 20, in short spikes of the full F: what the 737's `2,159,500` thrust really means (about 108 kN per
+  engine). A steady force belongs in a physics-rate hook (a controller's `updatePhysicsStep`, an extension's
+  `onPhysicsStep`). Hooking the physics step from outside: `thrusters`, `hydros`, `beamstate` and `powertrain`
+  swap their own `M.update` to `nop` and back, so a wrapper around one can vanish; `powertrain.update` stays put
+  while the vehicle has a running powertrain.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
