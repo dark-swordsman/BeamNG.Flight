@@ -17,6 +17,7 @@
   --s15: #00a888;  /* 15 °C: aqua */
   --s30: #e76624;  /* 30 °C: orange */
   --ref: #8a8a8a;
+  --highlight: #ffa94d;  /* key facts in the notes: lighter than the 30 °C line so it doesn't read as that series */
 }
 html, body { margin: 0; background: var(--surface-1); }
 .viz-root { font: 17px/1.4 system-ui, sans-serif; color: var(--text-primary); background: var(--surface-1);
@@ -44,7 +45,7 @@ svg .axt { font-size: 12px; fill: var(--text-primary); }
 #tip td, #tip th { padding: 1px 6px; border: 0; }
 .notes { color: var(--text-secondary); margin: 10px 0 0; max-width: 1100px; }
 .notes b { color: var(--text-primary); font-weight: 700; }
-.notes strong { color: var(--text-primary); font-weight: 600; }
+.notes strong { color: var(--highlight); font-weight: 600; }
 details { margin-top: 14px; }
 table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 th, td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
