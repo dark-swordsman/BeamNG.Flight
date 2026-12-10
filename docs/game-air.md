@@ -26,8 +26,8 @@ What the vehicle VM reports (`obj:getAirDensity()`, `getRelativeAirDensity()`, `
   vehicle, at the vehicle's position). `getAltitude()` is the world z, not height above the ground.
 - Gravity changes nothing (density at 1,000 m with g 9.81, 5 and 0 was the same).
 
-The model matches every reading to within 0.01% from 0 to 22 km, at 0, 15 and 30 °C at sea level, on smallgrid,
-Utah and BeamNG.Earth. `python3 dev/airsweep.py --check` runs it against the game: run it after a BeamNG update to
+The model matches every reading to within 0.01% from 100 m to 22 km at 0, 15 and 30 °C at sea level (sweeps on Small
+Grid), and the spot checks on Utah and BeamNG.Earth. `python3 dev/airsweep.py --check` runs it against the game: run it after a BeamNG update to
 see whether the air changed.
 
 ## Why it's wrong
@@ -62,11 +62,13 @@ So a plane at 35,000 ft flies in the density of the ISA's 40,000 ft.
 
 The reported density is the one the aero uses. Test: the 737-100 held still (gravity 0), a sideways wind set with
 `obj:setWind`, its sideways acceleration measured from two velocity readings, the wind blown both ways and halved
-so the engines' thrust cancels. At the same dynamic pressure (½ρv² with the game's ρ, wind 30 m/s at 1,000 m,
-40.5 at 5,000 m, 53.9 at 9,781 m) the accelerations were 0.409, 0.435 and 0.422 m/s²: equal within about 6%. With the
-ISA's density the 9,781 m one would have been 23% higher. (The force isn't quite proportional to dynamic pressure on
-this plane: at 1,000 m, 120 m/s gave 3.2 times the 60 m/s force, not 4, likely the structure flexing or the plane
-turning under the load within the measuring window. That's the 6% spread.)
+so the engines' thrust cancels. Wind speeds chosen so ½ρv² (with the game's ρ, 15 °C) is the same at each height:
+30 m/s at 1,000 m, 39.6 at 5,000 m, 53.9 at 9,781 m (about 500 Pa) gave 0.411, 0.417 and 0.418 m/s², equal within
+2%; double those speeds (about 2,000 Pa) gave 1.549, 1.590 and 1.621 m/s², within 5%. With the ISA's density the
+9,781 m ones would have been 23% higher. (The small rise with height at the higher speeds: the force isn't quite
+proportional to dynamic pressure on this plane; at 1,000 m, 120 m/s gave 3.2 times the 60 m/s force, not 4, likely
+the structure flexing or the plane turning under the load within the measuring window. An earlier run with 40.5 m/s at
+5,000 m, 5% too much dynamic pressure, had given a 6% spread.)
 
 The stock `combustionEngine` sets `intakeAirDensityCoef = obj:getRelativeAirDensity()` in its `updateGFX`
 (`lua/vehicle/powertrain/combustionEngine.lua` ~616), so engines see the same thin air. (The 737-100's local test
@@ -82,7 +84,7 @@ pressure (Pa), temperature (K).
 
 - The knots: fitting a line to each straight stretch and intersecting them gives density knots at 5,208.2 and
   10,416.4 m and pressure knots at 5,944.2 and 11,888.4 m (15 °C), with values exactly half and a quarter of sea
-  level. At 0 / 15 / 30 °C the first halving heights are 4,937 / 5,201 / 5,480 m (density) and 5,635 / 5,944 /
+  level. At 0 / 15 / 30 °C the first halving heights are 4,937 / 5,208 / 5,479 m (density) and 5,635 / 5,944 /
   6,254 m (pressure): 18.07 and 20.63 m per kelvin each time.
 - Height above ground: Utah (sea level 35.8 °C there), the same z of 400 m over ground at 135, 173 and 297 m read
   the same density, and on the ground at z 138 m (3 m above it) the density fits z = 138.
