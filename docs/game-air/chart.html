@@ -33,7 +33,7 @@
 }
 html, body { margin: 0; background: var(--surface-1); }
 .viz-root { font: 14px/1.4 system-ui, sans-serif; color: var(--text-primary); background: var(--surface-1);
-  padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  padding: 20px 24px; max-width: 1340px; margin: 0 auto; }
 h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
 .sub { color: var(--text-secondary); margin: 0 0 14px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 6px; color: var(--text-primary); }
@@ -75,10 +75,10 @@ th { color: var(--text-secondary); font-weight: 500; }
     <span><svg width="28" height="4"><line x1="0" y1="2" x2="28" y2="2" class="game" stroke="var(--text-secondary)"/></svg>Game (measured)</span>
     <span><svg width="28" height="4"><line x1="0" y1="2" x2="28" y2="2" class="real" stroke="var(--text-secondary)"/></svg>Real air</span>
   </div>
-  <svg id="chart" role="img" aria-label="Four panels against altitude in metres: density, game density as a percent of real, pressure and temperature, each at 0, 15 and 30 °C at sea level"></svg>
+  <svg id="chart" role="img" aria-label="Five panels against altitude in metres: density, game density as a percent of real, pressure, game pressure as a percent of real, and temperature, each at 0, 15 and 30 °C at sea level"></svg>
   <p class="notes"><b>What it shows.</b> The game's density and pressure are straight lines between halvings, which is
     where the corners come from; a warmer sea level only stretches them upwards. Its sea-level density is 1.225 kg/m³
-    whatever the temperature (real air: 1.292 at 0 °C, 1.164 at 30 °C). Its temperature matches real air up to the
+    whatever the temperature (real air: 1.292 at 0 °C, 1.164 at 30 °C). Its pressure is the other way round: higher than real air's, by about 25% at 10,000 m. Its temperature matches real air up to the
     tropopause (11,000 m), then keeps falling.</p>
   <p class="notes"><b>How it was measured.</b> A vehicle (the 737-100 plane mod) on the flat Small Grid map, held still
     with gravity set to 0 and teleported to every 100 m of height from 0 to 13,000 m; at each height, after 0.15 s, its
@@ -104,12 +104,13 @@ const series = {};
 TEMPS.forEach(c => series[c] = GAME[c].map(([z, rho, p, T]) => ({ z, g: [rho, p, T], r: real(z, c) })));
 
 const NS = 'http://www.w3.org/2000/svg';
-const W = 270, H = 320, M = { t: 34, r: 14, b: 44, l: 14 }, YAX = 62, GAP = 22;
+const W = 232, H = 320, M = { t: 34, r: 14, b: 44, l: 14 }, YAX = 62, GAP = 22;
 const ZMAX = 14000;
 const panels = [
   { title: 'Density (kg/m³)', get: (d, k) => k === 'g' ? d.g[0] : d.r[0], min: 0, max: 1.4, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4], fmt: v => v.toFixed(1) },
   { title: 'Game density ÷ real density', get: (d, k) => k === 'g' ? 100 * d.g[0] / d.r[0] : null, min: 70, max: 110, ticks: [70, 80, 90, 100, 110], fmt: v => v + '%', ref: 100 },
   { title: 'Pressure (kPa)', get: (d, k) => k === 'g' ? d.g[1] : d.r[1], min: 0, max: 110, ticks: [0, 20, 40, 60, 80, 100], fmt: v => v.toFixed(0) },
+  { title: 'Game pressure ÷ real pressure', get: (d, k) => k === 'g' ? 100 * d.g[1] / d.r[1] : null, min: 90, max: 150, ticks: [90, 100, 110, 120, 130, 140, 150], fmt: v => v % 20 === 0 ? v + '%' : '', ref: 100 },
   { title: 'Temperature (K)', get: (d, k) => k === 'g' ? d.g[2] : d.r[2], min: 180, max: 310, ticks: [180, 200, 220, 240, 260, 280, 300], fmt: v => v.toFixed(0) },
 ];
 const svg = document.getElementById('chart');
@@ -165,10 +166,10 @@ hit.addEventListener('mousemove', ev => {
     dot.setAttribute('cx', p.x(p.get(ds[j], 'g'))); dot.setAttribute('cy', y(ds[j].z)); dot.setAttribute('visibility', 'visible');
   }));
   let h = `<b>${fmtN(ds[0].z)} m</b> <span style="color:var(--text-secondary)">(${fmtN(Math.round(ds[0].z / 0.3048))} ft)</span>` +
-    '<table><tr><th></th><th>density game · real</th><th>÷</th><th>pressure kPa game · real</th><th>temp K game · real</th></tr>';
+    '<table><tr><th></th><th>density game · real</th><th>÷</th><th>pressure kPa game · real</th><th>÷</th><th>temp K game · real</th></tr>';
   TEMPS.forEach((c, j) => { const d = ds[j];
     h += `<tr><td><span class="sw" style="background:${COLOR[c]}"></span>${c} °C</td><td>${d.g[0].toFixed(3)} · ${d.r[0].toFixed(3)}</td>` +
-      `<td>${(100 * d.g[0] / d.r[0]).toFixed(1)}%</td><td>${d.g[1].toFixed(1)} · ${d.r[1].toFixed(1)}</td><td>${d.g[2].toFixed(1)} · ${d.r[2].toFixed(1)}</td></tr>`; });
+      `<td>${(100 * d.g[0] / d.r[0]).toFixed(1)}%</td><td>${d.g[1].toFixed(1)} · ${d.r[1].toFixed(1)}</td><td>${(100 * d.g[1] / d.r[1]).toFixed(1)}%</td><td>${d.g[2].toFixed(1)} · ${d.r[2].toFixed(1)}</td></tr>`; });
   tip.innerHTML = h + '</table>';
   tip.style.display = 'block';
   const tx = ev.clientX + 16, tw = tip.offsetWidth;
