@@ -62,6 +62,12 @@ there: `dev/testplans/README.md`.
 
 ## Faking and driving
 
+- Driving the autopilot from a script: `beamngFlight_core.ap(cmd, arg)`, as the panel does (`altSet` / `spdSet` /
+  `vsSet` / `hdgSet` set a bug to a value in ft, kt, ft/min, deg). Its buttons toggle (`alt` with ALT active goes
+  back to PIT, `spd` with SPD on turns it off), and switched off it still reports its last modes: engage fresh
+  (`toggle`, which starts in ROL / PIT) and decide by the live state, `package.loaded['beamngFlight/autopilot'].ui()`
+  (the core's copy is a frame old). `vs` takes the current vertical speed as its bug: set `vsSet` after it. A latched
+  SPD OFF caution takes one `spd` press to acknowledge, then one to engage. (The test pilot does all this, #123.)
 - A plane state without touching files: `package.preload['beamngFlight/planes/<model>'] = function() return
   require('beamngFlight/planes/default') end`, then reload core; remove it after.
 - A UI event's payload, without the UI: wrap `guihooks.trigger`, call the core function, put it back:
