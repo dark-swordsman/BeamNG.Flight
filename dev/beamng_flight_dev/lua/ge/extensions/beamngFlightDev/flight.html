@@ -56,6 +56,8 @@ const PANELS = [
   ['Engine', '%', [['throttle', 'throttle', 100], ['fuel', 'fuel', 100], ['density_rel', 'air density', 100]]],
 ];
 let cols = [], rows = [], name = null, offset = 0, rest = '', live = false, view = null, hoverT = null, drag = null;
+let gen = 0, busy = false;   // gen: which opened recording a fetch belongs to; busy: one tick at a time (an overlapping
+                             // tick read the same bytes twice and glued two rows together, #120)
 let custom = JSON.parse(localStorage.getItem('bnfCustom') || '["rpm"]');
 const $ = id => document.getElementById(id);
 
@@ -91,24 +93,27 @@ $('files').onchange = () => open($('files').value);
 
 // ---- reading a recording (in pieces: a live one grows) -------------------------------------------------------------
 async function open(n) {
-  name = n; cols = []; rows = []; offset = 0; rest = ''; view = null;
+  name = n; cols = []; rows = []; offset = 0; rest = ''; view = null; gen++;
   await fetchMore();
   build();
 }
 async function fetchMore() {
   if (!name) return;
+  const g = gen;
   for (let i = 0; i < 50; i++) {   // (1 MB a request; a long recording takes a few)
     const r = await fetch(`/flights/${encodeURIComponent(name)}?from=${offset}`, { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok || g !== gen) return;   // (another recording was opened meanwhile)
     const text = await r.text();
-    if (!text) return;
+    if (!text || g !== gen) return;
     offset += new TextEncoder().encode(text).length;
     const lines = (rest + text).split('\n');
     rest = lines.pop();   // (an unfinished row: kept for the next piece)
     for (const l of lines) {
       if (!l) continue;
       if (!cols.length) { cols = l.split(','); continue; }
-      rows.push(l.split(',').map(v => v === '' ? null : (isNaN(+v) ? v : +v)));
+      const cells = l.split(',');
+      if (cells.length !== cols.length) { console.warn('skipped a row with', cells.length, 'cells'); continue; }
+      rows.push(cells.map(v => v === '' ? null : (isNaN(+v) ? v : +v)));
     }
     if (text.length < 1048576) return;
   }
@@ -210,8 +215,12 @@ function hook(d) {
 addEventListener('resize', draw);
 
 async function tick() {
-  await poll();
-  if (live) { const n = rows.length; await fetchMore(); if (rows.length !== n) { $('info').textContent = `${rows.length} rows, ${fmtT(rows[rows.length - 1][0])}`; draw(); } }
+  if (busy) return;
+  busy = true;
+  try {
+    await poll();
+    if (live) { const n = rows.length; await fetchMore(); if (rows.length !== n) { $('info').textContent = `${rows.length} rows, ${fmtT(rows[rows.length - 1][0])}`; draw(); } }
+  } finally { busy = false; }
 }
 tick(); setInterval(tick, 1000);
 </script>
