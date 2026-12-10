@@ -309,6 +309,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   about 24,400). Its pressure doesn't fit either: 34.3 kPa at 32,000 ft (ISA 27.5) with 224.6 K, which by the gas law
   would be 0.53 kg/m³, but `getAirDensity()` gives 0.344. Aero forces and anything using `getRelativeAirDensity`
   (an engine's density cut, our IAS) see the thinner air, so a plane flies as if higher than its altitude says.
+- (2026-12-10, #120) The game lowercases the names of folders and files it creates through its file system
+  (`FS:directoryCreate`, `io.open(..., 'w')`): `/beamngFlightDev/flights/` became `beamngflightdev/flights/` and a
+  label `12000FT` became `12000ft` on disk. Keep generated names lowercase, or a name kept in Lua won't match the
+  directory listing.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
