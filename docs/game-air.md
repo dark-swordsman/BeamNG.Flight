@@ -83,6 +83,8 @@ copy resets it to 1 on purpose, #115.)
 
 ## How it was measured
 
+The full method, step by step, with a snippet to reproduce it: [`game-air/methodology.md`](game-air/methodology.md).
+
 `dev/airsweep.py` (it holds the vehicle with gravity 0, teleports it with `setPositionRotation`, waits 0.15 s and
 reads). Data in `docs/game-air/`: `sweep-0C.csv`, `sweep-15C.csv`, `sweep-30C.csv` (100 to 13,000 m every 100 m,
 smallgrid, sea-level temperature set with `core_environment.setTemperatureProfile({averageC = …})`) and
