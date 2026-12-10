@@ -55,10 +55,11 @@ local function run(req)
     -- anything jsonEncode refuses as tostring)
     local chunk = string.format([[
 local src, n = %q, %d
-local f, err = loadstring('return ' .. src, 'vremote')
-if not f then f, err = loadstring(src, 'vremote') end
+local f, err1 = loadstring('return ' .. src, 'vremote')
+local err2
+if not f then f, err2 = loadstring(src, 'vremote') end
 local r
-if not f then r = { ok = false, v = 'compile: ' .. tostring(err) }
+if not f then r = { ok = false, v = 'compile: as an expression: ' .. tostring(err1) .. '; as statements: ' .. tostring(err2) }
 else
   local res = { pcall(f) }
   r = { ok = res[1], v = res[2] }
