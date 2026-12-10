@@ -15,8 +15,10 @@ return {
   rollSign = 1,
   pitchSign = -1,
   gains = {
-    -- ki 0.004 overshot a 25 deg bank to about 30-33 (2026-12-10)
-    roll = { kp = 0.012, ki = 0.002, kd = 0.004 },
+    -- ki 0.004 overshot a 25 deg bank to about 30-33 (2026-12-10). kp 0.012 / ki 0.002 / kd 0.004 lagged the bank
+    -- target by 4-5 deg rolling out, so the integrator wound up and carried the bank past it: the plane hung 3 deg
+    -- short of the heading for 10-15 s and overshot 25 deg to 29 rolling in. More kp, less ki: no overshoot (#122)
+    roll = { kp = 0.03, ki = 0.001, kd = 0.006 },
     pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
     vs = { kp = 1.0 },
     speed = { kp = 1.0, kd = 3 },   -- (the low speed protection, not SPD)
