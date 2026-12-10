@@ -1,0 +1,32 @@
+-- Boeing 737-100 (vehicle '737_100', mod bcnz_737_100.zip from the BeamNG forum). No airplaneSurfaces: lift comes
+-- from jbeam triangle aero, and its input_actions.json sets electrics.roll / pitch / yaw straight from the bindings;
+-- the control surface hydros read roll / pitch / yaw_smoother and nothing rewrites them every frame (held), like the
+-- Spitfire. "Ailerons Right" sets roll = +VALUE: rollSign 1. The action titled "Pitch Up" (named pitch_down) sets
+-- pitch = -VALUE: pitchSign -1. The mod's action names and titles disagree, so both signs are unverified in flight.
+-- Starting values, to be tuned in game: an airliner, heavier and slower to answer than our other planes, with a slow
+-- elevator (hydro inRate 0.5) (fields: default.lua; notes: 737_100.md; #113).
+-- Throttle: boe_lua.lua keeps the lever in electrics.throttle737 (0..1) and copies it to throttle every frame (0 in
+-- reverse thrust), moved by throttleup / throttledown from the keys; a throttle axis writes throttle737 directly.
+return {
+  name = 'Boeing 737-100',
+  controls = { roll = 'roll', pitch = 'pitch', held = true },
+  throttle = { lever = { 'throttle737' }, pilot = { 'throttleup', 'throttledown' } },
+  rollSign = 1,
+  pitchSign = -1,
+  gains = {
+    roll = { kp = 0.012, ki = 0.004, kd = 0.004 },
+    pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
+    vs = { kp = 1.0 },
+    speed = { kp = 1.0, kd = 3 },
+  },
+  hdgGain = 1.0,
+  altGain = 0.1,
+  limits = {
+    -- airliner-like: gentle bank and bank rate, small vertical speeds. Speeds (m/s) from the mod's published ones:
+    -- stall 115 kt, takeoff 140 kt, cruise 200 kt. minIas 72 = 140 kt (engage once flying), protectIas 75 = 146 kt
+    -- (about 1.25 x stall: the vertical modes give way to speed below it)
+    bank = 25, pitchUp = 12, pitchDown = -8, bankRate = 3, maxVs = 8,
+    authority = 0.5, rate = 1.0, integrator = 0.3, override = 0.3,
+    tripBank = 45, tripPitch = 25, minIas = 72, protectIas = 75, stopIas = 30,
+  },
+}
