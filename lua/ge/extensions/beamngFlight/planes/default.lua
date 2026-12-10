@@ -16,7 +16,9 @@
 --   throttle                (optional) the auto-throttle's mapping (SPD; omitted: no SPD for this plane): lever (the
 --                           electrics that hold the throttle lever, all set to the same value), min / max (its range,
 --                           default 0..1), pilot (electrics that show the pilot moving the throttle), controller +
---                           pilotFields (a controller's fields that do). Moving the throttle disconnects SPD only.
+--                           pilotFields (a controller's fields that do), held (true: nothing but the pilot and SPD
+--                           writes the lever, so the lever moving away from where SPD left it is the pilot, e.g. a
+--                           throttle axis bound straight to it). Moving the throttle disconnects SPD only.
 --   gains.speedHold         (optional) SPD: kp (throttle per m/s of IAS error), ki (per m/s-second); default 0.04 / 0.008;
 --                           kd (per m/s² of the smoothed speed trend), default 0.08
 --   rollSign, pitchSign     the electrics sign that rolls right / raises the nose (pitchSign nil: vertical modes off,

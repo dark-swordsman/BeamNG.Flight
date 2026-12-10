@@ -6,11 +6,12 @@
 -- Starting values, to be tuned in game: an airliner, heavier and slower to answer than our other planes, with a slow
 -- elevator (hydro inRate 0.5) (fields: default.lua; notes: 737_100.md; #113).
 -- Throttle: boe_lua.lua keeps the lever in electrics.throttle737 (0..1) and copies it to throttle every frame (0 in
--- reverse thrust), moved by throttleup / throttledown from the keys; a throttle axis writes throttle737 directly.
+-- reverse thrust), moved by throttleup / throttledown from the keys; a throttle axis writes throttle737 directly, so
+-- the lever is held: moving the axis disconnects SPD.
 return {
   name = 'Boeing 737-100',
   controls = { roll = 'roll', pitch = 'pitch', held = true },
-  throttle = { lever = { 'throttle737' }, pilot = { 'throttleup', 'throttledown' } },
+  throttle = { lever = { 'throttle737' }, pilot = { 'throttleup', 'throttledown' }, held = true },
   rollSign = 1,
   pitchSign = -1,
   gains = {

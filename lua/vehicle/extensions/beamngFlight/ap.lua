@@ -155,8 +155,13 @@ local function atStop(reason, tell)
   if tell ~= false then report('atOff', reason) end
 end
 
--- the pilot moving the throttle: any of the profile's pilot electrics or controller fields away from zero
+-- the pilot moving the throttle: any of the profile's pilot electrics or controller fields away from zero; and with
+-- throttle.held (nothing but the pilot and us writes the lever, e.g. a throttle axis bound straight to it), the lever
+-- no longer where we left it last frame. A throttle axis only sends a value when it moves, so before this it set the
+-- lever once and SPD put it straight back (737-100, 2026-12-10). Moving the throttle disconnects SPD, as with the keys.
+local HELD_LEVER_TOLERANCE = 0.01
 local function throttlePilot(t)
+  if t.held and at.on and abs(leverNow(t) - at.lever) > HELD_LEVER_TOLERANCE then return true end
   for _, e in ipairs(t.pilot or {}) do if abs(tonumber(electrics.values[e]) or 0) > 0.05 then return true end end
   local c = t.controller and controller.getController(t.controller)
   for _, f in ipairs(t.pilotFields or {}) do if c and abs(tonumber(c[f]) or 0) > 0.05 then return true end end
