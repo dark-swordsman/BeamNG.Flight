@@ -302,6 +302,13 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
 - (2026-12-10) Far from the map's origin the physics shakes: in the sandbox (no BeamNG.Earth rebase) the 737-100 at
   about 130 km out (y −130,255 m) shook violently, visually and in its structure (floating-point precision). Fly
   long tests back and forth over a plain map, or over BeamNG.Earth, which moves the origin along with the plane.
+- (2026-12-10, #115) The game's air gets thinner with height than the standard atmosphere's, though its
+  temperature follows it exactly. Relative density read in flight (sandbox, 15 °C at sea level) against the ISA's:
+  12,095 ft 0.646 (ISA 0.691), 20,000 ft 0.457 (0.533), 28,000 ft 0.340 (0.402), 32,000 ft 0.282 (0.347): 6% thinner
+  at 12,000 ft, 19% at 32,000 ft. So the game at 32,000 ft has the density of the ISA at about 36,000 ft (20,000 ft:
+  about 24,400). Its pressure doesn't fit either: 34.3 kPa at 32,000 ft (ISA 27.5) with 224.6 K, which by the gas law
+  would be 0.53 kg/m³, but `getAirDensity()` gives 0.344. Aero forces and anything using `getRelativeAirDensity`
+  (an engine's density cut, our IAS) see the thinner air, so a plane flies as if higher than its altitude says.
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
