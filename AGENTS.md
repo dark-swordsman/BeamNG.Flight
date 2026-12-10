@@ -125,7 +125,7 @@ the corrections live (per plane, in our mod, or a mod of their own) is #124.
 - Dev tools: `dev/beamng_flight_dev/` is a separate, development-only mod (linked as
   `<user folder>/mods/unpacked/beamng_flight_dev`; never released: `dev/` isn't a game folder). Its UI app "Mod Dev
   Tools" reloads single GE or vehicle extensions of our mods with a click and has testing switches (infinite fuel,
-  autopilot trace, cabin filter, BeamNG.Earth CPUs: `beamngFlightDev_tools`; a flight recorder for test flights, `beamngFlightDev_recorder`, charts at `/flight` and summaries by `dev/flightlog.py`, docs/TESTING.md; the CPU cap goes through `dev/cpucap.py`, which
+  autopilot trace, cabin filter, BeamNG.Earth CPUs: `beamngFlightDev_tools`; a flight recorder for test flights, `beamngFlightDev_recorder`, charts at `/flight` and summaries by `dev/flightlog.py`; a test pilot that flies scripted test plans through our autopilot without dark, `beamngFlightDev_testpilot` with plans in `dev/testplans/`; both in docs/TESTING.md; the CPU cap goes through `dev/cpucap.py`, which
   `dev/earth.sh` starts along with BeamNG.Earth). `beamngFlightDev_web` serves a debug page for a browser on the same machine,
   `http://127.0.0.1:51918/` (the live flight state as a tree; `/state.json` for scripts). Its GE extension `beamngFlightDev_remote`
   takes commands from `dev/remote.py` (UDP, 127.0.0.1 only): reload our code yourself after an edit

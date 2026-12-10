@@ -16,19 +16,49 @@ releases"), before asking dark to look. Script what a script can check; dark jud
 ## Flight tests (#120)
 
 - The flight recorder (`beamngFlightDev_recorder`) writes a CSV per recording, in game time, to `<user folder>/beamng_flight_dev/flights/`:
-  our flight fields (SI), autopilot modes, throttle, rpm, brakes, fuel, air density and temperature, mass, and extra
+  our flight fields (SI), autopilot modes and bugs, throttle, rpm, brakes, fuel, air density and temperature, mass, and extra
   electrics per plane (its `EXTRAS` table, or `start({ extras = {...} })`). Start / stop: Mod Dev Tools ("Flight
   recorder"), the page below, or `python3 dev/remote.py lua 'return beamngFlightDev_recorder.start({ rate = 10, label = "climb" })'`
   / `...stop()`.
 - `http://127.0.0.1:51918/flight`: record / stop with a label and rate, and a recording as charts (live while it
   records; hover for values, drag to zoom, double-click for all).
 - `python3 dev/flightlog.py [file]` (newest by default; `--list`): takeoff roll, climb rate per 1,000 ft band, level
-  stretches with the speed and how fast it's still changing. Read it after a test flight instead of the raw CSV.
+  stretches with the speed and how fast it's still changing, and per test-pilot stage the step response against the
+  bug (overshoot, settling time, swing period). Read it after a test flight instead of the raw CSV.
 - The game's air (#126): `python3 dev/airsweep.py [FROM TO STEP]` holds the player's vehicle (gravity 0), teleports
   it through the heights and prints density, pressure and temperature as CSV, then puts it back; `--check` compares
   a few heights with the model in docs/game-air.md (after a BeamNG update: did the air change?). Not mid-flight. To
   fly at other sea-level temperatures: `core_environment.setTemperatureProfile({ averageC = 0 })`, undo with
   `core_environment.resetTemperatureProfile()` (`be:setSeaLevelTemperatureK` alone is overwritten every frame).
+
+## Test pilot: scripted flights without dark (#123)
+
+The dev mod's `beamngFlightDev_testpilot` flies a test plan through our own autopilot, so an agent can run a flight
+test (an autopilot step test, a climb, a steady-speed check) while dark is away. How it works, in detail: the top
+comment of `dev/beamng_flight_dev/lua/ge/extensions/beamngFlightDev/testpilot.lua`. The plan format and the plans
+there: `dev/testplans/README.md`.
+
+- **Where:** a plain sandbox map (smallgrid), the plane spawned at the origin. Not over BeamNG.Earth (its rebases move
+  the origin the turn-back steers to).
+- **Run:** `python3 dev/remote.py plan start dev/testplans/<plan>.json`, then `plan status`, `plan skip` (the stage
+  it's in), `plan stop`. Or watch on `http://127.0.0.1:51918/flight`: a bar with the stage, what it waits for and its
+  time against its limit, an expandable list of all stages and how each went, Skip and Stop; dashed lines on the
+  charts where each stage begins.
+- **The start** is a cruise start: the plane is placed in the air 30 km back from the origin (`behind_km`) at the
+  plan's height, heading and speed, and the autopilot holds it (HDG, ALT, SPD). Not flying within 30 s: the vehicle
+  is reset (spawn point, no speed, repaired) and the plan stops with the reason.
+- **Guards** stop the plan and leave the autopilot holding altitude at the start's speed: too slow (the profile's
+  `protectIas`), too fast, bank / pitch past the profile's trip limits, too low, damage, the autopilot disconnecting.
+- **Turn-back** at 60 km from the origin (`radius_km`; the physics shakes far out, docs/QUIRKS.md): a turn toward the
+  origin that ends on the bearing to it. To test the turn-back itself, start near it:
+  `dev/testplans/turnback.json` starts 55 km out flying away.
+- **Results:** the recorder runs for the whole plan (label = the plan's name), with a `stage` column;
+  `python3 dev/flightlog.py` summarizes each stage. The log (`testpilot:` lines) says when each stage ended, gave up
+  (`max_s`) or was skipped, and why a plan stopped.
+- **Long runs:** a plan takes as long as its stages (game time; the game can't run faster than real time). Wait for
+  it in a background loop on `plan status` rather than polling by hand. A reload of the dev mod's test pilot ends a
+  running plan; reload `beamngFlightDev_web` freely (the page is read from disk on each request).
+- Before a plan: nobody else flying the plane (it moves it); infinite fuel (Mod Dev Tools) for long ones.
 
 ## Faking and driving
 
