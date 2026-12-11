@@ -10,11 +10,10 @@
   <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
 </p>
 
-A BeamNG.drive mod that adds a flight-sim experience to plane mods.
+A BeamNG.drive mod that adds a flight-sim experience.
 
-Made for flying over [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)'s real-world terrain, and meant to
-work with any plane mod that uses the game's `airplaneSurfaces` controller. BeamNG's own physics flies the plane; this
-mod adds what's around it.
+Made for flying over [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)'s real-world terrain, and intended to
+work with most airplane mods in BeamNG.drive.
 
 > [!IMPORTANT]
 > **Unofficial.** BeamNG.Flight is a fan-made mod. It isn't affiliated with, endorsed by or supported by BeamNG GmbH
@@ -28,18 +27,6 @@ mod adds what's around it.
 <img width="2495" height="1350" alt="image" src="https://github.com/user-attachments/assets/81478125-7d05-44c2-9f32-8052e80b31df" />
 
 ## Status
-
-What works so far:
-
-| Area | State | What works |
-|---|---|---|
-| Instruments (PFD) | ✅ Works | Attitude, airspeed, altitude, vertical speed, heading, AoA, g, radar altitude, course deviation |
-| Autopilot | ✅ Basic | ROL, HDG, NAV, PIT, VS, ALT, SPD (auto-throttle); low speed protection; per-plane profiles |
-| Airports | ✅ Works | Nearest airports, direct-to, airport info (OurAirports); runway, approach and PAPI lights in the world |
-| Nav unit (MFD) | ✅ Works | Moving map, flight plan, saved plans, nearest, direct-to, info, system setup; day / night themes |
-| Navigation | ✅ Works | Flight plans along great-circle legs, NAV coupling, CDI |
-| Real autopilot modes | ⏳ Next | NAV armed / capture, ALT hold with preselect capture, FLC |
-| Approaches | ⏳ Planned | Synthetic 3° glide path, approach mode |
 
 Planes: flown mostly in the [Strato HMX 920](https://www.beamng.com/resources/40510/) and the [CL-215](https://www.beamng.com/resources/34582/); autopilot profiles also for the
 [Avro Arrow](https://www.beamng.com/resources/2570/) and the [Spitfire](https://www.beamng.com/resources/31314/).
