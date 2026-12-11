@@ -34,3 +34,9 @@ later the HSI, headings and runways). Started 2026-12-09.
   the Multiexport tip (an export path for the native format) used in the player guide; and that Little Navmap keeps
   unsaved changes in a temporary file, `little_navmap.lnmpln` in its settings folder ("Files" manual page), the
   likely way into a live plan later.
+- **Little Navmap user manual, "Flight Plan Formats"**, 45.4 and 45.5.42 "GPX",
+  <https://www.littlenavmap.org/manuals/littlenavmap/release/latest/en/FLIGHTPLANFMT.html>: "Procedure waypoints
+  are excluded from most file formats by default, except for GPX"; GPX holds "a simple waypoint list of the flight
+  plan". A real export (Little Navmap 3.2.4 beta, 2026-12-10) has the route as `<rte>` / `<rtept lat lon>` with
+  `<ele>` in metres, `<name>` the ident and `<desc>` the type (Airport, Intersection, VOR, User for runway and
+  intercept points), the cruise altitude in the route's `<desc>` ("... at 32500 ft, IFR").

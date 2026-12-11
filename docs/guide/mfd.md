@@ -84,7 +84,7 @@ plan. Save it again in Little Navmap and the new version loads next time; the fi
 - **On Linux, name the file in lowercase** (e.g. `kykm-cylw.lnmpln`). The game can't open a file with capital letters
   in its name there (a known limit of BeamNG on Linux): it shows in the list as "unreadable" with that reason. Or
   let a script do it: [lnm-plans-to-beamng.py](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/extras/lnm-plans-to-beamng.py)
-  (Python 3) copies the plans from Little Navmap's own folder (`~/Documents/Little Navmap Files/Flight Plans` unless
+  (Python 3) copies the plans (and GPX exports, also from folders inside it) from Little Navmap's own folder (`~/Documents/Little Navmap Files/Flight Plans` unless
   you give `--from`) into the plans folder under lowercase names, leaving yours as they are. Run it once after
   saving, or keep `python3 lnm-plans-to-beamng.py --watch` running and every plan you save shows up on PLANS. Not
   needed on Windows.
@@ -92,6 +92,10 @@ plan. Save it again in Little Navmap and the new version loads next time; the fi
   Navmap gave it. **Departure and arrival procedures** (SID, STAR, approach) and **alternates** are left out for now:
   a message says which. Fly them by hand, or add their waypoints in Little Navmap.
 - The plan's cruise altitude and the altitudes at each waypoint are kept, for later: nothing uses them yet.
+- **To fly the procedures now (a stopgap that may go away later):** in Little Navmap, also export the plan as GPX
+  (File, Export Flight Plan as GPX) into the same folder. GPX is the one export that includes the SID, STAR and
+  approach waypoints. It shows on PLANS marked **GPX** and flies them as plain waypoints: no altitude or speed
+  restrictions, holds or arcs. Once the mod has its own procedure data this may no longer be supported.
 
 ## NRST
 

@@ -84,6 +84,11 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
   Procedures and alternates are left out with a message. The catalog names its entries by file, so LOAD / DEL send
   the file; an unreadable file is listed with why. File names must be lowercase on Linux (QUIRKS). Other sources
   (SimBrief #100) add a reader to `planfiles.formats` returning the same shape. Live from Little Navmap: #136.
+- GPX routes (2026-12-10, a stopgap: dark, "a backup extra feature that probably won't be supported in the long
+  term"): Little Navmap's GPX export is the one with the procedure waypoints, so `planfiles.lua` reads GPX routes
+  (`<rte>`, tagged GPX) too: SIDs / STARs / approaches flown as plain waypoints, no restrictions. Expected to go when
+  procedures come from real data (#39). For Linux players, `extras/lnm-plans-to-beamng.py` copies `.lnmpln` and
+  `.gpx` files in under lowercase names.
 
 ## Data
 

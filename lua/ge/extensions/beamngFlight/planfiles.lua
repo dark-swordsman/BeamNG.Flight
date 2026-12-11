@@ -1,4 +1,4 @@
--- Flight plan files from other programs (#101), read into our plan shape. A file the player saves in our plans folder
+-- Flight plan files from other programs (#101: Little Navmap's .lnmpln, and GPX), read into our plan shape. A file the player saves in our plans folder
 -- (nav.lua's PLANS_DIR) shows up in the PLANS catalog, the navigator's stored plans, next to our own JSON plans and
 -- loads like one. The file itself is never changed. Its name must be lowercase (docs/QUIRKS.md, 2026-12-10).
 --
@@ -12,6 +12,12 @@
 -- carries its own lat / lon, so no navigation database is needed. Procedures (SID, STAR, approach) are only named in
 -- the file, their waypoints aren't in it ("procedure waypoints are never included"), and alternates aren't part of
 -- the route: both are left out and listed in notes. LATER: load procedures once we have procedure data (#39).
+--
+-- GPX (.gpx), a stopgap (dark, 2026-12-10: an extra that may not stay once we have procedure data, #39): Little
+-- Navmap's GPX export is the one format that includes the procedure waypoints, with positions (manual, "Flight Plan
+-- Formats"), so a plan exported as GPX flies its SID / STAR / approach as plain waypoints: no altitude or speed
+-- restrictions, holds, arcs or heading legs. Reads the first route (<rte> / <rtept lat lon><ele (m)><name><desc>)
+-- of any GPX file; tracks (<trk>, a flown trail) aren't plans and are refused.
 
 local M = {}
 
@@ -80,10 +86,43 @@ local function parseLnm(xml)
   return out
 end
 
+local GPX_KIND = { Airport = 'airport', VOR = 'vor', NDB = 'ndb', Intersection = 'fix', Waypoint = 'fix', User = 'user' }
+local M_TO_FT = 1 / 0.3048
+
+local function parseGpx(xml)
+  local ok, doc = pcall(slaxdom.dom, slaxdom, xml, { simple = false })
+  if not ok or not doc or not doc.root then return nil, 'not readable as XML: ' .. tostring(doc) end
+  if doc.root.name ~= 'gpx' then return nil, 'not a GPX file (root ' .. tostring(doc.root.name) .. ')' end
+  local rte = child(doc.root, 'rte')
+  if not rte then return nil, 'no route in the file (a GPX track is a flown trail, not a plan)' end
+
+  local out = { waypoints = {}, notes = {} }
+  -- Little Navmap puts the cruise altitude in the route's description: "... at 32500 ft, IFR"
+  out.cruiseFt = tonumber((text(child(rte, 'desc')) or ''):match(' at (%d+) ft'))
+  for _, p in ipairs(children(rte, 'rtept')) do
+    local lat, lon = tonumber(p.attr.lat), tonumber(p.attr.lon)
+    local ident = text(child(p, 'name'))
+    if not (lat and lon) or math.abs(lat) > 90 or math.abs(lon) > 180 then
+      out.notes[#out.notes + 1] = 'skipped point ' .. tostring(ident or #out.waypoints + 1) .. ' (no valid position)'
+    else
+      local kind = GPX_KIND[text(child(p, 'desc')) or ''] or 'fix'
+      local ele = tonumber(text(child(p, 'ele')))
+      local ft = ele and ele * M_TO_FT
+      ident = ident or string.format('WPT%02d', #out.waypoints + 1)
+      out.waypoints[#out.waypoints + 1] = { kind = kind, ident = ident, name = ident, lat = lat, lon = lon,
+        elevFt = kind == 'airport' and ft or nil, altFt = kind ~= 'airport' and ft or nil }
+    end
+  end
+  if #out.waypoints == 0 then return nil, 'no route points in the file' end
+  out.notes[#out.notes + 1] = 'procedures (if any) flown as plain waypoints, without restrictions'
+  return out
+end
+
 -- the formats we read, by file extension (lowercase); each takes the file's text and returns the shape above, or
 -- nil and why not
 M.formats = {
   lnmpln = { label = 'LNM', parse = parseLnm },
+  gpx = { label = 'GPX', parse = parseGpx },   -- (a stopgap: see the top)
 }
 
 -- a file's extension, if it's one we read

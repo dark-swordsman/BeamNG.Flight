@@ -4,7 +4,8 @@
 BeamNG.drive on Linux can't open a file with capital letters in its name in its user folder (it looks names up in
 lowercase), and Little Navmap names plans like "IFR Denver (KDEN) to Aspen (KASE).lnmpln". This copies each
 .lnmpln from Little Navmap's folder into BeamNG.Flight's plans folder as "ifr denver (kden) to aspen (kase).lnmpln",
-where the MFD's PLANS page lists it. Your files in Little Navmap's folder are never changed; a copy is only
+where the MFD's PLANS page lists it. GPX exports (.gpx) are copied too, from the folder and the folders directly
+inside it (e.g. a GPX folder): they're the one export with the procedure waypoints (a stopgap in BeamNG.Flight). Your files in Little Navmap's folder are never changed; a copy is only
 rewritten when its plan changed, and nothing is ever deleted.
 
 Not needed on Windows, or on Linux when BeamNG's user folder is on a case-insensitive (ext4 casefold) file system.
@@ -26,6 +27,7 @@ import time
 warned = set()   # name clashes already reported (watch mode would repeat them every pass)
 
 WATCH_EVERY_S = 2
+EXTENSIONS = ('.lnmpln', '.gpx')
 
 
 def default_from():
@@ -39,21 +41,31 @@ def default_to():
 
 def copy_all(src_dir, dst_dir, quiet=False):
     """Copy new or changed plans; returns how many were copied."""
+    found = []   # (path, file name): plans in the folder, and in the folders directly inside it
     try:
-        names = sorted(n for n in os.listdir(src_dir) if n.lower().endswith('.lnmpln'))
+        for entry in sorted(os.scandir(src_dir), key=lambda e: e.name):
+            if entry.is_dir():
+                try:
+                    found += [(os.path.join(entry.path, n), n) for n in sorted(os.listdir(entry.path))]
+                except OSError:
+                    pass
+            else:
+                found.append((entry.path, entry.name))
     except OSError as e:
         print(f'cannot read {src_dir}: {e}', file=sys.stderr)
         return 0
     seen, copied = {}, 0
-    for name in names:
+    for src, name in found:
+        if not name.lower().endswith(EXTENSIONS):
+            continue
         low = name.lower()
         if low in seen:
-            if name not in warned:
-                warned.add(name)
-                print(f'skipped "{name}": same lowercase name as "{seen[low]}"', file=sys.stderr)
+            if src not in warned:
+                warned.add(src)
+                print(f'skipped "{src}": same lowercase name as "{seen[low]}"', file=sys.stderr)
             continue
-        seen[low] = name
-        src, dst = os.path.join(src_dir, name), os.path.join(dst_dir, low)
+        seen[low] = src
+        dst = os.path.join(dst_dir, low)
         try:
             if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
                 continue
