@@ -21,7 +21,8 @@ The agreed order (dark); take the top one, drop it when closed.
    `extras/lnm-plans-to-beamng.py`). Next, order to weigh with dark: #100 SimBrief (same importer,
    `planfiles.formats`), waypoints and fixes (#39 nav data), SIDs, STARs, coded departure routes and other procedure
    / route data (no issue yet), #54 FMS vertical. Later: #136 the plan live from Little Navmap, #138 the plane on
-   its map. Also filed: #137 the 737's FLC oscillates (bug), #135 dev branch and CI.
+   its map. Also filed: #137 the 737's FLC oscillates (bug; check #117 first), #135 dev branch and CI,
+   #139 line up on a runway from the game (basic #103; dark feels the need now).
 3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a
    job: ARCHITECTURE.md "Frame time". #61 ATIS done 2026-12-09; #108 voice quality on real messages, later.)
