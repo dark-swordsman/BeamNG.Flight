@@ -59,6 +59,20 @@ https://ntrs.nasa.gov/api/citations/19730009310/downloads/19730009310.pdf
 **[AIRBUS-RUDDER]** Airbus, "Use of Rudder", *Safety First* (April 2025). Primary, one maker's current airliners (the
 maker's own safety magazine, not a manual). https://safetyfirst.airbus.com/use-of-rudder/
 
+**[A300-NTSB]** Airbus A300-600 documents in the NTSB public docket of the American Airlines 587 accident (2001),
+DCA02MA001, https://data.ntsb.gov/Docket/?NTSBNumber=DCA02MA001. Primary: Airbus's own manual pages and system
+presentations, entered as evidence. The accident came from large alternating rudder inputs by the crew, not from
+the yaw damper; these pages describe the aircraft as designed (an early-1980s design, pre-accident). Downloads only
+with the docket page as referrer (a plain link answers an empty file). The ones we use:
+- Exhibit 9-B, *A300-600 Yaw Damper System Overview* (Airbus presentation, December 2001), p. 2: the yaw damper
+  computer's block diagram.
+- Exhibit 9-C, *A300-600 Yaw Autopilot System Overview* (Airbus presentation, May 2002), p. 4: the autopilot's yaw
+  inner loop.
+- Operations 2, attachment R, *Excerpts from the A300-600 FCOM Volume 1*, PDF p. 12 "Yaw damper" (a scan; our text
+  copy is OCR).
+- Operations 2, attachment N, *FCOM Bulletin 15/1, Use of Rudder on Transport Category Airplanes* (written after the
+  accident), pp. 2-4.
+
 ## What we took
 
 Mode display
@@ -140,5 +154,17 @@ Yaw damper and turn coordination (#4; read 2026-12-10, not built yet)
 - Today's airliners: yaw damping and turn coordination are automatic in normal flight; the flight control computers
   add them to the rudder, and pilots use the rudder in flight only for an engine failure (until trimmed) and
   crosswind landings. [AIRBUS-RUDDER].
-- Not found: a primary source on an airliner's operating manual description (an A300-600 operating manual excerpt
-  sits in an NTSB docket, data.ntsb.gov docket document 40167049, but it didn't download by script).
+- An airliner's yaw damper computer: turn coordination + yaw damping + engine failure compensation summed into one
+  rudder command, scaled by a gain of 10 up to 165 kt CAS and 10 x (165 / CAS)^2 above (4.4 at 250 kt), then rate
+  limited to +/-39 deg/s, into a servo that moves the rudder without moving the pedals. [A300-NTSB] exhibit 9-B p. 2;
+  FCOM vol. 1 p. 12 (no pedal feedback).
+- Its functions: Dutch roll damping, always; turn coordination when the pilot flies with enough wheel deflection, but
+  not with the autopilot engaged in command, flaps at 40 deg or a stall warning; yaw compensation for an engine
+  failure with the autopilot in takeoff or go-around mode. Two systems, one active and one standby. [A300-NTSB] FCOM
+  vol. 1 p. 12.
+- With the autopilot engaged its own yaw channel works the rudder from the bank error and roll rate, switched in
+  only with slats out (approach, land, go-around), its gains 0.3 in cruise to about 2.5-3.5 for land / go-around.
+  [A300-NTSB] exhibit 9-C p. 4.
+- Pilots: the rudder isn't used for Dutch roll, even with both yaw dampers lost (yaw damper and the plane's own
+  damping are enough); turn coordination by rudder only when both yaw dampers are lost. [A300-NTSB] FCOM bulletin
+  15/1 pp. 2-3.
