@@ -9,13 +9,13 @@ The mod counts a vehicle as a plane if it uses the game's `airplaneSurfaces` con
 the mod has a **profile** for it. A profile is a small file describing how that plane's controls work, so the
 autopilot can fly it.
 
-| Plane (vehicle name) | Instruments | Autopilot lateral (ROL, HDG, NAV) | Vertical (PIT, ALT, VS, FLC) | SPD |
-|---|---|---|---|---|
-| [Strato HMX 920](https://www.beamng.com/resources/40510/) (`aerobatic`) | ✅ | ✅ | ✅ | ✅ |
-| [Canadair CL-215](https://www.beamng.com/resources/34582/) (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) |
-| [Avro Arrow](https://www.beamng.com/resources/2570/) (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ |
-| [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ |
-| Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) |
+| Plane (vehicle name) | Instruments | Autopilot lateral (ROL, HDG, NAV) | Vertical (PIT, ALT, VS, FLC) | SPD | YD (yaw damper) |
+|---|---|---|---|---|---|
+| [Strato HMX 920](https://www.beamng.com/resources/40510/) (`aerobatic`) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Canadair CL-215](https://www.beamng.com/resources/34582/) (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) | ❌ (rudder not checked yet) |
+| [Avro Arrow](https://www.beamng.com/resources/2570/) (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ | ❌ (rudder not checked yet) |
+| [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ | ❌ (rudder not checked yet) |
+| Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
 
 A plane's name links to its mod page. In the game (the MFD's HELP page), clicking it opens the mod in the game's own
 mod repository, where you can subscribe to it.

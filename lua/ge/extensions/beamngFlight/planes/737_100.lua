@@ -10,10 +10,15 @@
 -- the lever is held: moving the axis disconnects SPD.
 return {
   name = 'Boeing 737-100',
-  controls = { roll = 'roll', pitch = 'pitch', held = true },
+  -- "Yaw Right" sets yaw = +VALUE: yawSign 1 (#4); its rudder hydros read yaw_smoother, a smoothed copy of yaw. yaw also
+  -- steers the nose wheel (boe_lua.lua: steer = yaw), on the ground only, where the autopilot is off.
+  controls = { roll = 'roll', pitch = 'pitch', yaw = 'yaw', held = true },
   throttle = { lever = { 'throttle737' }, pilot = { 'throttleup', 'throttledown' }, held = true },
   rollSign = 1,
   pitchSign = -1,
+  yawSign = 1,
+  yawRefIas = 85,   -- m/s (165 kt): the yaw damper's gains as below up to this speed, scaled by (85 / IAS)^2 above,
+                    -- the A300-600's schedule (docs/references/autopilot.md)
   gains = {
     -- ki 0.004 overshot a 25 deg bank to about 30-33 (2026-12-10). kp 0.012 / ki 0.002 / kd 0.004 lagged the bank
     -- target by 4-5 deg rolling out, so the integrator wound up and carried the bank past it: the plane hung 3 deg
@@ -27,6 +32,7 @@ return {
     -- Picked in a simulator fitted to the step-test recordings (#122): more proportional, less integral. Interim until
     -- SPD targets engine speed (N1) instead of the lever (#127); retune after that.
     speedHold = { kp = 0.12, ki = 0.004, kd = 0.1 },
+    yaw = { kr = 0.1, ks = 0, washout = 2 },
   },
   altGain = 0.1,
   limits = {
@@ -46,7 +52,7 @@ return {
     bank = 25, pitchUp = 12, pitchDown = -8, bankRate = 3, maxVs = 8,
     -- No pitch trim in the mod (none of its input actions), so the steady nose-up elevator has to come from us, as on
     -- the Arrow: 0.5 / 0.3 sat at its limit holding 2-3 deg of pitch at 155 kt (2026-12-10)
-    authority = 0.9, rate = 1.0, integrator = 0.8, override = 0.3,
+    authority = 0.9, yawAuthority = 0.3, rate = 1.0, integrator = 0.8, override = 0.3,
     tripBank = 45, tripPitch = 25, minIas = 57, protectIas = 67, stopIas = 30,
   },
 }

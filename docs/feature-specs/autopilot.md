@@ -11,6 +11,29 @@ UI panel and from key bindings; shown on the PFD.
 - Vertical: **PIT**, **ALT**, **VS**, **FLC**, and **ALTS** (the level-off), below.
 - Modes can be **armed** (white on the PFD): waiting to take over by themselves. **Active** modes are green. When an
   armed mode takes over it moves into the active column and flashes for 10 s.
+- **YD**, the yaw damper (#4, 2026-12-10), a separate function like SPD. Below.
+
+## Yaw damper (YD, #4, 2026-12-10)
+
+Follows real units (`docs/references/autopilot.md`, "Yaw damper and turn coordination", and the G1000 guide's
+pp. 439-441 on engaging it).
+
+- **Engaging:** AP engages the autopilot and the yaw damper together; YD engages the yaw damper alone. AP pressed
+  again turns off the autopilot only; YD pressed while on turns off both. The autopilot disconnecting by itself (the
+  pilot's stick, attitude limits) leaves the yaw damper on.
+- **Turns off by itself:** IAS below `stopIas` (landed), a vehicle reset, no keep-alive from GE for 0.5 s. The pilot's
+  rudder doesn't disconnect it; their input stays in, ours is added on top.
+- **PFD:** green `YD` beside `AP` in the AP column (alone there when the AP is off); an amber `YD` flashing for 5 s
+  after it turns off.
+- **How it flies** (vehicle side, `ap.lua`): rudder = scale × (`ks` × sideslip − `kr` × washed-out yaw rate), limited
+  to `yawAuthority`, low-passed and rate limited like the other commands. The washout (a high-pass, `washout` s) lets
+  a steady turn's yaw rate through so the damper doesn't fight turns. scale = min(1, (`yawRefIas` / IAS)²), as the
+  A300-600's yaw damper gain. The yaw rate is the probe's, the forward vector's swing toward the right wing.
+- **Per plane:** `yawSign` (nil: no YD, button dimmed), `controls.yaw` (default `rudder`), `yawRefIas`, `gains.yaw`.
+  Tuned on the 737-100 by a rudder kick (dev/testplans/737-yaw.json): `kr` 0.1, `ks` 0 halved the Dutch roll's
+  settling time (19 s to 8.6 s); `ks` 0.05 made it worse (26 s), and `kr` 0.2 too (12 s). The Strato: `kr` 0.05,
+  `ks` 0.05; its steady trim slip (0.8°) stays, since a yaw damper doesn't trim (#132).
+- **Not done:** rudder trim (#132); engine-failure yaw compensation (real units do it in takeoff / go-around only).
 
 ## Modes in detail (#40, #42, 2026-12-06)
 
@@ -85,8 +108,8 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
   correction from the VS error). Commands are limited (`authority`), low-passed (0.15 s: attitude and AoA jitter
   made the CL-215's elevator buzz) and rate limited (`rate`), then **added** to
   `electrics.aileron / elevator` in the extensions' `updateGFX` hook: after `airplaneSurfaces` wrote stick + trim
-  there, before `hydros` read it (lua/vehicle/main.lua order). The pilot's input stays in; trim is untouched. No
-  rudder yet.
+  there, before `hydros` read it (lua/vehicle/main.lua order). The pilot's input stays in; trim is untouched. The
+  rudder is the yaw damper's (above).
 - `lua/ge/extensions/beamngFlight/planes/<jbeam model>.lua`: per-plane profile: `rollSign`, `pitchSign` (the sign
   that makes the nose go up: Strato −1, CL-215 +1), gains, limits. No profile: lateral modes only ("no profile for
   <model>").
@@ -94,11 +117,11 @@ Follows real units (`docs/references/autopilot.md`); deliberate differences are 
 
 ## UI
 
-- PFD: a mode line at the top in fixed columns (AP, lateral, vertical mode, green when active; armed modes in a
+- PFD: a mode line at the top in fixed columns (AP and YD, lateral, vertical mode, green when active; armed modes in a
   smaller white row under their column; SPD / THR / SPD OFF on the right, also with the AP off), heading bug on the heading tape, altitude bug on
   the altitude tape (with its value above), VS bug on the VSI in VS mode. Vertical column: ALT 6200 / ALTS 8000 /
   VS +500 / FLC 120 / PIT.
-- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / NAV / HDG / ALT / VS buttons, FLC
+- Autopilot panel (in the full-screen "BeamNG.Flight" app, left of the PFD): AP / YD / NAV / HDG / ALT / VS buttons, FLC
   at the end of the SPD row (a button lights when its mode is active, outlined when armed), each bug in a pill (scroll wheel: steps by the step button's size, Shift: the biggest), a step button split in two (left half: + / −; right half: step the bug; scroll on it for the size: SPD / HDG 1 / 10, ALT 100 / 1000 like a real unit's altitude knob, VS 100 / 500), SYNC (bug to current), the plane
   profile in use and the last disconnect reason.
 

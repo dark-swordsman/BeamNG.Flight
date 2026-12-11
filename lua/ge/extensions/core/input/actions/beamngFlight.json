@@ -71,6 +71,14 @@
   "title": "BeamNG.Flight: Autopilot: speed hold (auto-throttle)",
   "desc": "Holds the speed bug with the throttle (the current speed if the bug was never set; engages the autopilot if it is off). Moving the throttle turns it off."
  },
+ "beamngFlight_apYd": {
+  "cat": "gameplay",
+  "order": 205.5,
+  "ctx": "tlua",
+  "onDown": "if beamngFlight_core then beamngFlight_core.ap('yd') end",
+  "title": "BeamNG.Flight: Autopilot: yaw damper (YD)",
+  "desc": "Turns the yaw damper on, with the autopilot off or on: it damps the side-to-side wobble and coordinates turns with the rudder. Pressed while on: turns off the yaw damper and the autopilot. AP also turns it on."
+ },
  "beamngFlight_apHdgDec": {
   "cat": "gameplay",
   "order": 206,

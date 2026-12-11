@@ -330,7 +330,9 @@ function corners(f) {
 // Active modes in green; armed modes (waiting to take over by themselves: NAV, ALTS, ALT) in a smaller white row
 // under their column. A mode that just went from armed to active flashes for 10 s (flashLat / flashVert), as real
 // units do. Right of them the auto-throttle, which works with the AP off too: SPD and its bug, THR CLB / THR IDLE
-// while FLC drives the throttle, or the amber SPD OFF caution after it disconnects (autopilot.lua).
+// while FLC drives the throttle, or the amber SPD OFF caution after it disconnects (autopilot.lua). YD (the yaw damper,
+// on with the AP or alone) shows green beside AP in the AP column; after it turns off, an amber YD flashes for 5 s
+// (ydAlert), as the G1000 guide's status box does.
 const MODE_COLS = [CX - 92, CX - 22, CX + 66]   // column centres
 function modes(ap) {
   if (!ap) return
@@ -338,14 +340,17 @@ function modes(ap) {
   if (ap.thr) text("THR " + ap.thr, CX + 150, y, 13, C.mode)
   else if (ap.at && num(ap.spd)) text("SPD " + Math.round(ap.spd * KT), CX + 150, y, 13, C.mode)
   else if (ap.atAlert) text("SPD OFF", CX + 150, y, 13, C.inactive)
-  if (!(ap.engaged || ap.pending)) { text("AP OFF", CX, y, 13, C.dim); return }
+  const blinkOff = Math.floor(Date.now() / 500) % 2 === 1   // (redrawn with every state update, many times a second)
+  const apOn = ap.engaged || ap.pending
+  if (ap.yd) text("YD", MODE_COLS[0] + (apOn ? 13 : 0), y, 13, C.mode)
+  else if (ap.ydAlert && !blinkOff) text("YD", MODE_COLS[0] + (apOn ? 13 : 0), y, 13, C.inactive)
+  if (!apOn) { text("AP OFF", CX, y, 13, C.dim); return }
   const vert = ap.vert === "ALT" ? "ALT " + (num(ap.altHold) ? Math.round(ap.altHold * FT) : "")
     : ap.vert === "ALTS" ? "ALTS " + (num(ap.alt) ? Math.round(ap.alt * FT) : "")
     : ap.vert === "VS" ? "VS " + (ap.vs > 0 ? "+" : "") + Math.round(ap.vs * FPM)
     : ap.vert === "FLC" ? "FLC " + (num(ap.spd) ? Math.round(ap.spd * KT) : "")
     : ap.vert === "PIT" ? "PIT" : ""
-  const blinkOff = Math.floor(Date.now() / 500) % 2 === 1   // (redrawn with every state update, many times a second)
-  text("AP", MODE_COLS[0], y, 13, ap.pending ? C.inactive : C.mode)
+  text("AP", MODE_COLS[0] - (ap.yd || ap.ydAlert ? 13 : 0), y, 13, ap.pending ? C.inactive : C.mode)
   if (!(ap.flashLat && blinkOff))
     text(ap.lat === "HDG" ? "HDG " + pad3(ap.hdg) : ap.lat === "NAV" ? "NAV" : "ROL", MODE_COLS[1], y, 13, C.mode)
   if (vert && !(ap.flashVert && blinkOff)) text(vert, MODE_COLS[2], y, 13, C.mode)

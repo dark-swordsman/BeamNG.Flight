@@ -19,8 +19,9 @@ The default keyboard bindings. To change them, go to the game's **Options > Cont
 | Alt+End / Alt+Home | Vertical speed bug −100 / +100 ft/min |
 | (none) | NAV: follow the active leg (direct-to or flight plan) |
 | (none) | SPD: auto-throttle on / off |
+| (none) | YD: yaw damper on / off (off also turns off the autopilot) |
 
-NAV and SPD have no default key: use the buttons on the autopilot panel, or bind them in Options > Controls.
+NAV, SPD and YD have no default key: use the buttons on the autopilot panel, or bind them in Options > Controls.
 
 The plane's own controls (stick, throttle, flaps, gear, engine start) come from the plane mod, not from this mod.
 They differ from plane to plane. Some planes ship no gamepad bindings at all.

@@ -1,0 +1,14 @@
+{
+  "name": "strato yaw",
+  "model": "aerobatic",
+  "start": { "alt_ft": 4000, "ias_kt": 120, "hdg": 0, "throttle": 0.8 },
+  "stages": [
+    { "name": "settle", "spd": 120, "until": { "time_s": 40 } },
+    { "name": "hdg 90", "hdg": 90, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "hdg 90 hold", "until": { "time_s": 30 } },
+    { "name": "hdg 0", "hdg": 0, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "hdg 0 hold", "until": { "time_s": 30 } },
+    { "name": "hdg 330", "hdg": 330, "until": { "reach": "hdg" }, "max_s": 120 },
+    { "name": "hdg 330 hold", "until": { "time_s": 30 } }
+  ]
+}

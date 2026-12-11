@@ -24,6 +24,13 @@
 -- with the throttle with the autopilot on or off, and an autopilot disconnect leaves it running. It turns off with SPD
 -- again, or by itself (the pilot moving the throttle, landed, vehicle reset): then an amber SPD OFF caution stays on
 -- the PFD until the pilot presses SPD to acknowledge it (a manual SPD off shows it for ATOFF_MANUAL_S).
+--
+-- YD, the yaw damper (#4), is separate as well, and works as on a real light-jet autopilot (docs/references/
+-- autopilot.md, "Yaw damper and turn coordination"): AP engages the autopilot and the yaw damper together; YD engages
+-- the yaw damper alone; AP pressed again turns off the autopilot only, and YD pressed while on turns off both. The
+-- autopilot disconnecting by itself (the pilot's stick, attitude limits) leaves the yaw damper on. Only for planes
+-- whose profile has a yawSign; the vehicle side (ap.lua) says how it flies. Turning off flashes an amber YD on the
+-- PFD for YDOFF_S.
 
 local M = {}
 
@@ -44,6 +51,7 @@ local ALTS_DECEL = 0.1 * 9.81    -- m/s²: the most the level-off slows the clim
 -- LATER: find out how real units shape the altitude capture (g limit, lead from vertical speed; certification or
 -- design documents, e.g. autopilot performance standards) and record it in docs/references/autopilot.md
 local ATOFF_MANUAL_S = 5          -- SPD switched off by the pilot: the SPD OFF caution shows this long
+local YDOFF_S = 5                 -- YD turned off: the amber YD flashes this long (as the G1000 guide, p. 441)
 local FLASH_S = 10                -- an armed mode that becomes active flashes this long on the PFD (as real units)
 -- Resume after a reload: the state is saved to RESUME_FILE every SAVE_S and on unload; after a reload of our code
 -- (or Ctrl+L), a snapshot younger than RESUME_MAX_AGE_S (wall clock) for the same vehicle restores the bugs and, if it
@@ -64,6 +72,7 @@ local ap = {
   thr = nil,                           -- FLC with SPD: 'CLB' (full power) / 'IDLE', shown as THR
   spd = nil, at = false,               -- auto-throttle: the IAS bug (m/s) and whether SPD holds it
   atAlert = nil,                       -- SPD OFF caution: { left = s, or math.huge until acknowledged }
+  yd = false, ydAlert = 0,             -- yaw damper on; s left of the amber YD after it turned off
   pitchHold = 0,
   lowSpeed = false,                    -- near or below the profile's protectIas: the protection may be acting
   rollT = 0,                           -- the bank target sent last (rate limited)
@@ -140,7 +149,7 @@ local function save(ctx)
   local ok, err = pcall(jsonWriteFile, RESUME_FILE, {
     t = os.time(), vehId = ctx.vehId, engaged = ap.engaged or ap.pending, lat = ap.lat, vert = ap.vert,
     latArmed = ap.latArmed, hdg = ap.hdg, alt = ap.alt, altHold = ap.altHold, vs = ap.vs, pitchHold = ap.pitchHold,
-    spd = ap.spd, at = ap.at })
+    spd = ap.spd, at = ap.at, yd = ap.yd })
   if not ok then log('E', 'autopilot: saving ' .. RESUME_FILE .. ' failed: ' .. tostring(err)) end
 end
 
@@ -176,9 +185,40 @@ local function engageAt(ctx, flight)
   return true
 end
 
+-- YD off. automatic: the vehicle turned it off itself (already off there)
+local function ydOff(ctx, reason, automatic)
+  if not ap.yd then return end
+  ap.yd, ap.ydAlert = false, YDOFF_S
+  if not automatic and ctx.veh then send(ctx.veh, string.format('if %s then %s.ydDisengage(%q) end', VEH_EXT, VEH_EXT, reason)) end
+  say('YD off (' .. reason .. ')')
+  save(ctx)
+end
+
+-- YD on: needs a plane flying and a profile with a yawSign. quiet: from AP, which engages it when the plane has one
+-- and says nothing when it hasn't (the panel shows YD dimmed)
+local function engageYd(ctx, flight, quiet)
+  if ap.yd then return true end
+  local f = flight and flight.fields or {}
+  local function no(msg) if not quiet then say(msg) end; return false end
+  if not ctx.veh then return no('YD: no vehicle') end
+  if not ctx.plane then return no('YD: not a plane') end
+  local p, name = prof, profModel
+  if not (p and (ap.engaged or ap.pending or ap.at)) then p, name = loadProfile(ctx.model) end
+  if not p then return no('YD: no plane profile') end
+  if not p.yawSign then return no('YD: no yaw damper for ' .. tostring(ctx.model) .. ' (planes/<model>.lua yawSign)') end
+  if (f.ias or 0) < p.limits.minIas then
+    return no(string.format('YD: too slow to engage (%.0f kt, needs %.0f)', (f.ias or 0) * 1.943844, p.limits.minIas * 1.943844))
+  end
+  prof, profModel = p, name
+  send(ctx.veh, string.format('if not %s then extensions.load(%q) end; %s.ydEngage(%s)', VEH_EXT, VEH_EXT, VEH_EXT, luaLiteral(p)))
+  ap.yd, ap.ydAlert = true, 0
+  if quiet then log('I', 'autopilot: YD on (' .. tostring(p.name) .. ')') else say('YD on') end
+  return true
+end
+
 -- the autopilot off (SPD stays on: it's a separate function), except when our code unloads
 local function disengage(ctx, reason)
-  if reason == 'mod unloaded' then ap.at = false end
+  if reason == 'mod unloaded' then ap.at, ap.yd = false, false end
   if not (ap.engaged or ap.pending) then return end
   ap.engaged, ap.pending = false, false
   ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil
@@ -208,6 +248,7 @@ local function engage(ctx, flight)
   send(ctx.veh, string.format('if not %s then extensions.load(%q) end; %s.engage(%s)', VEH_EXT, VEH_EXT, VEH_EXT,
     luaLiteral(p)))
   log('I', 'autopilot: engaging with profile ' .. tostring(name) .. ' (' .. tostring(p.name) .. ')')
+  engageYd(ctx, flight, true)   -- (AP brings the yaw damper with it, as real units)
   return true
 end
 
@@ -235,6 +276,7 @@ local function tryResume(dt, ctx, flight)
   resume = nil
   ap.hdg, ap.alt, ap.vs, ap.spd = tonumber(r.hdg), tonumber(r.alt), tonumber(r.vs) or ap.vs, tonumber(r.spd)
   if r.at == true and ap.spd then engageAt(ctx, flight) end
+  if r.yd == true then engageYd(ctx, flight, true) end
   if not r.engaged then log('I', 'autopilot: bugs restored after a reload' .. (ap.at and ', SPD on' or '')); return end
   if not engage(ctx, flight) then return end   -- (engage says why)
   local leg = flight.nav and flight.nav.dtk
@@ -315,6 +357,10 @@ function M.command(name, arg, ctx, flight)
       ap.vert = 'FLC'
       if nearBug then say('FLC: the altitude bug is at the current altitude, so it is held (set the bug first)') end
     end
+  elseif name == 'yd' then
+    -- YD: the yaw damper alone; pressed while on, the yaw damper and the autopilot off (G1000 guide, pp. 440-441)
+    if ap.yd then ydOff(ctx, 'pilot', false); disengage(ctx, 'YD pressed')
+    else engageYd(ctx, flight, false) end
   elseif name == 'spd' then
     -- SPD: the auto-throttle holds the speed bug, autopilot or not. Pressed while the SPD OFF caution from an
     -- automatic disconnect shows: acknowledges it (as a real disconnect switch cancels the caution); next press: on.
@@ -359,6 +405,7 @@ function M.report(vehId, kind, msg, ctx)
   if vehId ~= ctx.vehId then return end
   if kind == 'warn' then say(tostring(msg)); return end
   if kind == 'atOff' then atOff(ctx, tostring(msg), true); return end
+  if kind == 'ydOff' then ydOff(ctx, tostring(msg), true); return end
   if kind == 'on' then
     if ap.pending then ap.pending, ap.engaged = false, true; say('on (' .. tostring(prof and prof.name) .. ')') end
   elseif kind == 'off' then
@@ -374,6 +421,7 @@ function M.vehicleChanged(ctx)
     say('off (vehicle changed)')
   end
   ap.hdg, ap.alt, ap.spd, ap.at, ap.atAlert = nil, nil, nil, false, nil
+  ap.yd, ap.ydAlert = false, 0
   ap.altHold, ap.latArmed, ap.vertArmed, ap.thr = nil, nil, nil, nil
 end
 
@@ -439,7 +487,8 @@ function M.update(dt, ctx, flight)
     local p, name = nil, nil
     if ctx.plane and ctx.model then p, name = loadProfile(ctx.model) end
     look = { model = ctx.model, isPlane = ctx.plane, name = p and p.name, generic = name == 'default',
-             vertical = p ~= nil and p.pitchSign ~= nil, spd = p ~= nil and p.throttle ~= nil }
+             vertical = p ~= nil and p.pitchSign ~= nil, spd = p ~= nil and p.throttle ~= nil,
+             yd = p ~= nil and p.yawSign ~= nil }
     -- the message line stays until the next message (a disconnect reason must stay readable), but one about the
     -- previous vehicle ("not a plane") doesn't apply to this one
     -- (known model to another known one: while a vehicle reloads its model is briefly unknown)
@@ -452,6 +501,7 @@ function M.update(dt, ctx, flight)
   ap.lowSpeed = false
   ap.thr = nil
   ap.flash.lat, ap.flash.vert = math.max(0, ap.flash.lat - dt), math.max(0, ap.flash.vert - dt)
+  ap.ydAlert = math.max(0, ap.ydAlert - dt)
   if ap.atAlert then
     ap.atAlert.left = ap.atAlert.left - dt
     if ap.atAlert.left <= 0 then ap.atAlert = nil end
@@ -465,6 +515,7 @@ function M.update(dt, ctx, flight)
         ap.thr and string.format('%q', ap.thr) or 'nil'))
     end
   end
+  if sendNow and ap.yd then send(ctx.veh, string.format('if %s then %s.ydKeep() end', VEH_EXT, VEH_EXT)) end
   if not ap.engaged then sendSpeed(); return end
   local f = flight and flight.fields or {}
   local L = prof.limits
@@ -541,12 +592,13 @@ function M.ui()
   return {
     engaged = ap.engaged, pending = ap.pending, lat = ap.lat, vert = ap.vert,
     latArmed = ap.latArmed, vertArmed = ap.vertArmed, altHold = ap.altHold, thr = ap.thr, atAlert = ap.atAlert ~= nil or nil,
+    yd = ap.yd, ydAlert = ap.ydAlert > 0 or nil,
     flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     -- the plane's profile before engaging (look): its name, and whether it has the vertical modes and SPD; a vehicle
     -- that said it isn't a plane (isPlane false, not just unknown yet) gets notPlane, so the panel can say so
     plane = look.model and (look.isPlane and { model = look.model, name = look.name, generic = look.generic,
-                                               vertical = look.vertical, spd = look.spd }
+                                               vertical = look.vertical, spd = look.spd, yd = look.yd }
                             or look.isPlane == false and { model = look.model, notPlane = true }) or nil,
   }
 end

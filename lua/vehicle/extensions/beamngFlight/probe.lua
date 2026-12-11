@@ -20,6 +20,8 @@ local lastVx, lastVy, lastVz = nil, nil, nil
 local gLoad = nil
 local lastRoll, lastPitch = nil, nil
 local rollRate, pitchRate = 0, 0
+local lastFx, lastFy, lastFz = nil, nil, nil
+local yawRate = 0           -- body yaw rate, deg/s, nose moving right positive (the yaw damper's input, #4)
 local RATE_TAU_S = 0.05     -- smoothing of the attitude rates
 
 -- the latest measurement, every frame (nil before the first); also pushed to beamngFlight_ap (the autopilot's inner
@@ -77,6 +79,13 @@ local function measure(dt)
     pitchRate = pitchRate + ((pitch - lastPitch) / dt - pitchRate) * k
   end
   lastRoll, lastPitch = roll, pitch
+  -- yaw rate about the plane's own vertical axis: how fast the nose swings toward the right wing, the forward
+  -- vector's change along the right vector (a heading difference would mix in roll and pitch when banked)
+  if lastFx and dt > 0 then
+    local dRight = (fx - lastFx) * rx + (fy - lastFy) * ry + (fz - lastFz) * rz
+    yawRate = yawRate + (deg(dRight / dt) - yawRate) * min(1, dt / RATE_TAU_S)
+  end
+  lastFx, lastFy, lastFz = fx, fy, fz
   return {
     ias = ias,
     tas = tas,
@@ -86,6 +95,7 @@ local function measure(dt)
     roll = roll,
     rollRate = rollRate,
     pitchRate = pitchRate,
+    yawRate = yawRate,
     heading = (deg(atan2(fx, fy)) + 360) % 360,       -- world frame: +y is north only at BeamNG.Earth's anchor
     aoa = not slow and deg(atan2(-aU, aF)) or nil,    -- air from below the nose positive
     slip = not slow and deg(atan2(aR, aF)) or nil,    -- moving right through the air positive
@@ -118,6 +128,7 @@ end
 local function onReset()
   lastVx, lastVy, lastVz, gLoad = nil, nil, nil, nil
   lastRoll, lastPitch, rollRate, pitchRate = nil, nil, 0, 0
+  lastFx, lastFy, lastFz, yawRate = nil, nil, nil, 0
   M.latest = nil
 end
 

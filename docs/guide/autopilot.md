@@ -8,13 +8,15 @@ set.
 
 - **The PFD's top line** shows the active modes in green: `AP`, then the lateral mode, then the vertical mode. Modes
   that are *armed* (waiting to take over by themselves) show in white below. `AP OFF` means it's off. An armed mode
-  flashes for a few seconds when it takes over.
+  flashes for a few seconds when it takes over. `YD` beside `AP` means the yaw damper is on.
 - **The autopilot panel** (left of the PFD) has a button for each mode (lit when active) and the bugs. Under its
   buttons, a message line says what just happened, and why when the autopilot refused or disconnected.
 
 ## The panel
 
-- **AP** turns it on or off. It turns on in ROL and PIT: wings level, holding the current pitch.
+- **AP** turns it on or off. It turns on in ROL and PIT: wings level, holding the current pitch, and turns the
+  [yaw damper](#yd-yaw-damper) on with it.
+- **YD**: the yaw damper on its own (see [YD](#yd-yaw-damper)).
 - **NAV**: follow the navigator (see [NAV](#nav)).
 - One row per bug: **SPD**, **HDG**, **ALT**, **VS**. Each row has:
   - the **mode button**;
@@ -53,6 +55,23 @@ These need a profile for the plane ([Planes](planes.md#what-a-plane-without-a-pr
 
 So, **to change altitude:** set the altitude bug first, then press VS or FLC. Pressing VS or FLC with the bug at your
 current altitude just holds it, and the panel tells you to set the bug first.
+
+## YD (yaw damper)
+
+The **yaw damper** works the rudder for you: it damps the side-to-side wobble a swept-wing jet gets (Dutch roll) and
+helps keep turns coordinated. As on real planes it's separate from the autopilot:
+
+- **AP** turns on the autopilot and the yaw damper together. Pressing **AP** again turns off only the autopilot; the
+  yaw damper stays on.
+- **YD** turns on the yaw damper alone, for hand flying. Pressing **YD** while it's on turns off the yaw damper *and*
+  the autopilot.
+- It stays on when the autopilot disconnects by itself, and turns off when you land or reset the vehicle. When it
+  turns off, an amber `YD` flashes on the PFD for a few seconds.
+- Your own rudder still works with it on: the yaw damper adds to what you do.
+
+It doesn't trim the rudder: a plane that flies a little sideways with the rudder centred (the Strato does, slightly)
+still does. Planes whose profile has no yaw damper show YD dimmed; today that's every plane but the Strato and the
+737-100.
 
 ## SPD (auto-throttle)
 

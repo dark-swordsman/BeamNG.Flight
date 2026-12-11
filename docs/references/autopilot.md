@@ -18,6 +18,10 @@ https://www.skyservices-flightacademy.com/wp-content/uploads/2018/08/g_1000_pilo
 Primary, procedures and limits for the same autopilot.
 https://static.garmincdn.com/pumac/G1000:DiamondDA40_40FLegacySysSWVersions_AirplaneFlightManualSupplement_GFC700AFCSDA40_DA40F_.pdf
 
+**[G1000-PG-YD]** The same guide as [G1000-PG], section 7.5 "Autopilot and yaw damper operation", pp. 439-441 (PDF
+pp. 53-55 of the part linked above): what the yaw damper senses (yaw rate and roll attitude for Dutch roll, lateral
+acceleration for turn coordination) and how the AP, YD and disconnect switches engage and disengage it.
+
 **[AIRLINER-FLCH]** Airliner flight level change with autothrottle (Boeing 757/767/777 FCOM wording, quoted).
 Secondary: we have no FCOM itself, only quotes on
 https://wiki.flightgear.org/757/767_Autopilot_and_autothrottle and
@@ -168,3 +172,11 @@ Yaw damper and turn coordination (#4; read 2026-12-10, not built yet)
 - Pilots: the rudder isn't used for Dutch roll, even with both yaw dampers lost (yaw damper and the plane's own
   damping are enough); turn coordination by rudder only when both yaw dampers are lost. [A300-NTSB] FCOM bulletin
   15/1 pp. 2-3.
+- Engaging (a light jet's autopilot): the AP key engages the autopilot and the yaw damper; the YD key the yaw damper
+  alone; AP pressed again disengages the autopilot only; the YD key or the disconnect switch disengage both, with
+  'AP' / 'YD' flashing amber for 5 s. Control wheel steering doesn't affect the yaw damper, and some automatic
+  autopilot disconnects leave it on. [G1000-PG-YD] pp. 440-441.
+- Ours (#4): YD engages and disengages as above; the law is yaw rate through a 2 s washout plus sideslip, scaled by
+  (yawRefIas / IAS)^2 above yawRefIas (the A300's schedule), per plane in its profile. Differences: we use the
+  measured sideslip, not lateral acceleration, for coordination (the probe has it directly); no roll-attitude term;
+  no automatic disconnect on stall warning (we have no stall warning yet).

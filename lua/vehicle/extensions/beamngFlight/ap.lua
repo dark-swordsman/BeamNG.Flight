@@ -11,6 +11,17 @@
 -- with atEngage and sends it a speed ~30 Hz (setSpeed); it runs with the autopilot on or off, and an autopilot
 -- disconnect leaves it running. It stops on SPD (GE), the pilot moving the throttle, airspeed below stopIas (landed),
 -- a vehicle reset, or no speed from GE for TARGET_TIMEOUT_S; each automatic stop is reported ('atOff').
+--
+-- The yaw damper (YD, #4) is separate too, as on real units (docs/references/autopilot.md, "Yaw damper and turn
+-- coordination"): GE engages it with ydEngage (the autopilot's AP button engages it as well, or its own YD button)
+-- and keeps it alive with ydKeep ~30 Hz; it runs with the autopilot on or off, for planes whose profile gives a
+-- yawSign. It works the rudder only: the yaw rate (how fast the nose swings sideways) through a washout, a filter
+-- that passes swings and lets a steady turn through without fighting it, damps the side-to-side wobble (Dutch roll);
+-- the sideslip (air coming from one side) pushes the rudder toward that side, coordinating turns. Both are scaled
+-- down with the square of the airspeed above the profile's yawRefIas, as an airliner's yaw damper is, since the
+-- rudder's bite grows with the square of the speed. The pilot's own rudder input stays in and doesn't disconnect it.
+-- It stops on YD (GE), airspeed below stopIas (landed), a vehicle reset, or no keep-alive from GE for
+-- TARGET_TIMEOUT_S; each automatic stop is reported ('ydOff').
 
 local M = {}
 
@@ -72,6 +83,22 @@ local atTraceIn = 0
 -- IAS above the target, plus kd seconds of the IAS trend (nose up slows the plane; the trend term damps it, as in the
 -- low speed protection). Starting values, to be tuned in game; a profile can set gains.flc.
 local DEFAULT_FLC_GAINS = { kp = 0.5, kd = 3 }
+-- the yaw damper (YD). Its defaults, for a profile with a yawSign but no gains.yaw: kr rudder per deg/s of washed-out
+-- yaw rate, ks rudder per degree of sideslip (fractions of full travel, at yawRefIas and below), washout s (about 2 s
+-- in the references: NASA TM X-62,094, and TN D-5818's band-pass); yawAuthority, the most rudder it uses.
+local DEFAULT_YAW_GAINS = { kr = 0.05, ks = 0, washout = 2 }
+local DEFAULT_YAW_AUTHORITY = 0.3
+local ydProf, ydCtl = nil, nil -- the profile YD was engaged with and its controls (nil: YD off)
+local ydAge = 0                -- since GE's last keep-alive
+local yd = { rud = 0, rudF = 0, low = nil, rW = 0, added = 0, written = nil, sat = 0, traceIn = 0,
+             win = { slip = 0, rud = 0 } }
+-- yd.low: the yaw rate's slow part (a low-pass at the washout's time constant; rate - low = washed out); yd.added:
+-- what we added to the rudder's electric last frame; yd.written: the value we left in it.
+-- The rudder's electric may or may not be rewritten every frame, and that can change mid-flight: the game writes
+-- `<input>_input` electrics (the Strato's rudder_input) only for inputs that have had an event, and a plane's rudder
+-- has none until the pilot first touches it (docs/QUIRKS.md). Added onto a value nobody rewrites, our command piled
+-- up frame after frame and swung the Strato through +-20 deg of sideslip (2026-12-10). So we keep what we wrote:
+-- still there next frame, nobody rewrote it, and our addition comes out first. (Held controls: always.)
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
 local pilotRef = { roll = 0, pitch = 0 }   -- the pilot's value at engage (held controls)
 
@@ -215,6 +242,39 @@ local function speedHold(dt, m, spd)
   for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
 end
 
+-- the rudder's electric now, without what YD added to it (see yd.written)
+local function ydPilot()
+  local v = electrics.values[ydCtl.yaw] or 0
+  if ydCtl.held or v == yd.written then return v - yd.added end
+  return v
+end
+
+-- YD off: our addition comes back out of the rudder, so it goes back to where the pilot has it. tell: report it to
+-- GE (an automatic stop)
+local function ydStop(reason, tell)
+  if not ydProf then return end
+  local v = electrics.values[ydCtl.yaw]
+  if v and (ydCtl.held or v == yd.written) then electrics.values[ydCtl.yaw] = v - yd.added end
+  ydProf, ydCtl, yd.added, yd.written = nil, nil, 0, nil
+  log('I', 'beamngFlight', 'ap: YD off: ' .. tostring(reason))
+  if tell then report('ydOff', reason) end
+end
+
+-- YD on with this profile (its controls.yaw, yawSign, yawRefIas, gains.yaw, limits.yawAuthority)
+function M.ydEngage(profile)
+  if not (profile and profile.yawSign) then return report('ydOff', 'no yawSign in the profile') end
+  local c = profile.controls or DEFAULT_CONTROLS
+  ydProf, ydCtl, ydAge = profile, { yaw = c.yaw or 'rudder', held = c.held }, 0
+  yd.rud, yd.rudF, yd.low, yd.rW, yd.added, yd.written, yd.sat, yd.traceIn = 0, 0, nil, 0, 0, nil, 0, 0
+  yd.win = { slip = 0, rud = 0 }
+  log('I', 'beamngFlight', 'ap: YD on with profile ' .. tostring(profile.name) .. ' (' .. ydCtl.yaw .. ')')
+end
+
+function M.ydDisengage(reason) ydStop(reason or 'GE', false) end
+
+-- GE's keep-alive while YD is on
+function M.ydKeep() ydAge = 0 end
+
 function M.engage(profile)
   prof = profile
   ctl = profile and profile.controls or DEFAULT_CONTROLS
@@ -259,6 +319,56 @@ function M.setTargets(roll, mode, value, dir)
 end
 
 -- ---- every frame ----------------------------------------------------------------------------------
+
+-- the yaw damper's part of a trace line
+local function ydTrace()
+  if not ydProf then return '' end
+  return string.format(' | YD rud %.3f wo %.1f', yd.rud, yd.rW)
+end
+
+-- the yaw damper, each probe reading while YD is on (autopilot on or off); see the top of this file. Standard form:
+-- positive = nose right: right rudder against air from the right (slip > 0), left against the nose swinging right.
+local function ydFly(m, dt)
+  local L = ydProf.limits
+  if (m.ias or 0) < (L.stopIas or 0) then
+    return ydStop(string.format('airspeed too low (%.0f kt)', (m.ias or 0) * 1.943844), true)
+  end
+  local Y = ydProf.gains and ydProf.gains.yaw or DEFAULT_YAW_GAINS
+  local auth = L.yawAuthority or DEFAULT_YAW_AUTHORITY
+  local r = m.yawRate or 0
+  yd.low = yd.low and yd.low + (r - yd.low) * min(1, dt / (Y.washout or DEFAULT_YAW_GAINS.washout)) or r
+  yd.rW = r - yd.low
+  local ref = ydProf.yawRefIas or L.minIas
+  local scale = min(1, (ref / max(m.ias or ref, 1)) ^ 2)
+  local want = clamp(scale * ((Y.ks or 0) * (m.slip or 0) - (Y.kr or 0) * yd.rW), -auth, auth)
+  -- low-pass and rate limit, as the autopilot's commands
+  yd.rudF = yd.rudF + (want - yd.rudF) * min(1, dt / CMD_TAU_S)
+  local step = (L.rate or 1) * dt
+  yd.rud = yd.rud + clamp(yd.rudF - yd.rud, -step, step)
+  local out = ydProf.yawSign * yd.rud
+  local v = ydPilot() + out
+  electrics.values[ydCtl.yaw] = v
+  yd.added, yd.written = out, v
+  -- out of authority: tell the pilot once, as for the other controls
+  if abs(yd.rud) >= auth * 0.98 then
+    yd.sat = yd.sat + dt
+    if yd.sat >= SATURATED_S and yd.sat - dt < SATURATED_S then
+      report('warn', string.format('YD: rudder at its limit (%.0f%% %s)', auth * 100, yd.rud > 0 and 'right' or 'left'))
+    end
+  else
+    yd.sat = 0
+  end
+  yd.win.slip, yd.win.rud = max(yd.win.slip, abs(m.slip or 0)), max(yd.win.rud, abs(yd.rud))
+  if not engaged then   -- (the AP's trace carries YD's part while it's engaged)
+    yd.traceIn = yd.traceIn - dt
+    if yd.traceIn <= 0 then
+      yd.traceIn = trace and TRACE_S or SUMMARY_S
+      log('I', 'beamngFlight', string.format('ap: YD alone | slip %.1f yaw %.1f%s | max: slip %.1f rud %.3f',
+        m.slip or 0, m.yawRate or 0, ydTrace(), yd.win.slip, yd.win.rud))
+      yd.win = { slip = 0, rud = 0 }
+    end
+  end
+end
 
 -- the auto-throttle's part of a trace line
 local function atTrace()
@@ -378,7 +488,7 @@ local function fly(m, dt)
       m.pitchRate or 0, ele, iPitch, m.vs or 0, tgt.mode == 'vs' and string.format('%.1f', tgt.value)
         or tgt.mode == 'ias' and string.format('ias %.0f%s', tgt.value * 1.943844, tgt.dir > 0 and '^' or 'v') or '-',
       (m.ias or 0) * 1.943844, iasRate * 1.943844,
-      atTrace()) .. summary)
+      ydTrace() .. atTrace()) .. summary)
   end
 end
 
@@ -394,6 +504,7 @@ function M.onProbe(m, dt)
     end
     fly(m, dt)
   end
+  if ydProf then ydFly(m, dt) end
   if atProf then atFly(m, dt) end
 end
 
@@ -404,6 +515,10 @@ local function updateGFX(dt)
     atAge = atAge + dt
     if atAge > TARGET_TIMEOUT_S then atStop('no speed from the game (GE Lua reloaded?)') end
   end
+  if ydProf then
+    ydAge = ydAge + dt
+    if ydAge > TARGET_TIMEOUT_S then ydStop('no keep-alive from the game (GE Lua reloaded?)', true) end
+  end
   if not engaged then return end
   tgtAge, probeAge = tgtAge + dt, probeAge + dt
   if tgtAge > TARGET_TIMEOUT_S then return stop('no targets from the game (GE Lua reloaded?)', true) end
@@ -411,7 +526,7 @@ local function updateGFX(dt)
 end
 
 M.updateGFX = updateGFX
-M.onReset = function() stop('vehicle reset', true); atStop('vehicle reset') end
-M.onExtensionUnloaded = function() stop('unloaded', false); atStop('unloaded', false) end
+M.onReset = function() stop('vehicle reset', true); atStop('vehicle reset'); ydStop('vehicle reset', true) end
+M.onExtensionUnloaded = function() stop('unloaded', false); atStop('unloaded', false); ydStop('unloaded', false) end
 
 return M

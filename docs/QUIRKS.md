@@ -260,6 +260,16 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   `input.elevator/aileron/rudder` plus trim into `electrics.values.elevator/aileron/rudder` each `updateGFX`, which
   the plane's jbeam hydros read (`inputSource`). It also owns flaps / slats (`input.flap`, `flapChange`) and has
   `setTrimValue(axis, value)` and `toggleTrimMode()`. Both installed plane mods use it.
+- (2026-12-10, #4) `input.lua` writes `electrics.values.<name>_input` (the raw input, e.g. `rudder_input`) every
+  frame, but only for inputs in `input.state`, and a vehicle starts with just steering, throttle, brake, parkingbrake
+  and clutch there: a plane's `rudder` / `aileron` / `elevator` get a state at their first `input.event`. Until the
+  pilot touches the rudder, nothing writes `rudder_input`, so a value added to it each frame piles up instead of being
+  replaced (our yaw damper ran away this way on the Strato). Code adding onto such an electric has to check whether
+  it was rewritten (ap.lua keeps the value it wrote). A plane whose hydros read `rudder_input` (the Strato) also
+  ignores airplaneSurfaces' rudder trim.
+- (2026-12-10, #4) Body yaw rate in the vehicle VM: the forward vector's change along the right vector
+  (`obj:getDirectionVector()`, right = forward × up), per second; positive = nose swinging right. The probe sends it as
+  `yawRate`.
 
 ## Plane mods
 

@@ -26,6 +26,7 @@ local MASS_EVERY = 20
 -- extra electrics per plane model (jbeam name), recorded after the standard columns
 local EXTRAS = {
   ['737_100'] = { 'throttle737', 'thrust737', 'thrustLapse737', 'flap', 'trueAirspeed', 'indicatedAirspeed' },
+  aerobatic = { 'rudder_input', 'aileron', 'elevator' },   -- (Strato HMX 920: its rudder reads rudder_input, #4)
 }
 
 -- our flight state's fields, in this order (fields.lua; a field the state lacks is left empty)

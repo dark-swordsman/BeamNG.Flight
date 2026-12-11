@@ -3,11 +3,15 @@
      profile: lateral only) or SPD (no throttle mapping) shows those buttons dimmed and says so in a line under the
      rows, pointing at the HELP page, before the pilot presses anything (#66; s.plane). The buttons still answer, with
      the reason in the message line. A vehicle that isn't a plane to the mod gets every mode dimmed and a line saying
-     so (s.plane.notPlane). -->
+     so (s.plane.notPlane). YD (the yaw damper, #4) sits next to AP: AP engages both, YD the yaw damper alone, YD
+     pressed while on turns off both (autopilot.lua); dimmed for a plane whose profile has no yawSign. -->
 <template>
   <div class="bnf-box bnf-ap">
     <div class="head">
       <span class="bnf-btn mode ap" :class="[s.engaged ? 'on' : s.pending ? 'pending' : '', { na: na('AP') }]" @click="ap('toggle')">AP</span>
+      <span class="bnf-btn mode" :class="{ on: !!s.yd, na: na('YD') }"
+        :title="na('YD') ? naTitle('YD') : 'yaw damper: damps the side-to-side wobble and coordinates turns, autopilot on or off (pressed while on: turns off the autopilot too)'"
+        @click="ap('yd')">YD</span>
       <span class="bnf-btn mode" :class="{ on: on('NAV'), armed: armed('NAV'), na: na('NAV') }"
         title="follow the active leg (direct-to or flight plan); far from it, arms and takes over as the plane reaches it"
         @click="ap('nav')">NAV</span>
@@ -50,10 +54,12 @@ const plane = computed(() => s.value.plane || null)
 const VERTICAL = ["ALT", "VS", "FLC"]
 function na(mode) {
   const p = plane.value
-  return !!p && (!!p.notPlane || (VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd))
+  return !!p && (!!p.notPlane || (VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd)
+    || (mode === "YD" && !p.yd))
 }
 function naTitle(mode) {
   if (plane.value && plane.value.notPlane) return "not a plane to the mod: the autopilot can't fly it"
+  if (mode === "YD") return "no yaw damper for this plane: its profile has no yawSign"
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
     : plane.value && !plane.value.generic ? "no vertical modes for this plane: its profile has no pitchSign"
     : "no vertical modes for this plane: it has no profile of its own"

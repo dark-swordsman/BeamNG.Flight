@@ -8,7 +8,8 @@
 --                           plane to start with, in N's order (core.lua planes).
 --   controls                (optional) how this plane takes roll and pitch: the interpretation layer between the
 --                           autopilot's standard commands and the plane (lua/vehicle/extensions/beamngFlight/ap.lua).
---                           Omitted: the stock airplaneSurfaces. Fields: roll / pitch (the electrics to drive), held
+--                           Omitted: the stock airplaneSurfaces. Fields: roll / pitch / yaw (the electrics to drive;
+--                           yaw default 'rudder'), held
 --                           (true: nothing rewrites them every frame, e.g. key bindings that set them directly, so
 --                           our last addition is taken out first), controller (a vehicle controller by name, for:),
 --                           holdFields (its fields set true while engaged, false after), pilotFields (its fields that
@@ -23,6 +24,13 @@
 --                           kd (per m/s² of the smoothed speed trend), default 0.08
 --   rollSign, pitchSign     the electrics sign that rolls right / raises the nose (pitchSign nil: vertical modes off,
 --                           since the wrong sign would dive instead of climb)
+--   yawSign                 the electrics sign that yaws the nose right; nil: no yaw damper (the rudder left alone),
+--                           until a plane's sign is checked in flight (#4)
+--   yawRefIas               m/s: the yaw damper's gains apply up to this airspeed and fall as (yawRefIas / IAS)^2 above
+--                           it (the rudder's bite grows with the square of the speed); default limits.minIas
+--   gains.yaw               the yaw damper and turn coordinator (lua/vehicle/extensions/beamngFlight/ap.lua): kr (rudder
+--                           per deg/s of washed-out yaw rate), ks (rudder per degree of sideslip), washout (s, the yaw
+--                           rate's high-pass); default 0.05 / 0.05 / 2
 --   gains.roll / .pitch     kp (per degree of error), ki (per degree-second), kd (per degree/s of rate); commands are
 --                           fractions of full control travel
 --   gains.vs.kp             degrees of extra pitch per m/s of vertical speed error
@@ -32,7 +40,8 @@
 --                           every hdgTau seconds, at any speed (the bank scales with true airspeed); default 6 (#128)
 --   altGain                 m/s of vertical speed per metre of altitude error (ALT)
 --   limits                  bank / pitchUp / pitchDown (targets, deg), bankRate (deg/s the bank target may change),
---                           maxVs (m/s, ALT), authority (largest command), rate (command change per second),
+--                           maxVs (m/s, ALT), authority (largest command), yawAuthority (largest rudder command,
+--                           default 0.3), rate (command change per second),
 --                           integrator (largest integrator term), override (stick input that disconnects),
 --                           tripBank / tripPitch (deg: disconnect beyond), minIas (m/s: won't engage below),
 --                           protectIas (m/s: the speed the protection holds the vertical modes above), stopIas (m/s: disconnect

@@ -1,0 +1,13 @@
+{
+  "name": "737 yaw",
+  "model": "737_100",
+  "start": { "alt_ft": 12000, "ias_kt": 220, "hdg": 0, "throttle": 0.7 },
+  "stages": [
+    { "name": "settle", "spd": 220, "until": { "time_s": 40 } },
+    { "name": "kick", "until": { "time_s": 40 } },
+    { "name": "hdg 90", "hdg": 90, "until": { "reach": "hdg" }, "max_s": 150 },
+    { "name": "hdg 90 hold", "until": { "time_s": 30 } },
+    { "name": "hdg 0", "hdg": 0, "until": { "reach": "hdg" }, "max_s": 150 },
+    { "name": "hdg 0 hold", "until": { "time_s": 30 } }
+  ]
+}
