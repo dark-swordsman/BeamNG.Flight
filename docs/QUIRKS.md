@@ -609,3 +609,7 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   trees (~139 ms) as it loaded the next block, and the engine counted ~16.5 ms of GE Lua plus ~5 ms of Lua GC a
   frame. Denver, already cached, runs well. BeamNG.Earth's in-game loading wasn't built for 100-300 mph near the
   ground; a pass on it later, #112.
+- (2026-12-10, #112) BeamNG.Earth's opt-in profiler (`beamngEarth/profiler`, `beamngEarth/frameprofile`) times the
+  engine's phases and its own scopes per frame (core.lua's `mark(...)`: world, far, sea+trees, net, draw, ...). Its
+  window is drawn inside its `draw` scope (`drawUi`), and while open it cost ~30 ms a frame plus extra Lua GC (frames
+  24 -> 66 ms): subtract it, or collapse it (`setCompact(true)`). Recipe: docs/TESTING.md "Performance".

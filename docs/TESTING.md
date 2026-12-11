@@ -90,6 +90,19 @@ there: `dev/testplans/README.md`.
 - Opening a game menu: `extensions.ui_router.navigate(route, params)` (docs/QUIRKS.md); tell dark first, it takes
   over their screen.
 
+## Performance
+
+- Our frame times: `python3 dev/perfcapture.py [seconds]` (default 60): frame rate, frame time percentiles, our parts'
+  mean / max (`frametime.lua`), the frames over 50 ms with what ran in them, and engine phase samples. Our code is
+  usually ~1 ms of the frame; when frames are slow and ours aren't, look at BeamNG.Earth.
+- CPU or GPU bound: `VariableRegistry.get('$fps::cpuTime', -1)` and `'$fps::waitForGPU'` (QUIRKS). 2026-12-10 at
+  30,000 ft on BeamNG.Earth: CPU 19-44 ms, GPU wait under 1 ms.
+- BeamNG.Earth's own profiler (its internals, read only; QUIRKS 2026-12-10): `local p =
+  package.loaded['beamngEarth/profiler']; p.setMode('full'); p.setEnabled(true)`, wait (600 frames kept), read
+  `package.loaded['beamngEarth/frameprofile'].analyze()` (`observations`, `series.cpu` / `series.mod` = its own scopes:
+  world, far, sea+trees, net, draw...), then put back what it was (`enabled = false`, `mode = 'essential'` by default).
+  It opens a window on dark's screen: say so first. Findings so far: #112.
+
 ## Camera and screenshots
 
 - Save `core_camera.getActiveCamName(0)`, hide the UI with `ui_visibility.set(false)` for shots, then restore with
