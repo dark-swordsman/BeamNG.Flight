@@ -6,6 +6,7 @@
 local M = {}
 
 local geo = require('beamngFlight/geo')
+local planfiles = require('beamngFlight/planfiles')
 
 local NM = 1852
 local TURN_BANK = 25          -- deg: the bank the turn anticipation assumes (the autopilot's usual limit)
@@ -26,7 +27,9 @@ local PLANS_DIR = '/settings/beamngFlight/plans/'   -- the catalog: one JSON fil
                                                       -- (the file system lowercases file names: docs/QUIRKS.md)
 
 local log = function() end
-local plan = {}               -- waypoints: { kind = 'airport' | 'user', ident, name, lat, lon, elevFt }
+local plan = {}               -- waypoints: { kind = 'airport' | 'user' | 'fix' | 'vor' | 'ndb', ident, name, lat, lon,
+                              --   elevFt (airports), altFt (planned altitude there, from an imported plan) }
+local cruiseFt = nil          -- the plan's cruise altitude, from an imported plan (nothing uses it yet: #54)
 local planVersion = 0         -- bumped on every change (the UI asks for the plan when it changes)
 local leg = nil               -- the active leg: { from = { lat, lon, ident }, to = waypoint, toIndex = i or nil,
                               --   direct = true for a direct-to }
@@ -37,10 +40,11 @@ local holdFor = FIX_HOLD_S    -- s left before sequencing trusts the position ag
 local lastLat, lastLon = nil, nil   -- last frame's position (jump test)
 
 local function wp(a)
-  return { kind = a.kind or 'airport', ident = a.ident, name = a.name, lat = a.lat, lon = a.lon, elevFt = a.elevFt }
+  return { kind = a.kind or 'airport', ident = a.ident, name = a.name, lat = a.lat, lon = a.lon, elevFt = a.elevFt,
+    altFt = a.altFt }
 end
 local function save()
-  local ok, err = pcall(jsonWriteFile, SAVE_FILE, { plan = plan, leg = leg })
+  local ok, err = pcall(jsonWriteFile, SAVE_FILE, { plan = plan, leg = leg, cruiseFt = cruiseFt })
   if not ok then log('E', 'nav: saving ' .. SAVE_FILE .. ' failed: ' .. tostring(err)) end
 end
 local function changed() planVersion = planVersion + 1; save() end
@@ -49,7 +53,7 @@ function M.init(logFn)
   log = logFn or log
   local ok, t = pcall(jsonReadFile, SAVE_FILE)
   if ok and type(t) == 'table' and type(t.plan) == 'table' then
-    plan = {}
+    plan, cruiseFt = {}, tonumber(t.cruiseFt)
     for _, w in ipairs(t.plan) do if w.lat and w.lon then plan[#plan + 1] = wp(w) end end
     if type(t.leg) == 'table' and t.leg.to and t.leg.from then
       leg = { from = t.leg.from, to = t.leg.toIndex and plan[t.leg.toIndex] or wp(t.leg.to), toIndex = t.leg.toIndex,
@@ -159,7 +163,7 @@ function M.move(i, by)
   reresolve()
   changed()
 end
-function M.clear() plan, leg, ended = {}, nil, false; changed() end
+function M.clear() plan, leg, ended, cruiseFt = {}, nil, false, nil; changed() end
 function M.invert()   -- (the way back: the active leg ends; activate a leg of the inverted plan)
   local r = {}
   for i = #plan, 1, -1 do r[#r + 1] = plan[i] end
@@ -176,18 +180,51 @@ local function planDistance(list)
   return d
 end
 
--- the saved plans, by name: { name, route = 'KAPA KDEN ...', count, dist (m), saved (os.time) }
+-- A catalog entry's file: only a plan file directly in PLANS_DIR (the UI sends the file back; nothing outside it)
+local function catalogFile(f)
+  f = tostring(f or '')
+  local name = f:match('^(.*/)([^/]+)$') and f:match('([^/]+)$')
+  if not name or name:find('%.%.') or f:lower() ~= (PLANS_DIR .. name):lower() then return nil end
+  if not FS:fileExists(f) then return nil end
+  return f
+end
+
+-- read one catalog file: { name, waypoints, cruiseFt, notes, saved, source = 'LNM' or nil }, or nil and why not
+local function readPlanFile(f)
+  -- The game lists a file whose name has capital letters but can't open it on Linux (docs/QUIRKS.md, 2026-12-10);
+  -- Little Navmap's default names have them. Say so rather than failing quietly.
+  if not FS:fileExists(f) then return nil, 'the game can\'t open this file name: rename it in lowercase' end
+  local ext = planfiles.formatOf(f)
+  if ext then   -- another program's plan (planfiles.lua): its name is the file's name
+    local t, err = planfiles.read(f)
+    if not t then return nil, err end
+    t.name, t.source = f:match('([^/]+)%.[%w]+$'), planfiles.formats[ext].label
+    return t
+  end
+  local ok, t = pcall(jsonReadFile, f)
+  if ok and type(t) == 'table' and type(t.name) == 'string' and type(t.waypoints) == 'table' then return t end
+  return nil, 'not a plan file'
+end
+
+-- the saved plans: { file, name, route = 'KAPA KDEN ...', count, dist (m), saved (os.time), source ('LNM' for
+-- Little Navmap's), error (a file we couldn't read, listed so the player sees why it won't load) }
 function M.catalog()
   local list = {}
-  for _, f in ipairs(FS:findFiles(PLANS_DIR, '*.json', 0, false, false) or {}) do
-    local ok, t = pcall(jsonReadFile, f)
-    if ok and type(t) == 'table' and type(t.name) == 'string' and type(t.waypoints) == 'table' then
+  local files = FS:findFiles(PLANS_DIR, '*.json', 0, false, false) or {}
+  for ext in pairs(planfiles.formats) do
+    for _, f in ipairs(FS:findFiles(PLANS_DIR, '*.' .. ext, 0, false, false) or {}) do files[#files + 1] = f end
+  end
+  for _, f in ipairs(files) do
+    local t, err = readPlanFile(f)
+    if t then
       local idents = {}
       for _, w in ipairs(t.waypoints) do idents[#idents + 1] = tostring(w.ident) end
-      list[#list + 1] = { name = t.name, route = table.concat(idents, ' '), count = #t.waypoints,
-        dist = planDistance(t.waypoints), saved = t.saved }
+      list[#list + 1] = { file = f, name = t.name, route = table.concat(idents, ' '), count = #t.waypoints,
+        dist = planDistance(t.waypoints), saved = t.saved, source = t.source }
     else
-      log('W', 'nav: skipped unreadable plan file ' .. tostring(f))
+      log('W', 'nav: unreadable plan file ' .. tostring(f) .. ': ' .. tostring(err))
+      list[#list + 1] = { file = f, name = f:match('([^/]+)$'), route = 'unreadable: ' .. tostring(err), count = 0,
+        dist = 0, error = err }
     end
   end
   table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -202,35 +239,35 @@ function M.savePlan(name)
   local list = {}
   for i, w in ipairs(plan) do list[i] = wp(w) end
   if not FS:directoryExists(PLANS_DIR) then FS:directoryCreate(PLANS_DIR, true) end
-  local ok, err = pcall(jsonWriteFile, planFile(name), { name = name, waypoints = list, saved = os.time() })
+  local ok, err = pcall(jsonWriteFile, planFile(name), { name = name, waypoints = list, cruiseFt = cruiseFt,
+    saved = os.time() })
   if not ok then return 'saving failed: ' .. tostring(err) end
   log('I', 'nav: plan saved as ' .. name)
   return 'saved ' .. name
 end
 
-local function readPlan(name)
-  local ok, t = pcall(jsonReadFile, planFile(tostring(name or '')))
-  if ok and type(t) == 'table' and type(t.waypoints) == 'table' then return t end
-end
-
--- a saved plan becomes the active plan (reversed with invert), and the leg nearest ahead of the plane is activated
-function M.loadPlan(name, invert, pos)
-  local t = readPlan(name)
-  if not t then return 'no plan ' .. tostring(name) end
+-- a saved plan (its catalog file) becomes the active plan (reversed with invert), and the leg nearest ahead of the
+-- plane is activated. Returns what was left out of an imported plan (procedures, alternates), for the player.
+function M.loadPlan(file, invert, pos)
+  local f = catalogFile(file)
+  local t, err = f and readPlanFile(f)
+  if not t then return 'cannot load ' .. tostring(file) .. (err and (': ' .. err) or '') end
   local list = {}
   for _, w in ipairs(t.waypoints) do if w.lat and w.lon then list[#list + 1] = wp(w) end end
   if invert then for i = 1, math.floor(#list / 2) do list[i], list[#list + 1 - i] = list[#list + 1 - i], list[i] end end
-  plan, leg, ended = list, nil, false
+  plan, leg, ended, cruiseFt = list, nil, false, tonumber(t.cruiseFt)
   if #plan >= 2 and pos and pos.lat then M.activateNearest(pos) end
   changed()
-  log('I', 'nav: loaded plan ' .. tostring(t.name) .. (invert and ' (inverted)' or ''))
+  local notes = t.notes and #t.notes > 0 and table.concat(t.notes, '; ') or nil
+  log('I', 'nav: loaded plan ' .. tostring(t.name) .. (invert and ' (inverted)' or '') .. (notes and (': ' .. notes) or ''))
+  return notes and ('loaded ' .. tostring(t.name) .. ': ' .. notes) or nil
 end
 
-function M.deletePlan(name)
-  local f = planFile(tostring(name or ''))
-  if not FS:fileExists(f) then return 'no plan ' .. tostring(name) end
+function M.deletePlan(file)
+  local f = catalogFile(file)
+  if not f then return 'no plan ' .. tostring(file) end
   FS:removeFile(f)
-  log('I', 'nav: deleted saved plan ' .. tostring(name))
+  log('I', 'nav: deleted saved plan ' .. tostring(f))
 end
 
 -- ---- every frame ----------------------------------------------------------------------------------------

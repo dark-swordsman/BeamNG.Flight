@@ -11,7 +11,8 @@ optional companion program does, to fetch real weather reports, and it sends not
   modding interface. See BeamNG.Earth's own documentation for what it fetches.
 - **Install and updates.** BeamNG.Earth's Add-ons page downloads BeamNG.Flight's releases from GitHub
   (github.com/dark-swordsman/BeamNG.Flight) when you install or update it.
-- **Settings** stay on your computer, in BeamNG's user folder (`settings/beamngFlight/`).
+- **Settings** stay on your computer, in BeamNG's user folder (`settings/beamngFlight/`). Flight plan files you save in its plans folder (Little Navmap's, for example) are read from there, never
+  changed or sent anywhere.
 
 ## The companion program (optional)
 

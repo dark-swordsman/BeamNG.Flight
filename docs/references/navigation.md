@@ -16,3 +16,21 @@ later the HSI, headings and runways). Started 2026-12-09.
 - Magnetic bearing = true bearing - declination (declination east positive): the usual convention ("east is least,
   west is best"), FAA Pilot's Handbook of Aeronautical Knowledge (FAA-H-8083-25C), chapter 16 "Navigation",
   "Variation" (section to check).
+
+## Flight plan files (#101)
+
+- **Little Navmap user manual, "Files", section "Little Navmap Flight Plan File Format"** (LNMPLN), release "latest"
+  as read 2026-12-10, <https://www.littlenavmap.org/manuals/littlenavmap/release/latest/en/FILES.html#flight-plan-file-format>,
+  and its XML schema, <https://www.littlenavmap.org/schema/lnmpln.xsd>. Primary (the program's author).
+  - Root `LittleNavmap` > `Flightplan`: `Header` (`CruisingAlt` / `CruisingAltF`, feet), `Procedures` (`SID`, `STAR`,
+    `Approach`, by name only: "procedure waypoints are never included"), `Alternates`, `Waypoints` > `Waypoint`
+    (`Ident`, `Name`, `Type` = AIRPORT / VOR / NDB / WAYPOINT / USER / UNKNOWN, `Pos` with `Lat`, `Lon` in signed
+    decimal degrees and `Alt` in feet). "Order of elements does not matter." Read by
+    `lua/ge/extensions/beamngFlight/planfiles.lua`.
+  - `Pos Alt` is the airport's elevation on airports and the planned altitude on other waypoints (the manual's
+    example: 30000 on en-route fixes under a 30000 ft cruise).
+- **Little Navmap user manual, "Menus", 9.1.5 "Save Flight Plan" and 9.1.6 "Save Flight Plan as LNMPLN"**,
+  <https://www.littlenavmap.org/manuals/littlenavmap/release/latest/en/MENUS.html>: how a player saves the file;
+  the Multiexport tip (an export path for the native format) used in the player guide; and that Little Navmap keeps
+  unsaved changes in a temporary file, `little_navmap.lnmpln` in its settings folder ("Files" manual page), the
+  likely way into a live plan later.

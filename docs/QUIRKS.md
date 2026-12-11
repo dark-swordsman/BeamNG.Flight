@@ -361,6 +361,11 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   (`FS:directoryCreate`, `io.open(..., 'w')`): `/beamngFlightDev/flights/` became `beamngflightdev/flights/` and a
   label `12000FT` became `12000ft` on disk. Keep generated names lowercase, or a name kept in Lua won't match the
   directory listing.
+- (2026-12-10, #101) Reading works the same way: the game's file system looks names up in lowercase, so on Linux a
+  file a player saved with capitals in its name (`KYKM-CYLW.lnmpln`) is listed by `FS:findFiles` but `FS:fileExists`
+  is false and `readFile` returns nil; `io.open` and `FS:renameFile` fail on it too. Spaces are fine. A file the
+  player puts in a folder for us has to be named in lowercase (presumably not an issue on Windows, whose file system
+  ignores case: unchecked).
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:

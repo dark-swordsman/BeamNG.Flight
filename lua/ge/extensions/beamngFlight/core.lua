@@ -27,6 +27,7 @@ package.loaded['beamngFlight/airports'] = nil
 local airports = require('beamngFlight/airports')
 package.loaded['beamngFlight/direct'] = nil
 local direct = require('beamngFlight/direct')
+package.loaded['beamngFlight/planfiles'] = nil   -- (required by nav: reloading picks up edits to it)
 package.loaded['beamngFlight/nav'] = nil
 local nav = require('beamngFlight/nav')
 package.loaded['beamngFlight/settings'] = nil
@@ -350,8 +351,8 @@ end
 -- flight plan commands from the MFD (beamngFlight/nav.lua): 'add' code [index] (an airport or a lat / lon; at the
 -- end by default), 'remove' i, 'up' i, 'down' i, 'activate' i (the leg to waypoint i), 'dto' i (direct to waypoint
 -- i), 'activatePlan' (the leg nearest ahead of the plane), 'clear', 'invert'; the catalog: 'catalog' (send it),
--- 'save' name, 'load' name, 'loadInverted' name, 'deletePlan' name (each answered with the catalog). Errors and
--- confirmations show in the MFD's message line.
+-- 'save' name, 'load' file, 'loadInverted' file, 'deletePlan' file (a catalog entry's file; each answered with the
+-- catalog). Errors and confirmations show in the MFD's message line.
 function M.fpl(cmd, a, b)
   local ok, err = pcall(function()
     local pos = state and state.fields

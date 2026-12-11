@@ -77,10 +77,18 @@ Behaves like real units (AGENTS.md), in generic terms. Where we simplify, it say
   name inside); LOAD / INV (reversed) make one the active plan and activate the leg nearest ahead, SAVE (name, or
   first-last ident), DEL. Destructive keys ask for a second press. Loading never touches the autopilot (as real
   units: the pilot presses NAV).
+- Little Navmap plans (#101, 2026-12-10): a `.lnmpln` file saved in the plans folder is listed on PLANS (tagged LNM,
+  named after its file) and loads like ours; `beamngFlight/planfiles.lua` reads it (the game's XML parser) into our
+  waypoints, kinds `airport`, `vor`, `ndb`, `fix`, `user`, at the file's positions: no nav database needed. Kept for
+  later, unused: the cruise altitude (`cruiseFt`, with the plan) and each waypoint's planned altitude (`altFt`).
+  Procedures and alternates are left out with a message. The catalog names its entries by file, so LOAD / DEL send
+  the file; an unreadable file is listed with why. File names must be lowercase on Linux (QUIRKS). Other sources
+  (SimBrief #100) add a reader to `planfiles.formats` returning the same shape. Live from Little Navmap: #136.
 
 ## Data
 
-- Waypoint: `{ kind = 'airport' | 'user' (| 'navaid' later), ident, name, lat, lon, elevFt }`.
+- Waypoint: `{ kind = 'airport' | 'user' | 'fix' | 'vor' | 'ndb', ident, name, lat, lon, elevFt, altFt }` (the last
+  three kinds and `altFt` come from imported plans).
 - A plan is a list of waypoints; legs are implied between neighbours.
 - Lat / lon entry format: decimal degrees (`39.57N 104.85W` or `39.57,-104.85`); user waypoints get a name like
   `USR01`.

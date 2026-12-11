@@ -1,17 +1,19 @@
 <!-- MFD page PLANS: the catalog of saved flight plans ('BeamNGFlightPlans', nav.lua catalog), as real units keep
-     stored plans next to the active one. A cursor (click a row, or the wheel: mfd.vue) picks a plan for the softkeys
-     (LOAD, INV, DEL); the box at the bottom names the active plan for SAVE (empty: its first and last idents). -->
+     stored plans next to the active one: ours (JSON, SAVE) and other programs' plan files saved in the same folder
+     (Little Navmap's, tagged LNM: planfiles.lua). A cursor (click a row, or the wheel: mfd.vue) picks a plan for the
+     softkeys (LOAD, INV, DEL); the box at the bottom names the active plan for SAVE (empty: its first and last idents). -->
 <template>
   <div class="plans">
     <div class="head"><span class="name">NAME</span><span class="route">ROUTE</span><span class="dis">DIS</span></div>
     <div ref="list" class="list">
-      <div v-for="(p, i) in plans" :key="p.name" class="row" :class="{ cur: cursor === i }" :title="p.route"
+      <div v-for="(p, i) in plans" :key="p.file || p.name" class="row" :class="{ cur: cursor === i, bad: p.error }" :title="p.route"
         @click="emit('cursor', i)">
-        <b class="name">{{ p.name }}</b>
+        <b class="name"><span v-if="p.source" class="src">{{ p.source }}</span>{{ p.name }}</b>
         <span class="route">{{ p.route }}</span>
         <span class="dis">{{ nm(p.dist) }}</span>
       </div>
-      <div v-if="!plans.length" class="empty">no saved plans: build one on FPL, then SAVE here</div>
+      <div v-if="!plans.length" class="empty">no saved plans: build one on FPL, then SAVE here, or save a Little Navmap
+        plan (.lnmpln) in the plans folder (HELP)</div>
     </div>
     <div class="code">
       <!-- v-bng-text-input: setCEFTyping on focus / blur, or the game keeps the keystrokes -->
@@ -55,6 +57,8 @@ watch(() => props.cursor, () => nextTick(() => {
 .name { width: 110px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .route { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .dis { width: 44px; text-align: right; }
+.src { color: var(--bnf-dim); font-size: 10px; margin-right: 4px; }
+.row.bad { color: var(--bnf-dim); }
 .empty { color: var(--bnf-dim); padding: 8px 4px; font-size: 12px; }
 .code { display: flex; padding-top: 4px; }
 .code input {

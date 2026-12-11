@@ -73,6 +73,21 @@ Saved flight plans, kept across game restarts.
 - **INV**: loads it reversed, for the way back.
 - **DEL**: deletes it (press twice).
 
+### Little Navmap plans
+
+Flight plans made in [Little Navmap](https://albar965.github.io/littlenavmap.html) load here too. In Little Navmap,
+save the plan with File, Save Flight Plan as LNMPLN, into the plans folder in BeamNG's user folder:
+`settings/beamngflight/plans/`. (Little Navmap's Multiexport can also write it there each time you save: point its
+"Little Navmap native flight plan format" export at that folder.) It shows in the list marked **LNM**, under its file name, and loads like any saved
+plan. Save it again in Little Navmap and the new version loads next time; the file itself is never changed.
+
+- **Name the file in lowercase** (e.g. `kykm-cylw.lnmpln`). On Linux the game can't open a file with capital letters
+  in its name: it shows in the list as "unreadable" with that reason.
+- The route loads with every waypoint (airports, VORs, NDBs, named fixes and user points) at the position Little
+  Navmap gave it. **Departure and arrival procedures** (SID, STAR, approach) and **alternates** are left out for now:
+  a message says which. Fly them by hand, or add their waypoints in Little Navmap.
+- The plan's cruise altitude and the altitudes at each waypoint are kept, for later: nothing uses them yet.
+
 ## NRST
 
 The nearest airports, with distance, bearing and longest runway; "H" marks a heliport. Click one to select it, or

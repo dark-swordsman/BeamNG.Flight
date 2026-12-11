@@ -281,16 +281,17 @@ const softkeys = computed(() => {
     ]
   } else if (page.value === "PLANS") {
     const sp = plans.value[planCur.value], n = planLen.value
-    const load = (cmd, key) => n > 0 ? confirmed(key, () => fpl(cmd, sp.name)) : () => fpl(cmd, sp.name)
+    const ok = sp && !sp.error   // (a file we couldn't read is listed, with why, but won't load)
+    const load = (cmd, key) => n > 0 ? confirmed(key, () => fpl(cmd, sp.file)) : () => fpl(cmd, sp.file)
     keys = [
       { label: armed.value === "load" ? "SURE?" : "LOAD", title: "make it the active plan" + (n ? " (replaces the one you have: press twice)" : ""),
-        on: armed.value === "load", act: sp && load("load", "load") },
+        on: armed.value === "load", act: ok && load("load", "load") },
       { label: armed.value === "inv" ? "SURE?" : "INV", title: "make it the active plan, reversed (the way back)" + (n ? ": press twice" : ""),
-        on: armed.value === "inv", act: sp && load("loadInverted", "inv") },
+        on: armed.value === "inv", act: ok && load("loadInverted", "inv") },
       { label: armed.value === "save" ? "SURE?" : "SAVE", title: "save the active plan under the name in the box (or " + (defaultName.value || "its first and last idents") + ")",
         on: armed.value === "save", act: n > 0 && savePlan },
       { label: armed.value === "del" ? "SURE?" : "DEL", title: "delete the saved plan (press twice)", on: armed.value === "del",
-        act: sp && confirmed("del", () => fpl("deletePlan", sp.name)) },
+        act: sp && confirmed("del", () => fpl("deletePlan", sp.file)) },
     ]
   } else if (page.value === "NRST") {
     keys = [

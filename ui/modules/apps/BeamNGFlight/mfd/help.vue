@@ -142,7 +142,7 @@ const KEYS = [
 const PAGES = [
   ["MAP", "moving map; click to pick a point, then DTO / +FPL / INS"],
   ["FPL", "the flight plan: type an ident or lat lon to add"],
-  ["PLANS", "saved plans: SAVE, LOAD, INV (the way back)"],
+  ["PLANS", "saved plans: SAVE, LOAD, INV (the way back); Little Navmap plans too"],
   ["NRST", "nearest airports; double-click: direct-to"],
   ["DTO", "direct-to: type a code; HDG sets the heading bug"],
   ["INFO", "an airport's details, runways and frequencies"],
