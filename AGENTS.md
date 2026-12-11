@@ -3,8 +3,8 @@
 BeamNG.Flight is a BeamNG.drive mod that adds a flight-sim layer to plane mods: instruments, autopilot, navigation,
 airports and flight plans, mainly over BeamNG.Earth's real-world terrain. The game's physics flies the plane (the plane
 mod's jbeam aero). Where it can't match the real plane (thrust, drag; the aero model can't be changed), we correct it
-as little as needed, from real data, each change logged in `docs/feature-specs/flight-model.md` (dark, 2026-12-10;
-before that: "never write a flight model"). Where corrections live: #124.
+as little as needed, from real data, each change logged in `docs/feature-specs/flight-model.md`. Where corrections
+live: #124.
 
 ## Before you start
 
@@ -33,12 +33,9 @@ before that: "never write a flight model"). Where corrections live: #124.
   part, packed into one file for release; rules in `docs/feature-specs/companion.md`.
 - BeamNG.Earth: go through its API `beamngEarth_api` (versioned: `api.version()`, `api.has(name)`), not internals. An
   internal only where the API lacks it: name the exact function in a comment, check it exists before use.
-- When BeamNG.Earth lacks something, does it in a way that doesn't suit flying, or does something unwanted, pick a
-  route and note it on the issue (label `beamng-earth`): 1. do it ourselves (hook an internal, work around, build on
-  the game's systems or other sources; a stopgap: hooks break); 2. a PR upstream (TecnaGamer/BeamNG.Earth), never by
-  editing its files here; 3. ask them to expose something they have in the API; 4. ask for a new feature. The world
-  (terrain, weather, traffic, airport data) is theirs → 2-4, with 1 meanwhile; flying and avionics are ours. 3 and 4
-  aren't filed one by one: add the wish (or a tally line) in `docs/earth-api-wishlist/`; dark decides when to file.
+- When BeamNG.Earth lacks something or does it in a way that doesn't suit flying: the world (terrain, weather,
+  traffic, airport data) is theirs, flying and avionics are ours; pick a route from `docs/earth-api-wishlist/README.md`
+  and note it on the issue (label `beamng-earth`).
 - Plane-agnostic: use what every plane has (the vehicle object, `airplaneSurfaces`' electrics) before one mod's
   additions. Per-plane differences (control signs, own electrics) go in its profile, not through the code.
 - Fail loudly: each part runs in `pcall`, checks its hook targets exist, and reports an error or `inactive` with a
@@ -47,11 +44,8 @@ before that: "never write a flight model"). Where corrections live: #124.
   calls too), `while` or `repeat` over game or user data without an iteration cap, unless each pass plainly moves
   toward the end (an index through a list); a hit cap logs an error and stops. (The navigator hung the game once, #47.)
 - Hook, don't edit: never change BeamNG.Earth's, the game's or a plane mod's files; undo hooks when a part turns off.
-- Testing changes to a plane mod (when dark asks, e.g. #115): only in a local unpacked copy in
-  `<user folder>/mods/unpacked/`, the original zip moved outside `mods/`; never in this repo, never shared (many mods
-  forbid redistributing changes). Mark each change `LOCAL TWEAK (BeamNG.Flight testing, dark, <date>):` with what,
-  why and the author's original line; note the version flown in the plane's `planes/<model>.md` and flight files.
-  `grep -rn 'LOCAL TWEAK'` lists them.
+- Changing a plane mod's files to test (only when dark asks): never in this repo, never shared (many mods forbid
+  redistributing changes); how: `docs/feature-specs/flight-model.md` "Testing in a plane mod's copy".
 - Behave like real avionics: before designing a feature (modes, buttons, what couples to what), check how real units
   generally do it and follow that, generically (no product names or one maker's layout); note deliberate differences
   and why. Check real documentation (pilot's guides, flight manual supplements, FAA handbooks, rules), not memory;
@@ -87,18 +81,8 @@ before that: "never write a flight model"). Where corrections live: #124.
 
 ## Keeping these files lean
 
-Everything loaded at session start (this file, `CLAUDE.local.md`, the memory index) costs context in every session,
-and long reference docs cost a read each time. Budgets: this file ~130 lines, `CLAUDE.local.md` ~80, a `docs/quirks/`
-file ~150 (then split it). Trim at the end of a working day (with the end-of-session notes before a chat is cleared)
-or when a file is over budget:
-
-- One fact, one place: delete copies across these files, memory and docs; keep the one that loads where it's needed.
-- Delete what's done or stale: history is in git, state in issues and `docs/ROADMAP.md`.
-- Compress to the key: the rule, when it applies, its why in a clause, the issue that taught it. Cut examples and
-  wording that don't change what an agent does; keep the ones that do.
-- Move what only one kind of task needs out of the start-up files into that task's doc, leaving a pointer.
-- The test: would a fresh agent act the same, without searching, from the trimmed text alone? Dropping a rule or its
-  why needs dark's OK.
+Start-up files cost context every session. Budgets: this file ~130 lines, `CLAUDE.local.md` ~80, a `docs/quirks/`
+file ~150. Trim at the end of a working day or when a file is over budget, by `docs/KEEPING-LEAN.md`.
 
 ## Testing and releases
 
@@ -108,13 +92,9 @@ or when a file is over budget:
   `python3 dev/remote.py reload beamngFlight_core`. UI files reload themselves on save: no UI reload or F5 (only if a
   change doesn't show). Ctrl+L reloads all GE Lua, much of BeamNG.Earth too (slow): only when a reload isn't enough.
   When dark reloads by hand, point them at Mod Dev Tools.
-- Dev tools: `dev/beamng_flight_dev/`, a development-only mod (linked as `<user folder>/mods/unpacked/beamng_flight_dev`,
-  never released); usage in `docs/TESTING.md`. The "Mod Dev Tools" app reloads single extensions and has test switches
-  (infinite fuel, autopilot trace, cabin filter, BeamNG.Earth CPUs via `dev/cpucap.py`, which `dev/earth.sh` starts
-  with BeamNG.Earth). Flight recorder `beamngFlightDev_recorder` (charts at `/flight`, summaries `dev/flightlog.py`);
-  test pilot `beamngFlightDev_testpilot` flies scripted plans (`dev/testplans/`) through our autopilot without dark;
-  debug page `http://127.0.0.1:51918/` (`/state.json` for scripts); `dev/remote.py` (UDP, 127.0.0.1) reloads our code
-  and queries the game (`lua '<GE Lua>'`, `vlua '<vehicle Lua>'` for the player's vehicle).
+- Dev tools (`dev/`, and `dev/beamng_flight_dev/`, a dev-only mod never released; all in `docs/TESTING.md`): Mod Dev
+  Tools app (reloads, test switches), flight recorder, test pilot (flies plans through our autopilot without dark),
+  debug page `http://127.0.0.1:51918/`, `dev/remote.py` (reload, query the game).
 - Stream goals, while OBS runs (`dev/goals.py`, commands in its docstring; address in gitignored `dev/goals.url`): the
   first tool call of each issue or task, before reading anything: `title` (the issue with its name, no project name:
   "#46: SPD without the autopilot"), `set` its steps and tests as short goals, `start`. Then `split` as each is done;

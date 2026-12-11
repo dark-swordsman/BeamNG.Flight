@@ -40,6 +40,14 @@ docs/QUIRKS.md.
 | The air | none: density, pressure and temperature have getters only; the map's sea-level temperature is world-wide and BeamNG.Earth's | correct it through the triangles instead | no lever |
 | Wind, gravity | `obj:setWind`, `obj:setGravity` (the game's weather already sets wind) | not needed so far | |
 
+## Testing in a plane mod's copy
+
+When dark asks for a change to a plane mod's own files (e.g. #115): only in a local unpacked copy in
+`<user folder>/mods/unpacked/`, the original zip moved outside `mods/`; never in this repo, never shared (many mods
+forbid redistributing changes). Mark each change `LOCAL TWEAK (BeamNG.Flight testing, dark, <date>):` with what, why
+and the author's original line; note the version flown in the plane's `planes/<model>.md` and flight files.
+`grep -rn 'LOCAL TWEAK'` lists them. Players get the same changes only as a patch on their own copy (#130).
+
 ## Decision log
 
 Newest last. Each entry: what, where it lives, why, the evidence, and what it was checked against.

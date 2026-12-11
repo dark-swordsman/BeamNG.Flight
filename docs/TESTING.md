@@ -3,6 +3,19 @@
 Ways to check a change yourself, through the dev-only mod's remote (`dev/remote.py`, AGENTS.md "Testing and
 releases"), before asking dark to look. Script what a script can check; dark judges looks and feel.
 
+## The dev tools
+
+The dev-only mod `dev/beamng_flight_dev/` (linked as `<user folder>/mods/unpacked/beamng_flight_dev`, never
+released) and the scripts in `dev/`:
+
+- Mod Dev Tools app: reloads single extensions; test switches (infinite fuel, autopilot trace, cabin filter,
+  BeamNG.Earth CPUs via `dev/cpucap.py`, which `dev/earth.sh` starts with BeamNG.Earth).
+- Flight recorder `beamngFlightDev_recorder` (charts at `/flight`, summaries `dev/flightlog.py`): Flight tests below.
+- Test pilot `beamngFlightDev_testpilot`: flies scripted plans (`dev/testplans/`) through our autopilot without dark.
+- Debug page `http://127.0.0.1:51918/` (`/state.json` for scripts).
+- `dev/remote.py` (UDP, 127.0.0.1): reloads our code and queries the game (`lua '<GE Lua>'`, `vlua '<vehicle Lua>'`
+  for the player's vehicle).
+
 ## Health and state
 
 - `python3 tools/smoke.py check` (or `log`): one-command health check of the running mod: version, the sources'

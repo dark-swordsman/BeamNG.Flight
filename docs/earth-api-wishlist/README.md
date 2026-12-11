@@ -4,10 +4,24 @@ What we'd want added to or changed in BeamNG.Earth (its modding API, `beamngEart
 instead of filed upstream one by one (dark, 2026-12-06), so we don't clutter their repository with requests only we
 need. One file per wish; this page says how the list works and indexes it by theme.
 
+## When BeamNG.Earth lacks something
+
+When BeamNG.Earth lacks something, does it in a way that doesn't suit flying, or does something unwanted, pick a route
+and note it on the issue (label `beamng-earth`):
+
+1. Do it ourselves: hook an internal, work around, build on the game's systems or other sources. A stopgap: hooks
+   break.
+2. A PR upstream (TecnaGamer/BeamNG.Earth), never by editing its files here.
+3. Ask them to expose something they have in the API.
+4. Ask for a new feature.
+
+The world (terrain, weather, traffic, airport data) is theirs → 2-4, with 1 meanwhile; flying and avionics are ours.
+3 and 4 aren't filed one by one: add the wish (or a tally line) here, as below; dark decides when to file.
+
 ## How this list works
 
 - **Add a wish** (a new file, from the template below) whenever we hook one of BeamNG.Earth's internals or work
-  around something its API lacks (route 1 in AGENTS.md): the call we'd want (name, arguments, what it returns), what
+  around something its API lacks (route 1 above): the call we'd want (name, arguments, what it returns), what
   we do meanwhile and where. Add it to the index.
 - **Tally** each time we run into it again: a dated line in the wish's file with the issue and what we needed, and the
   count in the index. Also list other people's requests on their repository that the same call would serve.
