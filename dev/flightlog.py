@@ -3,7 +3,7 @@
 (dev/beamng_flight_dev/lua/ge/extensions/beamngFlightDev/recorder.lua), in <user folder>/beamng_flight_dev/flights/.
 
   python3 dev/flightlog.py                 the newest recording
-  python3 dev/flightlog.py <file.csv>      that one
+  python3 dev/flightlog.py <file.csv>      that one (or a .csv.gz: dev/flightzip.py zips old ones)
   python3 dev/flightlog.py --list          the recordings, newest first
 
 Prints, in aviation units (ft, kt, ft/min), all in game time:
@@ -19,6 +19,7 @@ Prints, in aviation units (ft, kt, ft/min), all in game time:
 Charts of the same recording: http://127.0.0.1:51918/flight (the debug server).
 """
 import csv
+import gzip
 import os
 import sys
 
@@ -42,7 +43,8 @@ DIR = None
 
 
 def load(path):
-    with open(path, newline='') as f:
+    # (recordings older than a week are gzipped by dev/flightzip.py, #140)
+    with (gzip.open(path, 'rt', newline='') if path.endswith('.gz') else open(path, newline='')) as f:
         r = csv.DictReader(f)
         rows = []
         for d in r:
@@ -199,7 +201,7 @@ def main():
     args = sys.argv[1:]
     if not (args and os.path.isfile(args[0])):
         DIR = os.path.join(user_folder(), 'beamng_flight_dev', 'flights')
-    files = sorted((f for f in os.listdir(DIR) if f.endswith('.csv')), reverse=True) if DIR and os.path.isdir(DIR) else []
+    files = sorted((f for f in os.listdir(DIR) if f.endswith(('.csv', '.csv.gz'))), reverse=True) if DIR and os.path.isdir(DIR) else []
     if args == ['--list']:
         for f in files:
             print(f, '%d kB' % (os.path.getsize(os.path.join(DIR, f)) // 1024))

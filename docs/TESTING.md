@@ -25,6 +25,9 @@ releases"), before asking dark to look. Script what a script can check; dark jud
 - `python3 dev/flightlog.py [file]` (newest by default; `--list`): takeoff roll, climb rate per 1,000 ft band, level
   stretches with the speed and how fast it's still changing, and per test-pilot stage the step response against the
   bug (overshoot, settling time, swing period). Read it after a test flight instead of the raw CSV.
+- `python3 dev/flightzip.py [--days N] [--dry-run]` (#140): gzips recordings older than 7 days (about a third of the
+  size); `dev/earth.sh` runs it when BeamNG.Earth starts. flightlog.py reads the `.csv.gz`; the /flight charts list
+  only unzipped recordings.
 - The game's air (#126): `python3 dev/airsweep.py [FROM TO STEP]` holds the player's vehicle (gravity 0), teleports
   it through the heights and prints density, pressure and temperature as CSV, then puts it back; `--check` compares
   a few heights with the model in docs/game-air.md (after a BeamNG update: did the air change?). Not mid-flight. To
