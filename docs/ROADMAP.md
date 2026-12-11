@@ -4,7 +4,8 @@ Agreed with dark on 2026-12-04. Each roadmap item ends with an in-game test and 
 `docs/feature-specs/` when it starts.
 
 Open work: GitHub issues, a label per roadmap item below (`radios`, `systems`, ...; `later` for parked). GitHub
-milestones are release versions (since 2026-12-10, `RELEASING.md`), not these items.
+milestones are release versions (since 2026-12-10, `RELEASING.md`), not these items; a big feature is a parent issue
+with sub-issues (AGENTS.md).
 
 ## Up next
 

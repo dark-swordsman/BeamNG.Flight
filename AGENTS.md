@@ -14,9 +14,11 @@ live: #124.
   `docs/feature-specs/flight-model.md` first; log the change, why and evidence in its decision log, same commit.
 - Work is GitHub issues (`gh issue list`): a milestone per release version (`0.3.0`: what must be done before it), a
   label per roadmap area (`radios`, `autopilot`, ...; `later` = parked): one per issue, two only when it's both; no
-  status labels or labels copying a milestone (they go stale). New work or a deferred idea → an issue; cite it in
-  commits (`#12`), close when done. Docs hold specs and findings, issues what's left. Public issues are bugs only;
-  others' ideas and plane requests are Discussions (`CONTRIBUTING.md`) until dark takes one on.
+  status labels or labels copying a milestone (they go stale). A big feature (a whole function, many issues) is a
+  parent issue: its body says "Done when: ...", its work is sub-issues (each in its version's milestone); scope past
+  that line is a new parent, not a longer one. A parent has a milestone only as a release goal (the release ships when
+  it closes). New work or a deferred idea → an issue; cite it in commits (`#12`), close when done. Docs hold specs and
+  findings, issues what's left. Public issues are bugs only; others' ideas and plane requests are Discussions (`CONTRIBUTING.md`) until dark takes one on.
 - Specs: `docs/feature-specs/`, one per feature, only when it needs one.
 - Read the code you hook before writing the hook. Reference copies, read only: BeamNG.Earth in
   `<user folder>/mods/unpacked/beamng_earth/` (its launcher overwrites it each start), the game's `lua/` and `ui/` in
