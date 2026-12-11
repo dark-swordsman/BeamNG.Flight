@@ -1,7 +1,7 @@
 <h1 align="center">BeamNG.Flight</h1>
 
 <p align="center">
-  <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?label=version" alt="Version" height="40"></a>
+  <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?label=version" alt="Version" width="192"></a>
 </p>
 
 <p align="center">
