@@ -64,6 +64,20 @@ there: `dev/testplans/README.md`.
   running plan; reload `beamngFlightDev_web` freely (the page is read from disk on each request).
 - Before a plan: nobody else flying the plane (it moves it); infinite fuel (Mod Dev Tools) for long ones.
 
+## Co-pilot: an agent alongside dark's flight (#143)
+
+When dark asks for a co-pilot: `dev/copilot.py` (usage in its docstring), on session-only cron timers
+(CronCreate), each run answered in one spoken sentence. Stop the timers when dark lands or asks.
+
+- `status` every 2 min: altitude, speeds, VS, next fix, autopilot modes and selected altitude, in aviation units (the
+  debug page's fields are SI; `ap.alt` is the selected altitude, `ap.altHold` goes stale in VS). Compare with the
+  plan and flag anything off. Appends to `<user folder>/beamng_flight_dev/copilot.log`.
+- `atis` every 4 min: COM 1 to the nearest ATIS, or the destination's within 60 NM (`--range`).
+- `descent --to FIX --at FT [--ias KT]` on request: the VS needed now, and start points per VS with the altitudes at
+  each fix. The plan stores no altitude restrictions (#54): ask dark for the chart's. It plans no slowdown: add about
+  10 NM level to slow down before the approach (flight 7).
+- Keep the flight recorder running for questions afterwards (drag, speeds: `dev/flightlog.py`).
+
 ## Faking and driving
 
 - Driving the autopilot from a script: `beamngFlight_core.ap(cmd, arg)`, as the panel does (`altSet` / `spdSet` /
