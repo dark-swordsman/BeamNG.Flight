@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/dark-swordsman/BeamNG.Flight/releases"><img src="https://img.shields.io/github/v/release/dark-swordsman/BeamNG.Flight?label=version" alt="Version"></a>
+  <a href="https://discord.gg/rhZ2mUX5Qb"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://ko-fi.com/darkswordsman"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white" alt="Ko-fi"></a>
   <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
 </p>
