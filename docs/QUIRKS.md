@@ -365,7 +365,10 @@ Notes on one plane mod live next to its profile: `lua/ge/extensions/beamngFlight
   file a player saved with capitals in its name (`KYKM-CYLW.lnmpln`) is listed by `FS:findFiles` but `FS:fileExists`
   is false and `readFile` returns nil; `io.open` and `FS:renameFile` fail on it too. Spaces are fine. A file the
   player puts in a folder for us has to be named in lowercase (presumably not an issue on Windows, whose file system
-  ignores case: unchecked).
+  ignores case: unchecked). Known on BeamNG's side: their Linux FAQ thread and forum reports (mod zips and vehicle
+  configs with capitals not found). Their fix is a case-insensitive user folder: ext4 with casefold, which the game
+  turns on for a new user folder when the partition supports it (BeamNG docs, "Steam Deck and Linux Issues",
+  "Using ext4 casefold for the user folder"). Not possible on other file systems (btrfs has no casefold).
 - (2026-12-10) Testing a change to a plane mod: an unpacked copy in `mods/unpacked/<name>/` (the zip moved out of
   `mods/`) is picked up without a game restart after `core_modmanager.initDB()` plus Ctrl+R on the vehicle. To check
   which version of a controller is running, read its file's upvalues in the vehicle VM:
