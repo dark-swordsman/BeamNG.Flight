@@ -16,10 +16,12 @@ The agreed order (dark); take the top one, drop it when closed.
    posted on BeamNG's forum, waiting for their answer. #124 (drag shape) parked until BeamNG fixes its thin air
    (decision 5 in flight-model.md); #125 shared physics levers with it. #4 yaw damper (YD) done 2026-12-10; rudder
    trim is #132.
-2. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; weigh the order with dark
-   against item 3, #113 and #127 before starting): waypoints and fixes (#39 nav data), Little Navmap flight plan
-   import or a live connection (#101, in Later now), SIDs, STARs, coded departure routes and other procedure / route
-   data (no issue yet). Related: #100 SimBrief, #54 FMS vertical.
+2. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; one step per chat). #101
+   Little Navmap plan import done 2026-12-10 (`.lnmpln` and, as a stopgap for procedures, GPX; the Linux copier
+   `extras/lnm-plans-to-beamng.py`). Next, order to weigh with dark: #100 SimBrief (same importer,
+   `planfiles.formats`), waypoints and fixes (#39 nav data), SIDs, STARs, coded departure routes and other procedure
+   / route data (no issue yet), #54 FMS vertical. Later: #136 the plan live from Little Navmap, #138 the plane on
+   its map. Also filed: #137 the 737's FLC oscillates (bug), #135 dev branch and CI.
 3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a
    job: ARCHITECTURE.md "Frame time". #61 ATIS done 2026-12-09; #108 voice quality on real messages, later.)
