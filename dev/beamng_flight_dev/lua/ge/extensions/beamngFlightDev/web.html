@@ -46,11 +46,17 @@
   #ft td:first-child, #ft th:first-child { text-align: left; }
   #ftTip { position: fixed; pointer-events: none; display: none; background: #232831; border: 1px solid #39404c;
     border-radius: 3px; padding: 6px 8px; white-space: pre; z-index: 9; color: #efefef; }
+  /* the nav between the site's pages (#131): the same lines in web.html and flight.html */
+  nav { display: flex; gap: 2px; align-items: center; padding-right: 6px; border-right: 1px solid #39404c; }
+  nav b { margin-right: 8px; }
+  nav a { color: var(--dim); text-decoration: none; padding: 2px 8px; border-radius: 3px; }
+  nav a:hover { color: var(--text); background: #232831; }
+  nav a.cur { color: var(--text); background: #2a3140; }
 </style>
 </head>
 <body>
 <header>
-  <b>BeamNG.Flight debug</b>
+  <nav><b>BeamNG.Flight</b><a href="/" class="cur">State</a><a href="/flight">Flight recorder</a><a href="/state.json">state.json</a></nav>
   <button id="pause">Pause</button>
   <label>every <select id="rate"><option>100</option><option selected>250</option><option>500</option><option>1000</option></select> ms</label>
   <label>filter <input id="filter" size="16" placeholder="key name"></label>

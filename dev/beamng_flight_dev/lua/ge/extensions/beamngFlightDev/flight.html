@@ -47,11 +47,17 @@
   #tp tr.skipped td:last-child { color: #8b93a1; font-style: italic; }
   #tp .tog { cursor: pointer; color: #7fc8ff; user-select: none; }
   #tp .bar i { display: block; height: 100%; background: #7fc8ff; border-radius: 3px; }
+  /* the nav between the site's pages (#131): the same lines in web.html and flight.html */
+  nav { display: flex; gap: 2px; align-items: center; padding-right: 6px; border-right: 1px solid #39404c; }
+  nav b { margin-right: 8px; }
+  nav a { color: var(--dim); text-decoration: none; padding: 2px 8px; border-radius: 3px; }
+  nav a:hover { color: var(--text); background: #232831; }
+  nav a.cur { color: var(--text); background: #2a3140; }
 </style>
 </head>
 <body>
 <header>
-  <b>Flight recorder</b>
+  <nav><b>BeamNG.Flight</b><a href="/">State</a><a href="/flight" class="cur">Flight recorder</a><a href="/state.json">state.json</a></nav>
   <input id="label" placeholder="label (e.g. climb-200kt)" size="22">
   <label>rows/s <input id="rate" type="number" value="10" min="1" max="60" style="width:4em"></label>
   <button id="rec">Record</button>
