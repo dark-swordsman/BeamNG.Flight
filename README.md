@@ -10,11 +10,11 @@
   <a href="https://www.patreon.com/cw/darksw"><img src="https://img.shields.io/badge/Patreon-Support-F96854?logo=patreon&logoColor=white" alt="Patreon"></a>
 </p>
 
-A BeamNG.drive mod that adds a flight-sim experience to plane mods: instruments first, then autopilot, navigation,
-airports and flight plans. Made for flying over [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)'s
-real-world terrain, and meant to work with any plane mod that uses the game's `airplaneSurfaces` controller.
+A BeamNG.drive mod that adds a flight-sim experience to plane mods.
 
-BeamNG's own physics flies the plane; this mod adds what's around it.
+Made for flying over [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)'s real-world terrain, and meant to
+work with any plane mod that uses the game's `airplaneSurfaces` controller. BeamNG's own physics flies the plane; this
+mod adds what's around it.
 
 > [!IMPORTANT]
 > **Unofficial.** BeamNG.Flight is a fan-made mod. It isn't affiliated with, endorsed by or supported by BeamNG GmbH
@@ -22,16 +22,14 @@ BeamNG's own physics flies the plane; this mod adds what's around it.
 > [open an issue here](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose).
 
 > [!WARNING]
-> **Vibecoded:** this is AI slop. Use at your own risk.
-
-> [!NOTE]
-> This software is in very early development. It will likely break a lot of things and does not have nearly as many features as are planned. Use at your own risk.
+> **Vibecoded:** this is AI slop. It's also in very early development: it will likely break things, and has far fewer
+> features than planned. Use at your own risk.
 
 <img width="2495" height="1350" alt="image" src="https://github.com/user-attachments/assets/81478125-7d05-44c2-9f32-8052e80b31df" />
 
 ## Status
 
-Early: the first release is out, and much is still to come. What works so far:
+What works so far:
 
 | Area | State | What works |
 |---|---|---|
@@ -51,8 +49,9 @@ vertical modes need a profile for the plane.
 **Tested on Linux only** (BeamNG.drive's native Linux build). Nothing in the mod is meant to be Linux-specific, but it
 has never been run on Windows: if you try it there, please say how it went (an
 [issue](https://github.com/dark-swordsman/BeamNG.Flight/issues) for a bug, or a
-[discussion](https://github.com/dark-swordsman/BeamNG.Flight/discussions) if it works). Open work is tracked in
-[issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
+[discussion](https://github.com/dark-swordsman/BeamNG.Flight/discussions) if it works).
+
+The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 
@@ -68,9 +67,9 @@ reports welcome.
 
 1. **The instruments.** With BeamNG.Earth, the mod makes a "BeamNG.Flight" UI layout for flying (the instruments and
    BeamNG.Earth's own apps, no car apps) and switches to it the first time; the Getting Started panel explains, and
-   can switch back. The plane icon's **SETTINGS** make, copy and pick layouts. Elsewhere, add the app yourself: UI apps editor
-   (**UI Apps > Edit apps**), **Add app**, **BeamNG.Flight**, save. The PFD sits bottom middle, the autopilot panel
-   next to it, the MFD top right.
+   can switch back. The plane icon's **SETTINGS** make, copy and pick layouts. Elsewhere, add the app yourself: UI
+   apps editor (**UI Apps > Edit apps**), **Add app**, **BeamNG.Flight**, save. The PFD sits bottom middle, the
+   autopilot panel next to it, the MFD top right.
 2. **Alt+0** hides or shows the instruments.
 3. **Zero the radar altimeter** once per plane: parked, MFD **SYS** page, **ZERO RA**.
 4. In the air, **Alt+1** engages the autopilot. Set the bugs on its panel (scroll on a value) and pick a mode: HDG,
@@ -91,10 +90,7 @@ The **[player guide](docs/guide/README.md)** covers it all: [getting started](do
 [controls](docs/guide/controls.md), [the MFD](docs/guide/mfd.md), [the autopilot](docs/guide/autopilot.md),
 [planes and profiles](docs/guide/planes.md) and [troubleshooting](docs/guide/troubleshooting.md).
 
-Known limits for now:
-
-- Made for BeamNG.Earth: elsewhere you get the instruments and the autopilot, but no meaningful airports or map.
-- Planes without a profile get the autopilot's lateral modes only.
+Made for BeamNG.Earth: elsewhere you get the instruments and the autopilot, but no meaningful airports or map.
 
 **Found a bug? [Open an issue!](https://github.com/dark-swordsman/BeamNG.Flight/issues/new/choose)**
 Questions, ideas and plane requests: [Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions).
