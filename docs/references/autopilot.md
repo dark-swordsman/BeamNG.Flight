@@ -41,6 +41,24 @@ gain "increased with indicated airspeed". Yaw: a yaw damper on yaw rate alone, i
 airspeed, through a band-pass filter of 0.6-2.5 rad/s (for #4). Pitch: attitude error, and pitch rate with a gain
 decreasing with airspeed. https://ntrs.nasa.gov/api/citations/19700018068/downloads/19700018068.pdf
 
+**[FAA-AFH]** FAA, *Airplane Flying Handbook*, FAA-H-8083-3C (2021), whole book; chapter 13 "Transition to
+Complex Airplanes", "Yaw Damper", p. 13-8. Primary, generic. Kept whole for local searching.
+https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/00_afh_full.pdf
+
+**[NASA-TMX-1971]** S. Osder, F. Neuman, J. Foster (Sperry Flight Systems and NASA Ames), *Digital Autopilots: Design
+Considerations and Simulator Evaluations*, NASA TM X-62,094 (October 1971), NTRS 19720004293. Primary; a jet
+transport's digital autopilot, the yaw / turn coordination channel in section "Yaw Stabilization and Turn
+Coordination" (PDF pp. 44-48, figures 3-1 and 3-2). Page numbers here are the PDF's, not the printed ones.
+https://ntrs.nasa.gov/api/citations/19720004293/downloads/19720004293.pdf
+
+**[NASA-CR-2208]** F. O. Smetana et al. (North Carolina State University), *A Design Study for a Simple-to-Fly,
+Constant Attitude Light Aircraft*, NASA CR-2208 (March 1973), NTRS 19730009310. Primary; a light (propeller) aircraft's
+turn coordinator on sideslip and bank, "Turn Coordinator—Inner Loop" (PDF p. 87 on, figures 22-29).
+https://ntrs.nasa.gov/api/citations/19730009310/downloads/19730009310.pdf
+
+**[AIRBUS-RUDDER]** Airbus, "Use of Rudder", *Safety First* (April 2025). Primary, one maker's current airliners (the
+maker's own safety magazine, not a manual). https://safetyfirst.airbus.com/use-of-rudder/
+
 ## What we took
 
 Mode display
@@ -103,3 +121,24 @@ Heading capture (HDG, NAV's intercept; #128)
 - Ours: tan(bank) = TAS x (error / tau) / g, limited to the profile's bank limit (the same law, with the nonlinear
   form so large errors saturate at the limit: the constant-bank turn). tau per profile (`hdgTau`, default 6 s).
   LATER: airliners' bank limit in AUTO varies with true airspeed (secondary: crew study cards), not modelled.
+
+Yaw damper and turn coordination (#4; read 2026-12-10, not built yet)
+- A yaw damper is a rudder servo driven by yaw rate (a rate gyro) or sideways acceleration (an accelerometer); it
+  steadies yaw in turbulence and, on swept-wing jets, damps Dutch roll. Off for takeoff and landing; most can be
+  engaged without the autopilot. [FAA-AFH] p. 13-8.
+- Plain yaw rate to rudder fights every steady turn: in a level coordinated turn the steady yaw rate is
+  g/V sin(bank) cos(bank), so the rudder would hold a deflection that pushes the plane out of the turn. The standard
+  fix is a washout (a high-pass filter) on the yaw rate. A fast washout lets less sideslip build up on entering and
+  leaving a turn but gives less Dutch roll damping. [NASA-TMX-1971] PDF p. 47, eq. 3-2 to 3-7, fig. 3-2.
+  [NASA-TN-1970]'s band-pass filter (0.6-2.5 rad/s) is the same idea.
+- A washed-out yaw damper doesn't remove a steady slip. Turn coordination needs another signal: sideways acceleration
+  fed back to the rudder ("to help minimize sideslip, both in turns or in response to gust disturbances"), or a
+  computed sideslip-rate damper from yaw rate, sideways acceleration, bank and the aileron command. [NASA-TMX-1971]
+  PDF pp. 44, 47.
+- On a light aircraft: sideslip and bank fed back (no yaw rate, no washout), the sideslip loop coordinating turns and
+  damping Dutch roll. [NASA-CR-2208] PDF p. 87.
+- Today's airliners: yaw damping and turn coordination are automatic in normal flight; the flight control computers
+  add them to the rudder, and pilots use the rudder in flight only for an engine failure (until trimmed) and
+  crosswind landings. [AIRBUS-RUDDER].
+- Not found: a primary source on an airliner's operating manual description (an A300-600 operating manual excerpt
+  sits in an NTSB docket, data.ntsb.gov docket document 40167049, but it didn't download by script).
