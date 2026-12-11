@@ -14,13 +14,13 @@ The agreed order (dark); take the top one, drop it when closed.
    the test pilot (#123; `dev/testplans/737-steps.json`, `737-lowspeed.json`; planes/737_100/2026-12-10-flight-4.md).
    Still open: #113 (finish the profile), #127 SPD on engine speed (N1) then retune, #129 fuel has no weight. #126
    posted on BeamNG's forum, waiting for their answer. #124 (drag shape) parked until BeamNG fixes its thin air
-   (decision 5 in flight-model.md); #125 shared physics levers with it.
-2. #4 rudder / yaw damper in the autopilot (dark, 2026-12-10: first, to get it out of the way).
-3. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; weigh the order with dark
-   against item 4, #113 and #127 before starting): waypoints and fixes (#39 nav data), Little Navmap flight plan
+   (decision 5 in flight-model.md); #125 shared physics levers with it. #4 yaw damper (YD) done 2026-12-10; rudder
+   trim is #132.
+2. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; weigh the order with dark
+   against item 3, #113 and #127 before starting): waypoints and fixes (#39 nav data), Little Navmap flight plan
    import or a live connection (#101, in Later now), SIDs, STARs, coded departure routes and other procedure / route
    data (no issue yet). Related: #100 SimBrief, #54 FMS vertical.
-4. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
+3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a
    job: ARCHITECTURE.md "Frame time". #61 ATIS done 2026-12-09; #108 voice quality on real messages, later.)
 
