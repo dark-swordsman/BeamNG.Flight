@@ -12,11 +12,12 @@ before that: "never write a flight model"). Where corrections live: #124.
   for that area. Before anything for one plane: its `lua/ge/extensions/beamngFlight/planes/<model>.md`.
 - Changing how a plane flies (thrust, drag, lift, the air it sees), even in a local test copy: read
   `docs/feature-specs/flight-model.md` first; log the change, why and evidence in its decision log, same commit.
-- Work is GitHub issues (`gh issue list`): a milestone per release version (`0.3.0`: what must be done before it),
-  a label per roadmap area (`radios`, `autopilot`, ...; `later` = parked): one per issue, two only when it's both; no
-  status labels or labels copying a milestone (they go stale). New work or a deferred idea → an issue; cite it in commits (`#12`), close when done. Docs hold specs and findings, issues what's left. Public issues
-  are bugs only: others' ideas and plane requests go to Discussions (Ideas, Planes), and become an issue (linking it)
-  when dark takes one on.
+- Work is GitHub issues (`gh issue list`): a milestone per release version (`0.3.0`: what must be done before it), a
+  label per roadmap area (`radios`, `autopilot`, ...; `later` = parked): one per issue, two only when it's both; no
+  status labels or labels copying a milestone (they go stale). New work or a deferred idea → an issue; cite it in
+  commits (`#12`), close when done. Docs hold specs and findings, issues what's left. Public issues are bugs only:
+  others' ideas and plane requests go to Discussions (Ideas, Planes), and become an issue (linking it) when dark takes
+  one on.
 - Specs: `docs/feature-specs/`, one per feature, only when it needs one.
 - Read the code you hook before writing the hook. Reference copies, read only: BeamNG.Earth in
   `<user folder>/mods/unpacked/beamng_earth/` (its launcher overwrites it each start), the game's `lua/` and `ui/` in
