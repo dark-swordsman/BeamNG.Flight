@@ -81,8 +81,13 @@ save the plan with File, Save Flight Plan as LNMPLN, into the plans folder in Be
 "Little Navmap native flight plan format" export at that folder.) It shows in the list marked **LNM**, under its file name, and loads like any saved
 plan. Save it again in Little Navmap and the new version loads next time; the file itself is never changed.
 
-- **Name the file in lowercase** (e.g. `kykm-cylw.lnmpln`). On Linux the game can't open a file with capital letters
-  in its name: it shows in the list as "unreadable" with that reason.
+- **On Linux, name the file in lowercase** (e.g. `kykm-cylw.lnmpln`). The game can't open a file with capital letters
+  in its name there (a known limit of BeamNG on Linux): it shows in the list as "unreadable" with that reason. Or
+  let a script do it: [lnm-plans-to-beamng.py](https://github.com/dark-swordsman/BeamNG.Flight/blob/main/extras/lnm-plans-to-beamng.py)
+  (Python 3) copies the plans from Little Navmap's own folder (`~/Documents/Little Navmap Files/Flight Plans` unless
+  you give `--from`) into the plans folder under lowercase names, leaving yours as they are. Run it once after
+  saving, or keep `python3 lnm-plans-to-beamng.py --watch` running and every plan you save shows up on PLANS. Not
+  needed on Windows.
 - The route loads with every waypoint (airports, VORs, NDBs, named fixes and user points) at the position Little
   Navmap gave it. **Departure and arrival procedures** (SID, STAR, approach) and **alternates** are left out for now:
   a message says which. Fly them by hand, or add their waypoints in Little Navmap.
