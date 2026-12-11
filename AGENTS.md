@@ -15,9 +15,8 @@ before that: "never write a flight model"). Where corrections live: #124.
 - Work is GitHub issues (`gh issue list`): a milestone per release version (`0.3.0`: what must be done before it), a
   label per roadmap area (`radios`, `autopilot`, ...; `later` = parked): one per issue, two only when it's both; no
   status labels or labels copying a milestone (they go stale). New work or a deferred idea → an issue; cite it in
-  commits (`#12`), close when done. Docs hold specs and findings, issues what's left. Public issues are bugs only:
-  others' ideas and plane requests go to Discussions (Ideas, Planes), and become an issue (linking it) when dark takes
-  one on.
+  commits (`#12`), close when done. Docs hold specs and findings, issues what's left. Public issues are bugs only;
+  others' ideas and plane requests are Discussions (`CONTRIBUTING.md`) until dark takes one on.
 - Specs: `docs/feature-specs/`, one per feature, only when it needs one.
 - Read the code you hook before writing the hook. Reference copies, read only: BeamNG.Earth in
   `<user folder>/mods/unpacked/beamng_earth/` (its launcher overwrites it each start), the game's `lua/` and `ui/` in
@@ -103,10 +102,7 @@ or when a file is over budget:
 
 ## Testing and releases
 
-- Crash reports: only when dark asks or you notice a crash. One folder per crash in gitignored `crash-reports/`, named
-  by crash time `YYYY-MM-DD-HH-MM-SS`: a `summary.md` (versions, what was happening, verdict, findings and how) and
-  other files only when they add something (log tail, crashing stack, the minidump from
-  `<user folder>/temp/crashReports/`). Linux core dumps: `coredumpctl list` / `info <pid>`; never copy the core.
+- Crash reports: only when dark asks or you notice a crash; how: `docs/TESTING.md` "Crash reports".
 - Development: the repo is symlinked as `<user folder>/mods/unpacked/beamng_flight`. Reload our GE and vehicle code
   yourself after any Lua change, without asking, even mid-flight (the autopilot resumes; dark, 2026-12-05):
   `python3 dev/remote.py reload beamngFlight_core`. UI files reload themselves on save: no UI reload or F5 (only if a
@@ -128,8 +124,5 @@ or when a file is over budget:
   `<user folder>/beamng.log` (lines tagged `beamngFlight`). Read the log yourself afterwards.
 - Commit after each logical unit that works (a feature, a fix, a docs pass), unasked. Push after finishing an issue
   (dark, 2026-12-06, until the repo goes public).
-- Releases, two channels, only when dark says (`docs/RELEASING.md`). Dev builds (`X.Y.Z-dev.N`, GitHub pre-releases
-  for testers; the Add-ons page skips them): offer one after closing an issue that changes what players see,
-  `tools/release.sh dev`. Stable (`X.Y.Z`): offer one once dev builds settle; draft the players' notes since the last
-  stable for dark to approve, `--dry-run` first, then the smoke test (`tools/smoke.py`, dark flies), then
-  `tools/release.sh stable --notes-file FILE`.
+- Releases only when dark says; steps in `docs/RELEASING.md`. Offer a dev build after closing an issue that changes
+  what players see, a stable release once dev builds settle.

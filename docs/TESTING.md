@@ -142,3 +142,10 @@ Automating whole test runs (the smoke test first) is #92.
   tagged `companion:` / `metar:`; the companion's own output in its console or `run.log` beside the installed copy.
 - Ports, all on 127.0.0.1: 51930 the companion (shipped); dev only: 51917 remote, 51918 debug page, 51919 cpucap,
   51920 the companion probe.
+
+## Crash reports
+
+Only when dark asks or you notice a crash. One folder per crash in gitignored `crash-reports/`, named by crash time
+`YYYY-MM-DD-HH-MM-SS`: a `summary.md` (versions, what was happening, verdict, findings and how) and other files only
+when they add something (log tail, crashing stack, the minidump from `<user folder>/temp/crashReports/`). Linux core
+dumps: `coredumpctl list` / `info <pid>`; never copy the core.
