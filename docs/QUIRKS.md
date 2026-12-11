@@ -230,6 +230,10 @@ entries. Entries marked *(darks-tweaks)* were learned there and copied here.
   ground the same way set it down tilted and damaged it (6,863 J); the clean way back is the vehicle's own reset,
   `obj:requestReset(RESET_PHYSICS)` (vehicle Lua): the spawn point (its original transform, which a move like the
   above doesn't change), no speed, repaired.
+- (2026-12-10) `core_vehicles.replaceVehicle(model, {})` spawns the new vehicle where the old one is and makes that
+  its reset point, so swapping planes mid-air leaves a reset dropping it from the sky (it also ignores `opt.pos`).
+  `spawn.safeTeleport(veh, pos, rot)` (resets the vehicle there) moves the reset point; the map's spawn point is
+  `spawn.pickSpawnPoint('player')`. The test pilot does this before every plan.
 
 ## BeamNG.drive: what a vehicle tells you about flight
 

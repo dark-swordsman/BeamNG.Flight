@@ -2,7 +2,8 @@
 -- autopilot, so a test can run without dark at the controls. A *plan* (a JSON file in dev/testplans/, started with
 -- `python3 dev/remote.py plan start <file>`) is a start point and a list of stages:
 --
---   start: the plane is placed in the air at the start's height and heading, BEHIND_KM back from the map's origin
+--   start: the plane is first teleported to the map's spawn point (a vehicle reset there, so a reset after the
+--          plan lands it on the ground, not wherever it was spawned), then placed in the air at the start's height and heading, BEHIND_KM back from the map's origin
 --          along that heading (so it flies across the origin and on to the turn-back radius: a longer straight run
 --          before the first turn-back; dark, 2026-12-10), given the start's
 --          speed along its nose (a "cruise start": no takeoff), the throttle set, and the autopilot engaged holding
@@ -56,6 +57,7 @@ local MAX_STAGES = 100
 local TURNBACK_LEAD = 90    -- deg: the most the heading bug leads the plane in a turn-back
 local TURNBACK_MAX_S = 300  -- s: a turn-back taking longer stops the plan (the stage's clock is paused meanwhile)
 local TURNBACK_DONE_DEG = 5 -- deg: a turn-back is done when the heading is this close to the origin's bearing, wings this level
+local GROUND_S = 1          -- s at the spawn point (after the teleport's reset) before the cruise start
 local SPD_RETRY_S = 1       -- s between SPD presses while SPD should be on and isn't
 local SPD_TRIES = 5         -- presses before giving up (the guards then see the speed)
 local DEFAULTS = { min_alt_ft = 2000, damage_J = 500, radius_km = 60, within = { ias = 2, alt = 50, hdg = 2 } }
@@ -351,8 +353,19 @@ function M.start(plan)
   if a.at then ap('spd') end
   run.file = recorder().start({ label = plan.name })
   setStage('start')
-  if s.throttle then setThrottle(veh, s.throttle) end
-  place(veh, s)
+  -- first back to the map's spawn point (the game's teleport, which resets the vehicle there): a vehicle swapped in
+  -- mid-air (core_vehicles.replaceVehicle spawns it where the old one was) kept that place as its reset point, so a
+  -- reset after the plan dropped it from the sky (2026-12-10). The cruise start follows a moment later (update),
+  -- once the reset has settled.
+  local sp = spawn and spawn.pickSpawnPoint and spawn.pickSpawnPoint('player')
+  if sp then
+    spawn.safeTeleport(veh, sp:getPosition(), quat(sp:getRotation()))
+    run.phase = 'ground'
+  else
+    out('W', 'no spawn point on this map: the reset point stays where the vehicle was')
+    if s.throttle then setThrottle(veh, s.throttle) end
+    place(veh, s)
+  end
   out('I', string.format('plan "%s": start at %d ft, %d kt, heading %d; %d stages', plan.name, s.alt_ft, s.ias_kt,
     s.hdg or 0, #plan.stages))
   return 'started: ' .. plan.name
@@ -379,6 +392,7 @@ end
 -- what the stage waits for and how far along it is, in words (for the /flight page and plan status)
 local UNIT = { ias = 'kt', alt = 'ft', vs = 'ft/min', hdg = 'deg' }
 local function progress(st)
+  if run.phase == 'ground' then return 'the start: back to the spawn point first' end
   if run.phase == 'start' then return string.format('the start: flying under the autopilot (%.0f of %d s)', run.t, START_S) end
   if run.tb then return 'turning back toward the origin' end
   local u = st and st['until'] or {}
@@ -431,6 +445,15 @@ local function update(dt)
   if not veh or veh:getID() ~= run.veh then return finish('stopped', 'the vehicle changed') end
   local f, a = state()
   run.t = run.t + dt
+  if run.phase == 'ground' then
+    if run.t >= GROUND_S then
+      local s = run.plan.start
+      if s.throttle then setThrottle(veh, s.throttle) end
+      place(veh, s)
+      run.phase, run.t = 'start', 0
+    end
+    return
+  end
   if run.phase == 'start' then
     if run.t >= START_ENGAGE_S and not run.pressed then
       run.pressed = true

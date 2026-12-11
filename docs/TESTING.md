@@ -44,7 +44,8 @@ there: `dev/testplans/README.md`.
   it's in), `plan stop`. Or watch on `http://127.0.0.1:51918/flight`: a bar with the stage, what it waits for and its
   time against its limit, an expandable list of all stages and how each went, Skip and Stop; dashed lines on the
   charts where each stage begins.
-- **The start** is a cruise start: the plane is placed in the air 30 km back from the origin (`behind_km`) at the
+- **The start** is a cruise start: the plane is first teleported to the map's spawn point (so a reset afterwards
+  lands it there, on the ground, docs/QUIRKS.md), then placed in the air 30 km back from the origin (`behind_km`) at the
   plan's height, heading and speed, and the autopilot holds it (HDG, ALT, SPD). Not flying within 30 s: the vehicle
   is reset (spawn point, no speed, repaired) and the plan stops with the reason.
 - **Guards** stop the plan and leave the autopilot holding altitude at the start's speed: too slow (the profile's
