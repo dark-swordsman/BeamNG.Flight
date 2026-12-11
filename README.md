@@ -58,13 +58,24 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Install
 
-Either from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the
+**From BeamNG.Earth's Add-ons page (recommended).** Press **Add from GitHub**, enter `dark-swordsman/BeamNG.Flight`,
+and install it. The page installs the latest stable release and keeps it updated.
+
+**By hand.** Download `beamng-flight.zip` from the
 [latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in
 `<user folder>/mods/` (BeamNG's user folder, where `mods/` and `settings/` live). Don't unpack it.
 
+**The companion (dev builds, optional).** Some features need the internet, which game mods can't reach: today, real
+weather (METARs) for the radio's ATIS. A small Python program, `beamng-flight-companion.py`, fetches it beside the
+game, run by BeamNG.Earth. It's a separate file from the zip, and for now it has to be added by hand: BeamNG.Earth's
+Add-ons page installs only one file per repository, the mod
+([TecnaGamer/BeamNG.Earth#1679](https://github.com/TecnaGamer/BeamNG.Earth/issues/1679) asks for both). The steps are
+at the top of each release's notes. Without it the mod works; the ATIS says "weather not available". What it sends:
+[data and network](docs/guide/data.md).
+
 Want to test what's coming? The [pre-releases](https://github.com/dark-swordsman/BeamNG.Flight/releases) are dev
-builds (`-dev.N`): every change so far, tested but not release-checked. Install one the same way, by hand; bug
-reports welcome.
+builds (`-dev.N`): every change so far, tested but not release-checked. The Add-ons page doesn't install them: install
+one by hand, as above. Bug reports welcome.
 
 ## Quick start
 

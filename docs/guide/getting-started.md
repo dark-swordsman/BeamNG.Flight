@@ -15,9 +15,13 @@ yet: if you do, reports are welcome on the project's GitHub page.
 
 ## Install
 
-Install it from BeamNG.Earth's Add-ons page, or download `beamng-flight.zip` from the
-[latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put it in your BeamNG user
-folder's `mods/` folder (the one next to `settings/`). Don't unpack the zip.
+Install it from BeamNG.Earth's Add-ons page (**Add from GitHub**, `dark-swordsman/BeamNG.Flight`), or download
+`beamng-flight.zip` from the [latest release](https://github.com/dark-swordsman/BeamNG.Flight/releases/latest) and put
+it in your BeamNG user folder's `mods/` folder (the one next to `settings/`). Don't unpack the zip.
+
+The companion program (dev builds, optional: real weather for the radio's ATIS) is a separate file,
+`beamng-flight-companion.py`, that BeamNG.Earth can't install with the mod yet. The steps to add it by hand are at the
+top of each release's notes; what it sends is in [data and network](data.md).
 
 ## Put the instruments on screen
 
