@@ -1,13 +1,17 @@
 # Roadmap
 
-Agreed with dark on 2026-12-04. Each milestone ends with an in-game test and a commit; a milestone gets a spec in
+Agreed with dark on 2026-12-04. Each roadmap item ends with an in-game test and a commit; it gets a spec in
 `docs/feature-specs/` when it starts.
 
-Open work: GitHub issues, one milestone per roadmap item below (plus "Later").
+Open work: GitHub issues, a label per roadmap item below (`radios`, `systems`, ...; `later` for parked). GitHub
+milestones are release versions (since 2026-12-10, `RELEASING.md`), not these items.
 
 ## Up next
 
 The agreed order (dark); take the top one, drop it when closed.
+
+0. Release 0.3.0 (#144, milestone `0.3.0`): #117 rebase VS spike, #137 737 FLC, #130 the 737 patch for players, a
+   bare-bones RADIO page (first part of #99), a radio step in the smoke test; then the release.
 
 1. The 737-100 (dark, 2026-12-10, while flying it). #115 done (realistic thrust, drag x0.4 in dark's local copy;
    docs/feature-specs/flight-model.md). #122 autopilot retune and #128 speed-scaled heading law done 2026-12-10 with
@@ -31,8 +35,8 @@ Deferred: #85 / #86 / #87 (layout rename, instrument places per UI layout, dragg
 dark's call); #60 beacon, until we know how to get data from external APIs (Lua can't; an external program or
 BeamNG.Earth's server). #112 a performance pass on BeamNG.Earth for low, fast flight (later, dark).
 
-Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 out 2026-12-08 (#82). Status: 1 to 4 and 3b done (milestones closed 2026-12-08). Milestones 5 to 12 set in the milestone pass with dark
-(2026-12-08), to be adjusted as we dig in.
+Releases: dev builds and stable releases since v0.1.0, `RELEASING.md`; v0.2.0 out 2026-12-08 (#82). Status: 1 to 4 and 3b done (2026-12-08). Items 5 to 12 set with dark (2026-12-08), to be adjusted as we dig in;
+their issues carry the area labels since 2026-12-10.
 
 1. **Instruments.** One primary flight display: airspeed, altitude, vertical speed, heading, attitude (with slip,
    angle of attack and g). Works on the Strato HMX 920 first, any `airplaneSurfaces` plane in principle. Knots, feet,

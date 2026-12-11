@@ -19,6 +19,11 @@ Versions follow semver; in 0.x a minor version is new features, a patch only fix
 minor version: after `0.2.0` they're `0.3.0-dev.1`, `.2`, ... and `tools/release.sh stable` then releases `0.3.0`. A
 fix-only release in between is named by hand (`tools/release.sh 0.2.1`).
 
+**Milestones are releases** (dark, 2026-12-10, #144). The next stable version has a milestone (`0.3.0`) holding what
+must be done before it, plus a checklist issue (`Release 0.3.0`) with the release steps. An issue goes in only by
+choice; moving one out is a decision too, noted on it. The players' notes start from the issues closed in it. After
+the release, close it and open the next one (`0.4.0`) when its scope is agreed with dark.
+
 ## Dev build
 
     tools/release.sh dev --dry-run

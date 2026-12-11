@@ -6,8 +6,8 @@ up the mod for development and how to send changes in. For how to *use* the mod,
 
 ## Talk first
 
-Work is tracked in [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), grouped by milestones that
-follow [docs/ROADMAP.md](docs/ROADMAP.md). Issues are opened for bugs and for work the mod has taken on; new ideas
+Work is tracked in [issues](https://github.com/dark-swordsman/BeamNG.Flight/issues), labelled by the area of
+[docs/ROADMAP.md](docs/ROADMAP.md) they belong to; a release's milestone (`0.3.0`) lists what has to be done before it. Issues are opened for bugs and for work the mod has taken on; new ideas
 start in [Discussions](https://github.com/dark-swordsman/BeamNG.Flight/discussions/categories/ideas) and become issues when they're picked up. Before you start on something
 bigger than a typo, comment on its issue (or start an idea) and say what you plan to do. The mod changes fast, and a short talk first saves you from building
 something that's already half done or headed another way.
