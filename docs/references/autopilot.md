@@ -33,10 +33,13 @@ FAA Target Generation Facility*, 99162-01, FAA William J. Hughes Technical Cente
 "The Heading Capture Algorithm", pp. 150-152. Primary (an FAA simulation model of airliner-class flight, not one
 unit's manual). https://www.faa.gov/sites/faa.gov/files/about/office_org/headquarters_offices/ang/AircraftDynamicsModel.pdf
 
-**[NASA-TN-1970]** NASA technical note, analytical study of the effects of autopilot operation on a subsonic jet
-transport in severe turbulence (1970), NTRS 19700018068. Secondary as used here: the scan has no text layer, and the
-one point taken (the heading-error gain "increased with indicated airspeed") comes from a search summary; read the
-scan before relying on more. https://ntrs.nasa.gov/citations/19700018068
+**[NASA-TN-1970]** W. P. Gilbert, *Analytical Study of Effects of Autopilot Operation on Motions of a Subsonic
+Jet-Transport Airplane in Severe Turbulence*, NASA TN D-5818 (1970), NTRS 19700018068. Primary; the PDF from NTRS's
+download link has a text layer (the citation page's viewer may not). Read 2026-12-10: p. 7 and figure 3, the
+autopilot's channels on a swept-wing jet transport. Roll: bank angle, roll rate and heading error, the heading-error
+gain "increased with indicated airspeed". Yaw: a yaw damper on yaw rate alone, its gain decreasing with indicated
+airspeed, through a band-pass filter of 0.6-2.5 rad/s (for #4). Pitch: attitude error, and pitch rate with a gain
+decreasing with airspeed. https://ntrs.nasa.gov/api/citations/19700018068/downloads/19700018068.pdf
 
 ## What we took
 
