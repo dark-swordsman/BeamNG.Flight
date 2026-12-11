@@ -15,6 +15,7 @@ autopilot can fly it.
 | [Canadair CL-215](https://www.beamng.com/resources/34582/) (`cl215`) | ✅ | ✅ | ✅ | ❌ (no throttle mapping yet) | ❌ (rudder not checked yet) |
 | [Avro Arrow](https://www.beamng.com/resources/2570/) (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ | ❌ (rudder not checked yet) |
 | [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ | ❌ (rudder not checked yet) |
+| [Boeing 737-100](https://www.beamng.com/threads/boeing-737-100.103858/) (`737_100`, dev builds) | ✅ | ✅ | ✅ (FLC oscillates in the climb, [#137](https://github.com/dark-swordsman/BeamNG.Flight/issues/137)) | ✅ | ✅ |
 | Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
 
 A plane's name links to its mod page. In the game (the MFD's HELP page), clicking it opens the mod in the game's own

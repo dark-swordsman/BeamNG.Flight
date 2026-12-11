@@ -43,6 +43,9 @@ What works so far:
 
 Planes: flown mostly in the [Strato HMX 920](https://www.beamng.com/resources/40510/) and the [CL-215](https://www.beamng.com/resources/34582/); autopilot profiles also for the
 [Avro Arrow](https://www.beamng.com/resources/2570/) and the [Spitfire](https://www.beamng.com/resources/31314/).
+New in the dev builds: the [Boeing 737-100](https://www.beamng.com/threads/boeing-737-100.103858/) (from the BeamNG
+forum), with the full autopilot; its FLC still oscillates in the climb
+([#137](https://github.com/dark-swordsman/BeamNG.Flight/issues/137)).
 Other planes with the game's `airplaneSurfaces` controller get the instruments and the autopilot's lateral modes; the
 vertical modes need a profile for the plane.
 
