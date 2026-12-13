@@ -168,6 +168,12 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   backend with it): from keymaster.beammp.com with a BeamMP account, into the data folder's `ServerConfig.toml`.
   It's a secret: never in the repo.
 - Another version: `VERSION=v3.9.4 dev/beammp.sh build`.
+- On another Linux machine (a real network between server and players): `dev/beammp.sh remote <ssh host> install`
+  puts the server there as a systemd service (`dev/beammp/beammp-server.service`: starts at boot, restarts after a
+  crash) under the user `beammp`, with the local config (the AuthKey, first time only), the test plugin and test
+  mod; `update` resends those and restarts; `start` / `stop` / `restart` / `status` / `logs [lines]`. It needs SSH as
+  `beammp` and as root (an SSH alias with the key; the host's details stay in `~/.ssh/config`, not here). Stop the
+  local server first: one AuthKey, one server. Players join it by its LAN address.
 - A game joining it: `dev/beammp.sh launcher` builds BeamMP's launcher for Linux in a container (BeamMP ships none) into
   `~/.local/opt/beammp-launcher`; `dev/beammp.sh play` starts it and the game on a separate user folder
   (`BeamNG.drive-mp` beside the normal one, mounted over it for the launcher and game only, since the Linux launcher

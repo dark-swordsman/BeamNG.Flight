@@ -1,0 +1,21 @@
+# The BeamMP server as a systemd service on a separate Linux host (#146; development only), installed and controlled
+# by `dev/beammp.sh remote <ssh host> ...`: starts at boot, restarts after a crash. It runs the official binary as
+# the user beammp from /home/beammp/server (ServerConfig.toml, Resources/, Server.log). The server needs no console:
+# with stdin at /dev/null it runs normally (checked 2026-12-13); commands are plugins' job.
+[Unit]
+Description=BeamMP server (BeamNG.Flight dev)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=beammp
+WorkingDirectory=/home/beammp/server
+ExecStart=/home/beammp/server/BeamMP-Server
+StandardInput=null
+Restart=on-failure
+RestartSec=5
+# It shuts down on SIGTERM (its SignalHandling.cpp); give it time to say goodbye to players.
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
