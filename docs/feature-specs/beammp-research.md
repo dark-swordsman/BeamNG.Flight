@@ -114,6 +114,12 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   the server marked it synced (joining loads the others' cars), so a car existing isn't the right start signal.
 - (2026-12-13) **The Linux launcher connects once**: after leaving a server it can't join again ("(Proxy) bind failed
   with error: 98", its proxy port still taken; BeamMP's docs list it). Close the game and start the launcher again.
+- (2026-12-13) **Server on another machine on the local network** (both players' games on one PC, their tests
+  running at the same time): every message back, no outliers (the test waits 10 s after the car appears). Round trip
+  33.3 ms for every size up to 500 KB; stream 500 of 500, median 33-67 ms, max 67 ms; arrival gaps 33.3 ms. The LAN
+  adds ~0.1 ms; the step from 17 to 33 ms is the frame: the gaps show both games at ~30 fps (two games running at
+  once), and a round trip costs one frame (two under load). So the frame rate, not the network, sets the delay on a
+  LAN; internet latency (tens of ms each way) is still untested and would add to it.
 
 ## What it means for us (first read)
 
@@ -132,7 +138,7 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 
 ## Open questions
 
-1. Latency and jitter over a real network (measured locally with one and two clients, 2026-12-13: Findings).
+1. Latency over the internet (measured on one machine and over a LAN, 2026-12-13: Findings).
 2. Which vehicle state BeamMP syncs for other players' cars (electrics: lights, gear, flaps? transponder-like data
    would be ours to send).
 3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.
