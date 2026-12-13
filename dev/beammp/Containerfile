@@ -1,0 +1,16 @@
+# A local BeamMP server for development (#146), never released. BeamMP has no official container image; hosts run
+# the official binary in Docker (game panels) or bare, so this image is just that binary on the Debian it's built
+# for, and anything we test here (plugins in Resources/Server, mods in Resources/Client) works the same on hosts.
+# Build and run through dev/beammp.sh.
+FROM docker.io/library/debian:13-slim
+
+# ca-certificates: the server talks HTTPS to BeamMP's backend (version check, auth, server list heartbeat).
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+
+ARG VERSION=v3.9.3
+ADD --chmod=755 https://github.com/BeamMP/BeamMP-Server/releases/download/${VERSION}/BeamMP-Server.debian.13.x86_64 /usr/local/bin/beammp-server
+
+# The server reads ServerConfig.toml and Resources/ from its working folder, which dev/beammp.sh mounts from outside
+# the container so config, plugins and logs survive rebuilds.
+WORKDIR /beammp
+ENTRYPOINT ["/usr/local/bin/beammp-server"]

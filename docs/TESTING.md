@@ -156,6 +156,19 @@ Automating whole test runs (the smoke test first) is #92.
 - Ports, all on 127.0.0.1: 51930 the companion (shipped); dev only: 51917 remote, 51918 debug page, 51919 cpucap,
   51920 the companion probe.
 
+## BeamMP server (#146)
+
+A local BeamMP server, to learn its plugin side and test our multiplayer parts. Hosts run the official binary in
+Docker (game-server panels) or bare, so ours is that binary in a rootless Podman container (`dev/beammp/Containerfile`,
+Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Resources/Client`) works on hosts.
+
+- `dev/beammp.sh build | start | console | logs | stop | dir` (usage in its header). Port 30814 TCP + UDP on
+  127.0.0.1; data folder (`ServerConfig.toml`, `Resources/`, logs) outside the repo, `dev/beammp.sh dir`.
+- It needs an AuthKey even when `Private = true` (it exits without one; players joining are checked against BeamMP's
+  backend with it): from keymaster.beammp.com with a BeamMP account, into the data folder's `ServerConfig.toml`.
+  It's a secret: never in the repo.
+- Another version: `VERSION=v3.9.4 dev/beammp.sh build`.
+
 ## Crash reports
 
 Only when dark asks or you notice a crash. One folder per crash in gitignored `crash-reports/`, named by crash time
