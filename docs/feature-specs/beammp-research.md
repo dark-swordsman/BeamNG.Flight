@@ -86,7 +86,9 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   builds cleanly in a Debian 13 container (`dev/beammp/launcher.Containerfile`). On Linux it finds the game through
   Steam's `libraryfolders.vdf`, assumes the default user folder unless given `--user-path` (the version folder,
   `.../current`), writes BeamMP's mod and the server's mods into `mods/multiplayer/`, keeps its login and cache in
-  its own folder, and can't update itself. BeamNG.Earth builds it the same way for its players, from BeamMP's newest
+  its own folder, and can't update itself. Its `--user-path` works on Windows only: the Linux `GetGamePath` always
+  uses `~/.local/share/BeamNG/BeamNG.drive/current/` (our first test wrote BeamMP's mod into dark's normal folder;
+  moved out). `dev/beammp.sh play` mounts the test folder over it for the launcher and game only (bubblewrap). BeamNG.Earth builds it the same way for its players, from BeamMP's newest
   master commit that passed its Linux build, since a release build was once too old for BeamMP's current mod
   ("Invalid lua communication"; its `bmplaunch.py`).
 - (2026-12-13) **The game's `-userpath` names the folder holding `current`** (the game adds it; BeamNG.Earth's
@@ -123,5 +125,7 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 1. Done: AuthKey in (dark), the server runs; test plugin `BeamNGFlightTest` loaded.
 2. Next: a client (BeamMP launcher on native Linux) joins the local server: test events both ways, measure size / rate /
    latency (question 1), see what happens to our mods on joining (question 3).
-3. With BeamNG.Earth's server zip: two clients, other planes in traffic (#34, questions 2 and 4).
+3. With BeamNG.Earth's server zip, joining through BeamNG.Earth's app (it finds or builds the launcher and starts
+   BeamMP with the game: the flow players will use; dark, 2026-12-13): two clients, other planes in traffic (#34,
+   questions 2 and 4).
 4. A recommendation for `radio.md` Decided 5 (BeamMP events, our own relay, or both) and issues for the work.

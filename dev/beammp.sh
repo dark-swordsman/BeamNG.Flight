@@ -66,9 +66,12 @@ with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as z:
     if [[ ! -d $mp/current/settings && -d $bng/BeamNG.drive/current/settings ]]; then
       mkdir -p "$mp/current" && cp -r "$bng/BeamNG.drive/current/settings" "$mp/current/"
     fi
-    # The launcher keeps its config, login and mod cache in its working folder. --user-path names the version folder
-    # ("current") where it puts mods/multiplayer; the game's -userpath names its parent (the game adds "current").
+    # The launcher keeps its config, login and mod cache in its working folder. On Linux it ignores --user-path and
+    # always writes mods/multiplayer into the default user folder (its GetGamePath reads the home folder only), so it
+    # and the game it starts run in a mount namespace (bubblewrap, no root) where the multiplayer folder is mounted
+    # over the default one; outside, the normal user folder stays untouched. -userpath names the folder holding
+    # "current" (the game adds it).
     cd "$HOME/.local/opt/beammp-launcher"
-    exec ./BeamMP-Launcher --user-path "$mp/current" -- -userpath "$mp" ;;
+    exec bwrap --dev-bind / / --bind "$mp" "$bng/BeamNG.drive" ./BeamMP-Launcher -- -userpath "$mp" ;;
   *) sed -n '2,20p' "$0"; exit 1 ;;
 esac
