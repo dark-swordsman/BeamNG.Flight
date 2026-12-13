@@ -9,7 +9,8 @@
 #   dev/beammp.sh dir        print the data folder
 #   dev/beammp.sh launcher   build the BeamMP launcher for Linux (dev/beammp/launcher.Containerfile) into
 #                            ~/.local/opt/beammp-launcher (LVERSION=v2.8.1 to pick a release)
-#   dev/beammp.sh play       start the launcher and the game on a separate user folder for multiplayer tests
+#   dev/beammp.sh play [N]   start the launcher and the game on a separate user folder for multiplayer tests
+#                            (N = 2: a second player on the same machine, joining as a guest)
 #                            ($XDG_DATA_HOME/BeamNG/BeamNG.drive-mp; the first time, settings/ is copied from the normal
 #                            user folder): joining a BeamMP server turns off every mod the server doesn't send, so this
 #                            keeps the normal user folder's mods as they are. Join: Direct Connect, 127.0.0.1, 30814.
@@ -61,17 +62,36 @@ with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as z:
       -o "type=local,dest=$out" "$here/beammp"
     echo "built: $out/BeamMP-Launcher" ;;
   play)
+    # play [N]: player N (default 1). Each player has its own user folder (BeamNG.drive-mp, -mp2, ...), launcher
+    # folder (its login and cache) and launcher ports (4444 + 10 * (N - 1), and the next one up), so two games on one
+    # machine can join together. The server kicks an account already connected, so player 2 joins as a guest.
+    n=${2:-1}
     bng=${XDG_DATA_HOME:-$HOME/.local/share}/BeamNG
-    mp=$bng/BeamNG.drive-mp
+    mp=$bng/BeamNG.drive-mp$( ((n > 1)) && echo "$n" )
+    port=$((4444 + 10 * (n - 1)))
     if [[ ! -d $mp/current/settings && -d $bng/BeamNG.drive/current/settings ]]; then
       mkdir -p "$mp/current" && cp -r "$bng/BeamNG.drive/current/settings" "$mp/current/"
     fi
-    # The launcher keeps its config, login and mod cache in its working folder. On Linux it ignores --user-path and
-    # always writes mods/multiplayer into the default user folder (its GetGamePath reads the home folder only), so it
-    # and the game it starts run in a mount namespace (bubblewrap, no root) where the multiplayer folder is mounted
-    # over the default one; outside, the normal user folder stays untouched. -userpath names the folder holding
-    # "current" (the game adds it).
-    cd "$HOME/.local/opt/beammp-launcher"
-    exec bwrap --dev-bind / / --bind "$mp" "$bng/BeamNG.drive" ./BeamMP-Launcher -- -userpath "$mp" ;;
-  *) sed -n '2,20p' "$0"; exit 1 ;;
+    launcher=$HOME/.local/opt/beammp-launcher
+    if ((n > 1)); then
+      # Its own copy: the launcher keeps Launcher.cfg, its login key and its mod cache beside its program.
+      dir=${XDG_STATE_HOME:-$HOME/.local/state}/beamng-flight-dev/beammp-launcher$n
+      mkdir -p "$dir" && cp -u "$launcher/BeamMP-Launcher" "$dir/"
+      launcher=$dir
+      # BeamMP's mod reads the launcher's port from the game setting launcherPort (MPConfig.lua); a setting the game
+      # has no default for is kept in the user folder's settings/settings.json.
+      python3 -c 'import json, sys
+p = sys.argv[1]
+try: d = json.load(open(p))
+except (OSError, ValueError): d = {}
+d["launcherPort"] = int(sys.argv[2])
+json.dump(d, open(p, "w"), indent=2)' "$mp/current/settings/settings.json" "$port"
+    fi
+    # On Linux the launcher ignores --user-path and always writes mods/multiplayer into the default user folder (its
+    # GetGamePath reads the home folder only), so it and the game it starts run in a mount namespace (bubblewrap, no
+    # root) where this player's folder is mounted over the default one; outside, the normal user folder stays
+    # untouched. -userpath names the folder holding "current" (the game adds it).
+    cd "$launcher"
+    exec bwrap --dev-bind / / --bind "$mp" "$bng/BeamNG.drive" ./BeamMP-Launcher --port "$port" -- -userpath "$mp" ;;
+  *) sed -n '2,21p' "$0"; exit 1 ;;
 esac

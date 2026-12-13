@@ -103,6 +103,9 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   latency adds to this. The first pings' outliers (up to 3.8 s) came while the level was still loading (the test
   started at the session's start; it now waits for the player's vehicle). The server logs `zlib uncompress() failed,
   trying with a larger buffer` for each large message; harmless (it retries and succeeds).
+- (2026-12-13) **The same account can't join twice**: the server disconnects the older connection of a name already
+  on it ("Stale Client", `TNetwork.cpp`); a second player on one machine joins as a guest. Each game finds its
+  launcher through the game setting `launcherPort` (BeamMP's `MPConfig.lua`; kept in `settings/settings.json`).
 
 ## What it means for us (first read)
 
