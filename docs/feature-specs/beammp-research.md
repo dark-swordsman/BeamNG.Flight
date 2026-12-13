@@ -38,6 +38,13 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 - (2026-12-13) **An AuthKey is required, even for a private server.** The server exits without one (`TConfig.cpp`),
   and each joining player's key is checked against the backend with it (`TNetwork.cpp`, `/pkToUser`). A local test
   server needs a BeamMP account (keymaster.beammp.com) and internet. `Private = true` only keeps it off the list.
+  What the key does: it's the server's id in its heartbeat to the backend (`THeartbeatThread.cpp`, sent as `uuid`;
+  the backend can refuse it, with a reason), which lists a public server; and it vouches for the server when a joining
+  player's session key is checked: the backend answers with the player's username, roles, guest flag and account
+  identifiers, or the player is kicked. Why (our reading; BeamMP doesn't say): names can't be faked, so plugins can
+  trust a player's id (permissions, per-player data, a future ATC role); BeamMP can ban players everywhere and revoke
+  a server's key; every listed server belongs to an account. The key is a secret: whoever has it runs servers as
+  that account.
 - (2026-12-13) **Server plugins** are Lua 5.3, built into the binary, each a folder in `Resources/Server/` with its own
   Lua state and the full standard library (`luaL_openlibs`: `io` and `os` too, so a plugin can run programs, as
   BeamNG.Earth runs `curl`). API: `MP.*` (players, vehicles, `GetPositionRaw`, chat, notifications, timers,
