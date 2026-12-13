@@ -94,6 +94,15 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 - (2026-12-13) **The game's `-userpath` names the folder holding `current`** (the game adds it; BeamNG.Earth's
   `gameinstall.py`), so a separate user folder for multiplayer is one argument; the launcher passes arguments after
   `--` to the game.
+- (2026-12-13) **First event timings, one client on this machine** (game -> launcher -> server -> launcher -> game,
+  no real network; the game at about 60 fps): every message came back. Small round trip 15-17 ms; 1 / 10 / 100 /
+  500 KB back in 17 / 50 / 17 / 68 ms; a 10 s stream at 50/s of 216 bytes: 500 of 500, round trip median 50 ms,
+  p95 67 ms, max 67 ms; gaps between arrivals median 17 ms, max 50 ms. The times come in steps of one frame
+  (16.7 ms): the client handles network messages once a frame, so the frame rate sets the floor, and the stream's
+  extra frames are queueing in the launchers. For voice: a jitter buffer of ~60-80 ms covers it locally; internet
+  latency adds to this. The first pings' outliers (up to 3.8 s) came while the level was still loading (the test
+  started at the session's start; it now waits for the player's vehicle). The server logs `zlib uncompress() failed,
+  trying with a larger buffer` for each large message; harmless (it retries and succeeds).
 
 ## What it means for us (first read)
 
@@ -112,7 +121,7 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 
 ## Open questions
 
-1. Latency and jitter of an event round trip through two launchers and the server, at 25-50 events/s (voice frames).
+1. Latency and jitter over a real network (measured locally, 2026-12-13: Findings), and with two clients.
 2. Which vehicle state BeamMP syncs for other players' cars (electrics: lights, gear, flaps? transponder-like data
    would be ours to send).
 3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.

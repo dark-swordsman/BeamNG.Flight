@@ -75,6 +75,8 @@ local streamT0, streamSent, rttCount = 0, 0, 0
 
 function M.onUpdate()
   if not (MPCoreNetwork and MPCoreNetwork.isMPSession and MPCoreNetwork.isMPSession() and AddEventHandler) then return end
+  -- Wait for the level to finish loading (a vehicle exists): pings sent while it loads come back seconds late.
+  if not started and not be:getPlayerVehicle(0) then return end
   local t = now()
   if not started then
     started = true
