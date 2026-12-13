@@ -106,6 +106,14 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 - (2026-12-13) **The same account can't join twice**: the server disconnects the older connection of a name already
   on it ("Stale Client", `TNetwork.cpp`); a second player on one machine joins as a guest. Each game finds its
   launcher through the game setting `launcherPort` (BeamMP's `MPConfig.lua`; kept in `settings/settings.json`).
+- (2026-12-13) **Two players on one machine** (dark and a guest, `dev/beammp.sh play` / `play 2`): both joined,
+  chatted, drove and crashed; the plugin's `GetPositionRaw` gave both cars' positions (`Vehicle not found` until a
+  car's first position update reaches the server; a player with no car has no vehicles: `GetPlayerVehicles` is nil).
+  The timing test ran in each game with the same results as alone (median round trip 16-17 ms; stream 500 of 500,
+  median 50 ms, max 69-75 ms). The second player's first pings again took up to 3.7 s: its test started before
+  the server marked it synced (joining loads the others' cars), so a car existing isn't the right start signal.
+- (2026-12-13) **The Linux launcher connects once**: after leaving a server it can't join again ("(Proxy) bind failed
+  with error: 98", its proxy port still taken; BeamMP's docs list it). Close the game and start the launcher again.
 
 ## What it means for us (first read)
 
@@ -124,7 +132,7 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 
 ## Open questions
 
-1. Latency and jitter over a real network (measured locally, 2026-12-13: Findings), and with two clients.
+1. Latency and jitter over a real network (measured locally with one and two clients, 2026-12-13: Findings).
 2. Which vehicle state BeamMP syncs for other players' cars (electrics: lights, gear, flaps? transponder-like data
    would be ours to send).
 3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.

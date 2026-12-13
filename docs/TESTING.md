@@ -175,7 +175,8 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   Launcher log: `Launcher.log` in its folder; the game's: `BeamNG.drive-mp/current/beamng.log` (written in batches:
   leave the server to flush it). Two players on one machine: `dev/beammp.sh play 2` in a second terminal (its own
   user folder `-mp2`, launcher copy and ports 4454/4455); it joins as a guest, since the server kicks an account
-  that's already connected.
+  that's already connected. The Linux launcher joins once per run: after leaving a server, close the game and run
+  `play` again.
 - Client test mod `dev/beammp/client/bngfmptest` (packed into `Resources/Client` at each start, sent on joining):
   times event round trips through the launchers and the server (ping, sizes, a 50/s voice-like stream) and lists the
   mods active in the session; results in the game's log, tag `beamngFlightMpTest`.
