@@ -82,6 +82,16 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   files changes (`PluginMonitor`); a Lua error shows as `[LUA ERROR]` in the log and the server keeps running.
 - (2026-12-13) **In a container the server needs an init process** (`podman run --init`): as the container's first
   process it never got SIGTERM, so `podman stop` waited and killed it.
+- (2026-12-13) **No Linux launcher download**: BeamMP's docs have Linux players build it (vcpkg, CMake); v2.8.1
+  builds cleanly in a Debian 13 container (`dev/beammp/launcher.Containerfile`). On Linux it finds the game through
+  Steam's `libraryfolders.vdf`, assumes the default user folder unless given `--user-path` (the version folder,
+  `.../current`), writes BeamMP's mod and the server's mods into `mods/multiplayer/`, keeps its login and cache in
+  its own folder, and can't update itself. BeamNG.Earth builds it the same way for its players, from BeamMP's newest
+  master commit that passed its Linux build, since a release build was once too old for BeamMP's current mod
+  ("Invalid lua communication"; its `bmplaunch.py`).
+- (2026-12-13) **The game's `-userpath` names the folder holding `current`** (the game adds it; BeamNG.Earth's
+  `gameinstall.py`), so a separate user folder for multiplayer is one argument; the launcher passes arguments after
+  `--` to the game.
 
 ## What it means for us (first read)
 

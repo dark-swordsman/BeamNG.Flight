@@ -168,6 +168,14 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   backend with it): from keymaster.beammp.com with a BeamMP account, into the data folder's `ServerConfig.toml`.
   It's a secret: never in the repo.
 - Another version: `VERSION=v3.9.4 dev/beammp.sh build`.
+- A game joining it: `dev/beammp.sh launcher` builds BeamMP's launcher for Linux in a container (BeamMP ships none) into
+  `~/.local/opt/beammp-launcher`; `dev/beammp.sh play` starts it and the game on a separate user folder
+  (`BeamNG.drive-mp` beside the normal one; settings copied the first time), since joining turns off every mod the
+  server doesn't send. In game: BeamMP's menu, log in or play as guest, Direct Connect `127.0.0.1` port `30814`.
+  Launcher log: `Launcher.log` in its folder; the game's: `BeamNG.drive-mp/current/beamng.log`.
+- Client test mod `dev/beammp/client/bngfmptest` (packed into `Resources/Client` at each start, sent on joining):
+  times event round trips through the launchers and the server (ping, sizes, a 50/s voice-like stream) and lists the
+  mods active in the session; results in the game's log, tag `beamngFlightMpTest`.
 - Test plugin `dev/beammp/plugins/BeamNGFlightTest/main.lua`, mounted into `Resources/Server` (the server reloads it on
   save): logs joins with the backend's identity, echoes the client event `bngfPing` as `bngfPong`, logs vehicle
   positions every 5 s. Its lines are tagged `[BeamNGFlightTest]` in `dev/beammp.sh logs` and `Server.log`.

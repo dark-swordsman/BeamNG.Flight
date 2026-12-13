@@ -7,10 +7,17 @@
 #   dev/beammp.sh logs       print its output so far (-f to follow)
 #   dev/beammp.sh stop       stop and remove the container (the data folder stays)
 #   dev/beammp.sh dir        print the data folder
+#   dev/beammp.sh launcher   build the BeamMP launcher for Linux (dev/beammp/launcher.Containerfile) into
+#                            ~/.local/opt/beammp-launcher (LVERSION=v2.8.1 to pick a release)
+#   dev/beammp.sh play       start the launcher and the game on a separate user folder for multiplayer tests
+#                            ($XDG_DATA_HOME/BeamNG/BeamNG.drive-mp; the first time, settings/ is copied from the normal
+#                            user folder): joining a BeamMP server turns off every mod the server doesn't send, so this
+#                            keeps the normal user folder's mods as they are. Join: Direct Connect, 127.0.0.1, 30814.
 #
 # Data folder (ServerConfig.toml, Resources/Server for plugins, Resources/Client for mod zips, logs):
 # $XDG_STATE_HOME/beamng-flight-dev/beammp, outside the repo. Port 30814 TCP + UDP, on 127.0.0.1 only. The test plugin
-# dev/beammp/plugins/BeamNGFlightTest is mounted read-only into Resources/Server (edits reload it live).
+# dev/beammp/plugins/BeamNGFlightTest is mounted read-only into Resources/Server (edits reload it live); the client
+# test mod dev/beammp/client/bngfmptest is packed into Resources/Client at each start.
 set -euo pipefail
 
 # Podman: on PATH, else the static bundle in ~/.local/opt/podman (dark's setup: no system package; CLAUDE.local.md).
@@ -28,7 +35,14 @@ case ${1:-} in
   build) build ;;
   start)
     podman image exists "$image" || build
-    mkdir -p "$data"
+    mkdir -p "$data/Resources/Client"
+    # The client test mod (dev/beammp/client/bngfmptest), packed fresh: the server sends it to players who join.
+    python3 -c 'import sys, zipfile, pathlib
+src = pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as z:
+    for f in sorted(src.rglob("*")):
+        if f.is_file(): z.write(f, f.relative_to(src).as_posix())' "$here/beammp/client/bngfmptest" \
+      "$data/Resources/Client/bngfmptest.zip"
     # --init: as the container's first process the server never got SIGTERM (podman stop waited, then killed it);
     # a small init in front passes it on and it stops at once.
     # keep-id: the server runs as dark's user, so the files it writes in the data folder are dark's.
@@ -40,5 +54,21 @@ case ${1:-} in
   logs) shift; podman logs "$@" "$name" ;;
   stop) podman stop "$name" ;;
   dir) echo "$data" ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  launcher)
+    out=$HOME/.local/opt/beammp-launcher
+    mkdir -p "$out"
+    podman build --build-arg "VERSION=${LVERSION:-v2.8.1}" -f "$here/beammp/launcher.Containerfile" \
+      -o "type=local,dest=$out" "$here/beammp"
+    echo "built: $out/BeamMP-Launcher" ;;
+  play)
+    bng=${XDG_DATA_HOME:-$HOME/.local/share}/BeamNG
+    mp=$bng/BeamNG.drive-mp
+    if [[ ! -d $mp/current/settings && -d $bng/BeamNG.drive/current/settings ]]; then
+      mkdir -p "$mp/current" && cp -r "$bng/BeamNG.drive/current/settings" "$mp/current/"
+    fi
+    # The launcher keeps its config, login and mod cache in its working folder. --user-path names the version folder
+    # ("current") where it puts mods/multiplayer; the game's -userpath names its parent (the game adds "current").
+    cd "$HOME/.local/opt/beammp-launcher"
+    exec ./BeamMP-Launcher --user-path "$mp/current" -- -userpath "$mp" ;;
+  *) sed -n '2,20p' "$0"; exit 1 ;;
 esac
