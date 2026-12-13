@@ -5,8 +5,8 @@ voice by COM frequency (`radio.md`, Decided 5), ATC (#49), other players as traf
 what we found, what's still open, and what it implies. Each piece of work becomes an issue. Sources:
 `docs/references/beammp.md`.
 
-Status (2026-12-13): server running locally (`dev/beammp.sh`, docs/TESTING.md "BeamMP server"), waiting on an
-AuthKey; no client has joined yet. Read from source: server v3.9.3, the client mod at its 2026-12-03 commit,
+Status (2026-12-13): server running locally with dark's AuthKey and a test plugin (`dev/beammp.sh`, docs/TESTING.md
+"BeamMP server"); no client has joined yet. Read from source: server v3.9.3, the client mod at its 2026-12-03 commit,
 BeamNG.Earth's BeamMP support (its `beammp/` folder, 1.11.x).
 
 ## The parts
@@ -78,6 +78,11 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   - A **"BeamNG.Earth" tab** in BeamMP's server browser; such servers stay off BeamMP's own list.
   - BeamMP's files are never changed: only its events, its functions and a wrap of one of its handlers.
 
+- (2026-12-13) **Plugins reload on save**: the server watches `Resources/Server` and reloads a plugin when one of its
+  files changes (`PluginMonitor`); a Lua error shows as `[LUA ERROR]` in the log and the server keeps running.
+- (2026-12-13) **In a container the server needs an init process** (`podman run --init`): as the container's first
+  process it never got SIGTERM, so `podman stop` waited and killed it.
+
 ## What it means for us (first read)
 
 - **Our mod on an Earth server** would be one more zip in `Resources/Client/` and, if needed, a plugin in
@@ -105,9 +110,8 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 
 ## Next steps
 
-1. AuthKey in the local server's config (dark) → the server runs.
-2. A test plugin: log joins and events, echo a client event back, send player positions.
-3. A client (BeamMP launcher on native Linux) joins the local server: test events both ways, measure size / rate /
+1. Done: AuthKey in (dark), the server runs; test plugin `BeamNGFlightTest` loaded.
+2. Next: a client (BeamMP launcher on native Linux) joins the local server: test events both ways, measure size / rate /
    latency (question 1), see what happens to our mods on joining (question 3).
-4. With BeamNG.Earth's server zip: two clients, other planes in traffic (#34, questions 2 and 4).
-5. A recommendation for `radio.md` Decided 5 (BeamMP events, our own relay, or both) and issues for the work.
+3. With BeamNG.Earth's server zip: two clients, other planes in traffic (#34, questions 2 and 4).
+4. A recommendation for `radio.md` Decided 5 (BeamMP events, our own relay, or both) and issues for the work.

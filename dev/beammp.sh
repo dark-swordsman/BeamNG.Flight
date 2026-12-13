@@ -9,7 +9,8 @@
 #   dev/beammp.sh dir        print the data folder
 #
 # Data folder (ServerConfig.toml, Resources/Server for plugins, Resources/Client for mod zips, logs):
-# $XDG_STATE_HOME/beamng-flight-dev/beammp, outside the repo. Port 30814 TCP + UDP, on 127.0.0.1 only.
+# $XDG_STATE_HOME/beamng-flight-dev/beammp, outside the repo. Port 30814 TCP + UDP, on 127.0.0.1 only. The test plugin
+# dev/beammp/plugins/BeamNGFlightTest is mounted read-only into Resources/Server (edits reload it live).
 set -euo pipefail
 
 # Podman: on PATH, else the static bundle in ~/.local/opt/podman (dark's setup: no system package; CLAUDE.local.md).
@@ -28,13 +29,16 @@ case ${1:-} in
   start)
     podman image exists "$image" || build
     mkdir -p "$data"
+    # --init: as the container's first process the server never got SIGTERM (podman stop waited, then killed it);
+    # a small init in front passes it on and it stops at once.
     # keep-id: the server runs as dark's user, so the files it writes in the data folder are dark's.
-    podman run -d -it --rm --name "$name" --userns=keep-id \
-      -v "$data:/beammp:Z" -p 127.0.0.1:30814:30814/tcp -p 127.0.0.1:30814:30814/udp "$image"
+    podman run -d -it --rm --init --name "$name" --userns=keep-id \
+      -v "$data:/beammp:Z" -v "$here/beammp/plugins/BeamNGFlightTest:/beammp/Resources/Server/BeamNGFlightTest:ro" \
+      -p 127.0.0.1:30814:30814/tcp -p 127.0.0.1:30814:30814/udp "$image"
     echo "started; data in $data" ;;
   console) podman attach "$name" ;;
   logs) shift; podman logs "$@" "$name" ;;
   stop) podman stop "$name" ;;
   dir) echo "$data" ;;
-  *) sed -n '2,12p' "$0"; exit 1 ;;
+  *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

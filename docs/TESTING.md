@@ -168,6 +168,9 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   backend with it): from keymaster.beammp.com with a BeamMP account, into the data folder's `ServerConfig.toml`.
   It's a secret: never in the repo.
 - Another version: `VERSION=v3.9.4 dev/beammp.sh build`.
+- Test plugin `dev/beammp/plugins/BeamNGFlightTest/main.lua`, mounted into `Resources/Server` (the server reloads it on
+  save): logs joins with the backend's identity, echoes the client event `bngfPing` as `bngfPong`, logs vehicle
+  positions every 5 s. Its lines are tagged `[BeamNGFlightTest]` in `dev/beammp.sh logs` and `Server.log`.
 
 ## Crash reports
 
