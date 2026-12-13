@@ -72,12 +72,18 @@ local function finishStream(t0)
 end
 
 local streamT0, streamSent, rttCount = 0, 0, 0
+local carSince -- when the player's vehicle first existed (os.clockhp), nil before
 
 function M.onUpdate()
   if not (MPCoreNetwork and MPCoreNetwork.isMPSession and MPCoreNetwork.isMPSession() and AddEventHandler) then return end
-  -- Wait for the level to finish loading (a vehicle exists): pings sent while it loads come back seconds late.
-  if not started and not be:getPlayerVehicle(0) then return end
+  -- Wait for the level to load (a vehicle exists) and then 10 s more for the join to settle (the server syncs the
+  -- other players' cars): pings sent during either come back seconds late.
   local t = now()
+  if not started then
+    if not be:getPlayerVehicle(0) then carSince = nil return end
+    carSince = carSince or t
+    if t - carSince < 10 then return end
+  end
   if not started then
     started = true
     AddEventHandler('bngfPong', onPong, TAG)
