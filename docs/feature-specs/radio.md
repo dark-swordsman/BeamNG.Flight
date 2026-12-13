@@ -78,7 +78,7 @@ stations (GE Lua)  ->  reception (GE Lua)  ->  receivers + audio panel (GE Lua, 
    over TCP on 127.0.0.1. The same companion fetches online data (METAR / D-ATIS, #28). Measured: bandwidth is no
    constraint, about a frame of delay per hop (dev/companion_probe/README.md).
 5. **Multiplayer relay**: assume a dedicated server for now (audio is small); BeamMP or our own server decided when
-   the feature gets close (dark, 2026-12-08). What goes over the network is listed in the data chapter (#96).
+   the feature gets close (dark, 2026-12-08). Research: `beammp-research.md` (#146). What goes over the network is listed in the data chapter (#96).
 6. **Radio panel: an MFD page first** (RADIO; dark, 2026-12-08, #99), built so it can also become a panel of its own
    later (the UI system may be reworked down the line).
 7. **COM is generic** (dark, 2026-12-08): one receiver type, as many instances as the plane has. The first slice

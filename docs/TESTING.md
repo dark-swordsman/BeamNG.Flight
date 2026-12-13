@@ -158,7 +158,7 @@ Automating whole test runs (the smoke test first) is #92.
 
 ## BeamMP server (#146)
 
-A local BeamMP server, to learn its plugin side and test our multiplayer parts. Hosts run the official binary in
+A local BeamMP server, to learn its plugin side and test our multiplayer parts (findings: `docs/feature-specs/beammp-research.md`). Hosts run the official binary in
 Docker (game-server panels) or bare, so ours is that binary in a rootless Podman container (`dev/beammp/Containerfile`,
 Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Resources/Client`) works on hosts.
 

@@ -1,0 +1,106 @@
+# BeamMP: how it works, and what we could run on its servers
+
+Research for #146: whether BeamMP (BeamNG.drive's most used multiplayer mod) can carry our multiplayer parts: radio
+voice by COM frequency (`radio.md`, Decided 5), ATC (#49), other players as traffic (#34), shared state. Not a spec:
+what we found, what's still open, and what it implies. Each piece of work becomes an issue. Sources:
+`docs/references/beammp.md`.
+
+Status (2026-12-13): server running locally (`dev/beammp.sh`, docs/TESTING.md "BeamMP server"), waiting on an
+AuthKey; no client has joined yet. Read from source: server v3.9.3, the client mod at its 2026-12-03 commit,
+BeamNG.Earth's BeamMP support (its `beammp/` folder, 1.11.x).
+
+## The parts
+
+- **Server**: one official binary (BeamMP/BeamMP-Server; Linux builds for Debian / Ubuntu, a Windows exe). Port 30814,
+  TCP + UDP. Config `ServerConfig.toml` (name, map, `MaxCars`, `MaxPlayers`, `Private`, `AuthKey`), files under
+  `Resources/`: `Client/` holds mod zips sent to every player who joins, `Server/<plugin>/` holds Lua plugins.
+- **Launcher**: a program on each player's computer that logs in, downloads the server's mods into
+  `<user folder>/mods/multiplayer/` and relays between the game and the server. The game reaches it over TCP on
+  127.0.0.1 (ports 4444 and 4445 by default; client mod `MPCoreNetwork.lua`, `MPGameNetwork.lua`).
+- **Client mod** (BeamMP/BeamMP, `multiplayerbeammp`): game Lua that syncs vehicles (spawns, edits, positions,
+  inputs, broken parts) and gives mods an event API.
+- **Backend** (BeamMP's servers): accounts, the server list, and checking each player who joins.
+
+## Hosting: how people run servers
+
+No official container image. Three common routes, all running the same official binary:
+
+1. **Rented game hosting**: most hosts use a game-server panel (Pterodactyl / Pelican), each server a Docker container
+   set up by a script that downloads the binary. Owners can upload to `Resources/` and edit the config; little else.
+2. **Community Docker images** (several, all wrapping the binary; BeamNG.Earth publishes its own with its plugin).
+3. **The bare binary** on a Linux VPS (often under systemd) or the Windows exe at home.
+
+So anything of ours on the server must be a plugin in `Resources/Server` and mod zips in `Resources/Client`: no
+extra programs, ports or files outside `Resources/`, which panel hosts often don't allow.
+
+## Findings
+
+- (2026-12-13) **An AuthKey is required, even for a private server.** The server exits without one (`TConfig.cpp`),
+  and each joining player's key is checked against the backend with it (`TNetwork.cpp`, `/pkToUser`). A local test
+  server needs a BeamMP account (keymaster.beammp.com) and internet. `Private = true` only keeps it off the list.
+- (2026-12-13) **Server plugins** are Lua 5.3, built into the binary, each a folder in `Resources/Server/` with its own
+  Lua state and the full standard library (`luaL_openlibs`: `io` and `os` too, so a plugin can run programs, as
+  BeamNG.Earth runs `curl`). API: `MP.*` (players, vehicles, `GetPositionRaw`, chat, notifications, timers,
+  `RegisterEvent`, `TriggerClientEvent[Json]`, `TriggerLocalEvent` / `TriggerGlobalEvent` between plugins, `Settings`),
+  `FS.*` (files), `Util.*` (JSON, random, logging), `MP.HTTP.CreateConnection(host, port)` (an HTTP client). No
+  socket API. Built-in events: `onInit`, `onPlayerAuth`, `onPlayerConnecting`, `onPlayerJoining`, `onPlayerJoin`,
+  `onPlayerDisconnect`, `onChatMessage`, `onVehicleSpawn` / `Edited` / `Reset` / `Deleted` / `PaintChanged`,
+  `onConsoleInput`, `onFileChanged`, `onShutdown`.
+- (2026-12-13) **Mod ↔ server messages are text events over TCP.** Client: `TriggerServerEvent(name, data)` (strings),
+  `AddEventHandler(name, fn)` (`MPGameNetwork.lua`). On the wire `E:<name>:<data>` (the data may hold `:`); events
+  arriving over UDP are dropped (`TServer.cpp`). A client can't fire the built-in event names. Packets up to 100 MB
+  once authenticated, compressed when over ~1 KB (`TNetwork.cpp`). Binary data must be made text: BeamNG.Earth uses
+  base64 with `-` in place of `Z`, because the launcher aborts on a message from the game over 500 bytes containing
+  `Zp` (its notes, citing the launcher's `ServerSend`).
+- (2026-12-13) **Joining turns other mods off.** On joining, the client mod deactivates every active mod that the
+  server doesn't send and that isn't BeamMP's own (`MPModManager.lua`: `checkMod`, its whitelist is
+  `multiplayerbeammp`, `beammp`, `translations`), unpacked mods included. So our mod only runs in multiplayer when
+  the server sends it as `Resources/Client/<name>.zip`. Untested: whether a server zip named `beamng_flight` keeps a
+  dev's unpacked `beamng_flight` active (`getModNameFromPath` strips `unpacked/`, so the names match), and whether
+  the dev-only mod is always turned off.
+- (2026-12-13) **BeamNG.Earth already runs on BeamMP** (in testing since 1.6.0-beta): a server zip with
+  `Resources/Client/beamng_earth.zip` and a plugin (`Resources/Server/BeamNGEarth/main.lua`). Every player still
+  needs BeamNG.Earth's app (it builds the world on each computer). Its plugin and client (`mpsession.lua`) handle
+  what matters to us:
+  - **Positions across rebases**: BeamMP sends each car in its driver's own coordinates; each client tells the
+    plugin its anchor (`bngePose`, every 2 s and on a rebase), the plugin sends everyone's anchors (`bngeAnchors`),
+    and each client converts other cars into its own frame (`mpanchor.lua`). Players far apart each build their own
+    world.
+  - **Shared time and weather** from the plugin's settings.
+  - **Bulk data over events works**: shared road data as base64 chunks of 24 KB, paced at 1 MB/s for all players.
+  - A **"BeamNG.Earth" tab** in BeamMP's server browser; such servers stay off BeamMP's own list.
+  - BeamMP's files are never changed: only its events, its functions and a wrap of one of its handlers.
+
+## What it means for us (first read)
+
+- **Our mod on an Earth server** would be one more zip in `Resources/Client/` and, if needed, a plugin in
+  `Resources/Server/BeamNGFlight/`. Hosts add them like BeamNG.Earth's. Players who need the companion (voice, online
+  data) run it themselves, the way Earth needs its app.
+- **Other players' planes** arrive as ordinary vehicles, already placed in our frame by BeamNG.Earth's conversion:
+  traffic (#34) can read them like any vehicle. Which of their electrics BeamMP syncs is open.
+- **Radio control data** (frequency, push-to-talk, who's transmitting) fits events easily. A plugin can route by
+  frequency: send a talker's audio only to players tuned to it.
+- **Voice**: 8 kHz mu-law is ~8 KB/s per talker (~11 KB/s as base64), small next to what Earth already pushes. But
+  events ride TCP through the launcher (game → launcher → server → launcher → game): latency and stutter on a lossy
+  link are unmeasured. The alternative is our own voice relay beside the server, which panel hosts often can't run.
+- **Time**: BeamNG.Earth's plugin sets the time of day for everyone. Our sim clock (AGENTS.md: the game's clock) follows
+  it; no clock of our own to sync.
+
+## Open questions
+
+1. Latency and jitter of an event round trip through two launchers and the server, at 25-50 events/s (voice frames).
+2. Which vehicle state BeamMP syncs for other players' cars (electrics: lights, gear, flaps? transponder-like data
+   would be ours to send).
+3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.
+4. Whether BeamNG.Earth's anchor conversion covers altitude for planes (its rebase is horizontal; z is not altitude,
+   docs/quirks/beamng-earth.md).
+5. Does the game's paused / slowed clock matter in multiplayer (BeamMP generally forbids pausing)?
+
+## Next steps
+
+1. AuthKey in the local server's config (dark) → the server runs.
+2. A test plugin: log joins and events, echo a client event back, send player positions.
+3. A client (BeamMP launcher on native Linux) joins the local server: test events both ways, measure size / rate /
+   latency (question 1), see what happens to our mods on joining (question 3).
+4. With BeamNG.Earth's server zip: two clients, other planes in traffic (#34, questions 2 and 4).
+5. A recommendation for `radio.md` Decided 5 (BeamMP events, our own relay, or both) and issues for the work.
