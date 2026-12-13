@@ -183,6 +183,13 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   user folder `-mp2`, launcher copy and ports 4454/4455); it joins as a guest, since the server kicks an account
   that's already connected. The Linux launcher joins once per run: after leaving a server, close the game and run
   `play` again.
+- BeamNG.Earth on it: `dev/beammp.sh remote <ssh host> earth <zip>` with Earth's release asset
+  `BeamNG.Earth-BeamMP-Server-<version>.zip` (the players' app version) puts its client zip and plugin on the server
+  and its map in the config (`earth off` undoes it; `Private = true` keeps it off every list). Joining the players'
+  way, through Earth's app in the normal user folder: with the game closed, `dev/beammp.sh earthmp on` (saves the mod
+  list, turns on Earth's "Start BeamMP with BeamNG.Earth", points it at our launcher), start Earth as usual, Direct
+  Connect; afterwards, game closed, `earthmp off` puts the mod list back (joining switches mods off and BeamMP never
+  turns them on again).
 - Client test mod `dev/beammp/client/bngfmptest` (packed into `Resources/Client` at each start, sent on joining):
   times event round trips through the launchers and the server (ping, sizes, a 50/s voice-like stream) and lists the
   mods active in the session; results in the game's log, tag `beamngFlightMpTest`.

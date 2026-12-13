@@ -9,13 +9,18 @@
 #   dev/beammp.sh dir        print the data folder
 #   dev/beammp.sh launcher   build the BeamMP launcher for Linux (dev/beammp/launcher.Containerfile) into
 #                            ~/.local/opt/beammp-launcher (LVERSION=v2.8.1 to pick a release)
-#   dev/beammp.sh remote HOST install|update|start|stop|restart|status|logs
+#   dev/beammp.sh remote HOST install|update|start|stop|restart|status|logs|earth ZIP|earth off
 #                            the server as a systemd service on another Linux host over SSH (see the command)
 #   dev/beammp.sh play [N]   start the launcher and the game on a separate user folder for multiplayer tests
 #                            (N = 2: a second player on the same machine, joining as a guest)
 #                            ($XDG_DATA_HOME/BeamNG/BeamNG.drive-mp; the first time, settings/ is copied from the normal
 #                            user folder): joining a BeamMP server turns off every mod the server doesn't send, so this
 #                            keeps the normal user folder's mods as they are. Join: Direct Connect, 127.0.0.1, 30814.
+#   dev/beammp.sh earthmp on|off
+#                            multiplayer through BeamNG.Earth's app, in the normal user folder (the players' flow), with
+#                            the game closed. on: saves the mod list (mods/db.json), turns on Earth's "Start BeamMP with
+#                            BeamNG.Earth" and points its app at our launcher. off: puts the mod list back (BeamMP never
+#                            turns the mods it switched off on again) and turns Earth's BeamMP start off.
 #
 # Data folder (ServerConfig.toml, Resources/Server for plugins, Resources/Client for mod zips, logs):
 # $XDG_STATE_HOME/beamng-flight-dev/beammp, outside the repo. Port 30814 TCP + UDP, on 127.0.0.1 only. The test plugin
@@ -66,6 +71,34 @@ case ${1:-} in
     podman build --build-arg "VERSION=${LVERSION:-v2.8.1}" -f "$here/beammp/launcher.Containerfile" \
       -o "type=local,dest=$out" "$here/beammp"
     echo "built: $out/BeamMP-Launcher" ;;
+  earthmp)
+    # Only with the game closed: it rewrites mods/db.json and its settings when it exits.
+    for p in /proc/[0-9]*/comm; do [[ $(cat "$p" 2>/dev/null) == BeamNG.drive* ]] && { echo "close the game first"; exit 1; }; done
+    user=${XDG_DATA_HOME:-$HOME/.local/share}/BeamNG/BeamNG.drive/current
+    saved=${XDG_STATE_HOME:-$HOME/.local/state}/beamng-flight-dev/mods-db.before-earthmp.json
+    # Earth's app reads beammpOnLaunch from the mod's settings (bmplaunch.on_launch) and a launcher it was pointed at
+    # from beammp.json in its data folder (bmplaunch.remembered); ours isn't where it looks by itself.
+    setting() { python3 -c 'import json, sys
+p = sys.argv[1]
+try: d = json.load(open(p))
+except (OSError, ValueError): d = {}
+d[sys.argv[2]] = json.loads(sys.argv[3])
+json.dump(d, open(p, "w"), indent=2)' "$@"; }
+    case ${2:-} in
+      on)
+        [[ -f $saved ]] && { echo "a saved mod list is already there (earthmp off first): $saved"; exit 1; }
+        cp "$user/mods/db.json" "$saved"
+        setting "$user/settings/beamngearth.json" beammpOnLaunch true
+        setting "$HOME/.cache/beamng-earth/beammp.json" launcher "\"$HOME/.local/opt/beammp-launcher/BeamMP-Launcher\""
+        echo "mod list saved; start BeamNG.Earth as usual, then Direct Connect to the server" ;;
+      off)
+        [[ -f $saved ]] || { echo "no saved mod list"; exit 1; }
+        rm -rf "$user/mods/multiplayer"
+        mv "$saved" "$user/mods/db.json"
+        setting "$user/settings/beamngearth.json" beammpOnLaunch false
+        echo "mod list back; Earth's BeamMP start off" ;;
+      *) echo "earthmp on|off"; exit 1 ;;
+    esac ;;
   play)
     # play [N]: player N (default 1). Each player has its own user folder (BeamNG.drive-mp, -mp2, ...), launcher
     # folder (its login and cache) and launcher ports (4444 + 10 * (N - 1), and the next one up), so two games on one
@@ -131,9 +164,29 @@ json.dump(d, open(p, "w"), indent=2)' "$mp/current/settings/settings.json" "$por
         scp -q "$here/beammp/beammp-server.service" "root@$host:/etc/systemd/system/$unit.service"
         root "systemctl daemon-reload && systemctl enable $unit && systemctl restart $unit && systemctl is-active $unit" ;;
       update) update && root "systemctl restart $unit && systemctl is-active $unit" ;;
+      earth)
+        # earth <server zip> | off: BeamNG.Earth's BeamMP server zip (its release asset
+        # BeamNG.Earth-BeamMP-Server-<version>.zip, the same version as the players' app) unpacked over the server's
+        # Resources, and the map set to its level; off removes it and goes back to gridmap_v2. The config keeps
+        # Private = true, so Earth's plugin lists the server nowhere (players use Direct Connect).
+        zip=${4:?earth needs the server zip, or off}
+        if [[ $zip == off ]]; then
+          user 'rm -rf ~/server/Resources/Client/beamng_earth.zip ~/server/Resources/Server/BeamNGEarth &&
+            sed -i "s|^Map = .*|Map = \"/levels/gridmap_v2/info.json\"|" ~/server/ServerConfig.toml'
+        else
+          tmp=$(mktemp -d)
+          unzip -q "$zip" 'Resources/*' -d "$tmp"
+          # Keep the plugin's store (shared road plans) between installs: only main.lua and the client zip change.
+          user 'mkdir -p ~/server/Resources/Server/BeamNGEarth'
+          scp -q "$tmp/Resources/Client/beamng_earth.zip" "$host:server/Resources/Client/"
+          scp -q "$tmp/Resources/Server/BeamNGEarth/main.lua" "$host:server/Resources/Server/BeamNGEarth/"
+          rm -r "$tmp"
+          user 'sed -i "s|^Map = .*|Map = \"/levels/beamng_earth/info.json\"|" ~/server/ServerConfig.toml'
+        fi
+        root "systemctl restart $unit && systemctl is-active $unit" ;;
       start | stop | restart | status) root "systemctl $3 $unit" ;;
       logs) root "journalctl -u $unit -n ${4:-50} --no-pager -o cat" | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' ;;
-      *) echo "remote <ssh host> install | update | start | stop | restart | status | logs [lines]"; exit 1 ;;
+      *) echo "remote <ssh host> install | update | start | stop | restart | status | logs [lines] | earth <zip>|off"; exit 1 ;;
     esac ;;
-  *) sed -n '2,23p' "$0"; exit 1 ;;
+  *) sed -n '2,28p' "$0"; exit 1 ;;
 esac
