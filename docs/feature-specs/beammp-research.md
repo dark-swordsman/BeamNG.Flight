@@ -107,7 +107,7 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   on it ("Stale Client", `TNetwork.cpp`); a second player on one machine joins as a guest. Each game finds its
   launcher through the game setting `launcherPort` (BeamMP's `MPConfig.lua`; kept in `settings/settings.json`).
 - (2026-12-13) **Two players on one machine** (dark and a guest, `dev/beammp.sh play` / `play 2`): both joined,
-  chatted, drove and crashed; the plugin's `GetPositionRaw` gave both cars' positions (`Vehicle not found` until a
+  chatted, drove and crashed the cars (no game crash); the plugin's `GetPositionRaw` gave both cars' positions (`Vehicle not found` until a
   car's first position update reaches the server; a player with no car has no vehicles: `GetPlayerVehicles` is nil).
   The timing test ran in each game with the same results as alone (median round trip 16-17 ms; stream 500 of 500,
   median 50 ms, max 69-75 ms). The second player's first pings again took up to 3.7 s: its test started before
