@@ -67,7 +67,8 @@ with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as z:
     # machine can join together. The server kicks an account already connected, so player 2 joins as a guest.
     n=${2:-1}
     bng=${XDG_DATA_HOME:-$HOME/.local/share}/BeamNG
-    mp=$bng/BeamNG.drive-mp$( ((n > 1)) && echo "$n" )
+    mp=$bng/BeamNG.drive-mp
+    ((n == 1)) || mp=$mp$n
     port=$((4444 + 10 * (n - 1)))
     if [[ ! -d $mp/current/settings && -d $bng/BeamNG.drive/current/settings ]]; then
       mkdir -p "$mp/current" && cp -r "$bng/BeamNG.drive/current/settings" "$mp/current/"
