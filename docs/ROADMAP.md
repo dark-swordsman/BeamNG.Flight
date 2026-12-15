@@ -11,24 +11,27 @@ with sub-issues (AGENTS.md).
 
 The agreed order (dark); take the top one, drop it when closed.
 
-0. Release 0.3.0 (#144, milestone `0.3.0`): #117 rebase VS spike, #137 737 FLC, #130 the 737 patch for players, a
+0. Multiplayer on our own flight network (dark, 2026-12-15: ahead of 0.3.0): parent #151, goals #152. #154 done
+   (the radio's control data between two players through a Flight server). Next: voice (#155), then what ATC
+   needs (#152 row 2). BeamMP parked (#147).
+1. Release 0.3.0 (#144, milestone `0.3.0`), after the multiplayer push: #117 rebase VS spike, #137 737 FLC, #130 the 737 patch for players, a
    bare-bones RADIO page (first part of #99), a radio step in the smoke test; then the release.
 
-1. The 737-100 (dark, 2026-12-10, while flying it). #115 done (realistic thrust, drag x0.4 in dark's local copy;
+2. The 737-100 (dark, 2026-12-10, while flying it). #115 done (realistic thrust, drag x0.4 in dark's local copy;
    docs/feature-specs/flight-model.md). #122 autopilot retune and #128 speed-scaled heading law done 2026-12-10 with
    the test pilot (#123; `dev/testplans/737-steps.json`, `737-lowspeed.json`; planes/737_100/2026-12-10-flight-4.md).
    Still open: #113 (finish the profile), #127 SPD on engine speed (N1) then retune, #129 fuel has no weight. #126
    posted on BeamNG's forum, waiting for their answer. #124 (drag shape) parked until BeamNG fixes its thin air
    (decision 5 in flight-model.md); #125 shared physics levers with it. #4 yaw damper (YD) done 2026-12-10; rudder
    trim is #132.
-2. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; one step per chat). #101
+3. Proper flight plans, and what they need (dark, 2026-12-10: the next focus after #4; one step per chat). #101
    Little Navmap plan import done 2026-12-10 (`.lnmpln` and, as a stopgap for procedures, GPX; the Linux copier
    `extras/lnm-plans-to-beamng.py`). Next, order to weigh with dark: #100 SimBrief (same importer,
    `planfiles.formats`), waypoints and fixes (#39 nav data), SIDs, STARs, coded departure routes and other procedure
    / route data (no issue yet), #54 FMS vertical. Later: #136 the plan live from Little Navmap, #138 the plane on
    its map. Also filed: #137 the 737's FLC oscillates (bug; check #117 first), #135 dev branch and CI,
    #139 line up on a runway from the game (basic #103; dark feels the need now).
-3. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
+4. Back to milestone 5: #99 radio panel UI, #98 NAV reception; #104 path-loss reception, #103 start / map interface.
    (#106 and #111 done 2026-12-09: the frame scheduler with pacing, and the background work on it; how to write a
    job: ARCHITECTURE.md "Frame time". #61 ATIS done 2026-12-09; #108 voice quality on real messages, later.)
 
