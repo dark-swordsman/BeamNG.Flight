@@ -6,9 +6,13 @@ server over UDP as it is. What the server sends back goes to the game: the other
 "id", "name", "s"}), a player gone ({"t": "netGone", "id"}), and how the link is ({"t": "netStatus", "state": "ok" /
 "inactive" / "error", "reason", "id", "players"}). The server answers every state with "here"; no answer for
 SILENT_S makes the link inactive ("no answer"), until one comes again. Changing the server says bye to the old one.
+Voice (#155): our frames go out through send_bytes (voice.py); others' frames, binary datagrams starting with "V"
+(server/voice.go), go to the game as {"t": "netVoice", "id", "khz", "seq", "codec", "d": the sound in base64}.
 """
 
+import base64
 import json
+import struct
 import socket
 import threading
 import time
@@ -21,6 +25,7 @@ DEFAULT_PORT = 51940
 SILENT_S = 5           # no "here" from the server this long: the link is down
 MAX_DATAGRAM = 1200
 RESOLVE_EVERY_S = 30   # look the server's name up again this often (a dynamic address may change)
+VOICE_HEADER = struct.Struct(">cBHII")   # 'V', codec, sequence, kHz, talker id (server/voice.go)
 
 
 def _parse(addr):
@@ -88,6 +93,15 @@ class NetworkService(Service):
                 if self.sock and self.addr:
                     self._send_raw({"t": "state", "proto": PROTO, "name": msg.get("name"), "s": msg.get("s")})
 
+    def send_bytes(self, data):
+        """A datagram to the server as it is (voice frames); dropped while there's no server."""
+        with self.lock:
+            if self.sock and self.addr and self.heard:
+                try:
+                    self.sock.sendto(data, self.addr)
+                except OSError as e:
+                    log("W", f"network: send failed: {e}")
+
     def _send_raw(self, msg):
         try:
             self.sock.sendto(json.dumps(msg, separators=(",", ":")).encode("utf-8"), self.addr)
@@ -139,6 +153,12 @@ class NetworkService(Service):
                 self.set_status("inactive", f"no answer from {target[0]}:{target[1]}")
 
     def on_datagram(self, data):
+        if data[:1] == b"V":
+            if len(data) > VOICE_HEADER.size:
+                _, codec, seq, khz, talker = VOICE_HEADER.unpack_from(data)
+                self.send({"t": "netVoice", "id": talker, "khz": khz, "seq": seq, "codec": codec,
+                           "d": base64.b64encode(data[VOICE_HEADER.size:]).decode("ascii")})
+            return
         try:
             msg = json.loads(data.decode("utf-8"))
         except ValueError:

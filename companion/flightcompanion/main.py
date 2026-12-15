@@ -1,7 +1,7 @@
 """The companion's entry: the services and the server.
 
 Listens on 127.0.0.1 only (never the network); each connection is read in its own thread (link.serve_link). A new
-feature is a service (service.py) added to SERVICES.
+feature is a service (service.py) added to make_services.
 """
 
 import argparse
@@ -13,12 +13,16 @@ from .common import PORT, PROTO, VERSION, log
 from .link import Link, serve_link
 from .metar import MetarService
 from .network import NetworkService
+from .voice import VoiceService
 
-SERVICES = [MetarService, NetworkService]
+
+def make_services():
+    network = NetworkService()
+    return [MetarService(), network, VoiceService(network)]   # (voice goes out through the network's socket)
 
 
 def serve(port):
-    services = [cls() for cls in SERVICES]
+    services = make_services()
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
