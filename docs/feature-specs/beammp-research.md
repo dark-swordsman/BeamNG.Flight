@@ -120,6 +120,26 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   adds ~0.1 ms; the step from 17 to 33 ms is the frame: the gaps show both games at ~30 fps (two games running at
   once), and a round trip costs one frame (two under load). So the frame rate, not the network, sets the delay on a
   LAN; internet latency (tens of ms each way) is still untested and would add to it.
+- (2026-12-15) **BeamNG.Earth on BeamMP, two machines** (game 0.41, BeamNG.Earth 1.11.3 and its server zip, BeamMP
+  launcher 2.8.1): BeamMP supported 0.41 the day it came out. Its client mod checks the game's minor version
+  (`scripts/BeamMP/modScript.lua`, `compatibleVersion`) and switches itself off on any other, so it can't be forced
+  onto an unsupported version. The players' flow works: BeamNG.Earth's app starts BeamMP's launcher with the game,
+  then Direct Connect in BeamMP's menu; the server's `Map` loads Earth's level and sends Earth's client zip.
+  Scripted join, no clicks (dev mod, before joining turns it off): `MPCoreNetwork.login()` with no account = guest,
+  then `MPCoreNetwork.connectToServer(ip, port, name, true)`.
+- (2026-12-15) **One Steam account on two machines**: Steam warns that starting the game disconnects the other
+  session; with Continue, the other machine's game kept running and stayed on the BeamMP server (it joined as a
+  guest; BeamMP doesn't need Steam once running).
+- (2026-12-15) **A player's car exists for others only once spawned in the session**: a car from before joining isn't
+  synced. With no car of your own, BeamMP points the camera at another player's car, and the vehicle selector then
+  tries to replace that one (refused): spawn a new one instead. Our test plugin saw no vehicles until then.
+- (2026-12-15) **How BeamNG.Earth places other players**: each game has its own anchor (a lat/lon the level's origin
+  sits on); a joining player is sent to the others' anchor ("sent to the others at ..."). Positions on the BeamMP
+  server are each player's own game coordinates, so they mean nothing across players whose anchors differ: server
+  code (radio range, ATC) must convert with each player's anchor (Earth's plugin knows them) before comparing. A
+  player who teleports ~47 km gets a new anchor; the others' games switch that car off ("switched off here (far)")
+  and back on when it comes near ("back on at x, y, z ... (our ground ...)"), placed in their own frame. Teleporting
+  back next to the other car: both saw each other where they should be.
 
 ## What it means for us (first read)
 
@@ -143,7 +163,9 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
    would be ours to send).
 3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.
 4. Whether BeamNG.Earth's anchor conversion covers altitude for planes (its rebase is horizontal; z is not altitude,
-   docs/quirks/beamng-earth.md).
+   docs/quirks/beamng-earth.md). Cars come back on with a z checked against the viewer's own ground (2026-12-15);
+   a plane in the air, and a plane mod the other player lacks (it must come from the server's `Resources/Client` or
+   be installed by each player), are untested.
 5. Does the game's paused / slowed clock matter in multiplayer (BeamMP generally forbids pausing)?
 
 ## Next steps
