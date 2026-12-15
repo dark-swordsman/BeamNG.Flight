@@ -74,3 +74,6 @@ A state `s` (all optional): `com` [kHz of each COM's active frequency], `tx` kHz
 - (2026-12-15, #154) LAN test, server on a third machine: states arrived within a second both ways; reception by
   line of sight matched the formula (54 NM apart: nothing on the ground, the edge at 2,600 m, full at 4,000 m;
   1 NM apart on the ground: full).
+- (2026-12-15, #156) The Go server, same LAN test: two games joined and saw each other's COM within a second; push
+  to talk heard at full signal ~0.4 NM apart, nothing after release; a teleport kept the link. A headless player
+  (the companion's network service with a fake link) works as a second player too (load tests: #158).
