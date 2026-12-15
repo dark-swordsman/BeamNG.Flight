@@ -8,6 +8,10 @@ Extensions and reloading, the virtual file system (lowercase names), the log, th
   longitude with a DST rule); UTC = local minus it, which can cross midnight. `play` false means the clock stands
   still: BeamNG.Earth's manual time mode (its sky.lua) leaves it off, its real mode writes `utcOffset` and plays at
   real speed. GE's `onUpdate(dtReal, dtSim, dtRaw)`: `dtSim` is 0 while paused and scaled in slow motion.
+- (2026-12-15) A game update (0.40.6 to 0.41) disables mods on its first start: it moves them and the mods' data
+  folders in the user folder (e.g. `beamng_flight_dev/flights`) into `<user folder>/<date>__v<old>__update_to_v<new>/`
+  (`mods-disabled/` for zips) and **deletes symlinked unpacked mods** (the dev repo's links were gone, the repo
+  itself untouched). After an update: link the dev copies again and move data back from that folder.
 - (2026-12-04, darks-tweaks) The mod manager mounts every `*.zip` anywhere under `mods/` as its own mod, including
   inside an unpacked (or symlinked) mod's folder. A release zip left in the dev repo got mounted and its older files
   shadowed the live ones. Build release zips outside the repo; watch the log for unexpected `mountEntry` lines.

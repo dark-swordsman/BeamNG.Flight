@@ -156,24 +156,24 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 - **Time**: BeamNG.Earth's plugin sets the time of day for everyone. Our sim clock (AGENTS.md: the game's clock) follows
   it; no clock of our own to sync.
 
+## Decision (dark, 2026-12-15)
+
+BeamMP first, behind a generic network layer of ours (radio spec Decided 5, #147): voice and our data go through one
+interface; BeamMP events to a server plugin of ours are its first backend, our own relay through the companion a
+second one only if BeamMP hits a wall (#151). Other players' planes: BeamMP's vehicles near, BeamNG.Earth's air
+traffic beyond its draw range (#150). Server hosting, bandwidth, accounts and abuse handling are their operators'.
+Our mod already runs in a BeamMP session from the server's zip (2026-12-15).
+
 ## Open questions
 
-1. Latency over the internet (measured on one machine and over a LAN, 2026-12-13: Findings).
-2. Which vehicle state BeamMP syncs for other players' cars (electrics: lights, gear, flaps? transponder-like data
-   would be ours to send).
-3. Our mod's name vs. a dev's unpacked copy, and how a dev tests multiplayer without packing a zip each time.
-4. Whether BeamNG.Earth's anchor conversion covers altitude for planes (its rebase is horizontal; z is not altitude,
-   docs/quirks/beamng-earth.md). Cars come back on with a z checked against the viewer's own ground (2026-12-15);
-   a plane in the air, and a plane mod the other player lacks (it must come from the server's `Resources/Client` or
-   be installed by each player), are untested.
-5. Does the game's paused / slowed clock matter in multiplayer (BeamMP generally forbids pausing)?
+1. Latency over the internet (one machine and a LAN measured, 2026-12-13): #148.
+2. Which vehicle state BeamMP syncs for other players' planes (lights, gear, flaps; transponder-like data would be
+   ours to send): #149.
+3. Answered (2026-12-15): a dev's unpacked copy (`beamng_flight`) and the release zip (`beamng-flight.zip`) have
+   different mod names, so on joining BeamMP switches the unpacked copy off and loads the server's zip. Testing a
+   change in multiplayer means packing a zip (`tools/release.sh dev --dry-run`) and `client add`; the dev mod can be
+   sent the same way (as `beamng-flight-dev.zip`) to keep the remote and the test pilot in a session.
+4. Planes in the air across anchors (cars checked 2026-12-15, Findings): #149.
+5. Does the game's paused / slowed clock matter in multiplayer (BeamMP generally forbids pausing)? Part of #147.
 
-## Next steps
-
-1. Done: AuthKey in (dark), the server runs; test plugin `BeamNGFlightTest` loaded.
-2. Next: a client (BeamMP launcher on native Linux) joins the local server: test events both ways, measure size / rate /
-   latency (question 1), see what happens to our mods on joining (question 3).
-3. With BeamNG.Earth's server zip, joining through BeamNG.Earth's app (it finds or builds the launcher and starts
-   BeamMP with the game: the flow players will use; dark, 2026-12-13): two clients, other planes in traffic (#34,
-   questions 2 and 4).
-4. A recommendation for `radio.md` Decided 5 (BeamMP events, our own relay, or both) and issues for the work.
+#146 closed with this; the work is #147-#151.

@@ -41,7 +41,7 @@ The world (terrain, weather, traffic, airport data) is theirs → 2-4, with 1 me
 | [Map tiles](map-tiles.md) | map | API | 1 | hooked (`tiles.lua`) |
 | [Imagery credits with short names](imagery-credits.md) | map | API | 1 | hooked (`tiles.lua`) |
 | [Ground heights over an area](ground-grid.md) | ground | API | 1 | worked around (`terrain.lua`) |
-| [Live air traffic](air-traffic.md) | traffic | API | 1 | planned hook (#34) |
+| [Live air traffic](air-traffic.md) | traffic | API | 2 | planned hook (#34, #150) |
 | [Smooth weather and wind](weather-smoothing.md) | weather | behaviour | 1 | noted (#44) |
 | [Cloud cover and cloud base in the weather](cloud-base.md) | weather | API | 1 | noted (#59) |
 | [Weather at a place, not only at the player](weather-at-place.md) | weather | API | 1 | worked around (companion, #107) |
