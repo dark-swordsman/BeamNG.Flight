@@ -90,4 +90,6 @@ dock's tabs or that tab; stored as `layout` in settings.json (one JSON string; b
 | Radio volume trim (dB, over the game's master x Intercom; not on the page yet) | 0 | `radioTrimDb` in settings.json, read by Lua (`radio.lua` readVolume) |
 | Flight server address (`host` or `host:port`; empty = not connected; not on the page yet) | empty | `netServer` in settings.json, read by Lua (`net.lua`) |
 | Name other players see (not on the page yet) | `player` | `netName` in settings.json, read by Lua (`net.lua`) |
+| Mic automatic gain (levels the voice sent; not on the page yet) | on | `micAutoGain` in settings.json, read by Lua (`net.lua`), applied by the companion (`voice.py`) |
+| Mic gain by hand (dB, when automatic gain is off; not on the page yet) | 0 | `micGainDb` in settings.json, as above |
 | ATIS pauses: between items, and at the end of the message before it starts again | 0.6 s; 3 s | `GAP_S`, `END_S`, `lua/ge/extensions/beamngFlight/atis.lua` |

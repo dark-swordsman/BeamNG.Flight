@@ -57,7 +57,7 @@ import SettingsPanel from "./shared/settingsPanel.vue"
 import Pfd from "./pfd/pfd.vue"
 import Autopilot from "./autopilot/autopilot.vue"
 import Mfd from "./mfd/mfd.vue"
-import { startRadio, stopRadio, radioMessage, speechItem } from "./radio/radio.js"
+import { startRadio, stopRadio, radioMessage, speechItem, voiceMessage } from "./radio/radio.js"
 
 defineOptions({ inheritAttrs: false })
 
@@ -83,6 +83,8 @@ events.on("BeamNGFlightAirports", data => { apt.value = data || {} })
 events.on("BeamNGFlightRadio", radioMessage)
 // spoken items for it, rendered by the speech engine in Lua (speech.lua) when radio.js asked for them
 events.on("BeamNGFlightSpeech", speechItem)
+// other players' voice on the flight network (net.lua, #155), played on the receiver that hears them
+events.on("BeamNGFlightVoice", voiceMessage)
 events.on("BeamNGFlightSettings", msg => {
   const values = (msg && msg.values) || {}
   applySettings(msg); applyLayout(values)

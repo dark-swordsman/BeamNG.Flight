@@ -95,6 +95,7 @@ local UI_LAYOUTS_EVENT = 'BeamNGFlightLayouts'     -- the UI layouts for the Get
 local UI_PLANES_EVENT = 'BeamNGFlightPlanes'       -- the planes to start with, for the Getting Started panel, when asked
 local UI_RADIO_EVENT = 'BeamNGFlightRadio'         -- the radios and what they hear (radio.lua), when it changes
 local UI_SPEECH_EVENT = 'BeamNGFlightSpeech'       -- one spoken item's samples (speech.lua), when the UI asked for it
+local UI_VOICE_EVENT = 'BeamNGFlightVoice'         -- other players' voice frames (net.lua, #155), each frame they come
 local VERSION_FILE = '/lua/ge/extensions/beamngFlight/data/version.txt'   -- written into the release zip only
 local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
@@ -756,6 +757,8 @@ function M.onUpdate(dtReal, dtSim)
     part('net', function()
       net.update(dtReal, state.fields)
       radio.setPlayers(net.peers())
+      local frames = net.takeVoice()
+      if frames then guihooks.trigger(UI_VOICE_EVENT, { frames = frames }) end
       state.net = net.ui()
     end)
     local ns = net.status()

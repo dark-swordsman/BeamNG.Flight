@@ -18,7 +18,8 @@
 --   station wins (real AM radios would garble two at once). No terrain shadowing yet.
 -- - Audio panel: which receivers the pilot hears and where the mic goes. Fixed to COM 1 for now.
 -- - Push to talk (a held key, 'ptt' command): transmits on the mic's COM. As on a real radio, that COM hears nothing
---   while it transmits. No voice yet (#151): what goes out is that we transmit, on which frequency (M.netState).
+--   while it transmits. What goes out: that we transmit, on which frequency (M.netState), and our voice, which the
+--   companion sends (net.lua, #155).
 -- - Other players on the flight network (net.lua) are stations too, while they transmit: on their frequency, at
 --   their place, their antenna at their height above the ground. Their reach is the radio horizon between the two
 --   planes alone (no service volume): air-to-air VHF reaches as far as the line of sight.
@@ -248,6 +249,9 @@ end
 local peerSrc = nil
 function M.setPlayers(peers) peerSrc = peers end
 
+-- work out reception at the next update rather than at the next tick (a player's voice has just started, #155)
+function M.refresh() rxIn = 0 end
+
 -- players transmitting, by frequency, as stations (see the header); a player with no position yet can't be heard
 local function buildPlayers()
   players = {}
@@ -330,7 +334,8 @@ function M.message(dtReal)
     rx[key] = { kind = 'com', index = i, active = c.active, standby = c.standby, volume = c.volume,
       squelch = c.squelch, monitor = c.monitor, signal = h.signal,
       station = st and st.kind == 'player' and {
-        -- a player transmitting: no voice yet (#151), so a carrier: the squelch opens, nothing is said
+        -- a player transmitting: their voice arrives as frames (net.lua -> 'BeamNGFlightVoice'), played by the UI
+        -- on the receiver whose station this is
         id = st.id, kind = st.kind, ident = st.ident, name = st.name, khz = st.khz, label = st.name,
         source = { type = 'external' },
       } or st and {

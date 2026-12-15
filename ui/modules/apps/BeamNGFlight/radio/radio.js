@@ -13,6 +13,7 @@
 //   tuning in starts where the broadcast is (ageS from Lua, game seconds), mid-item if need be, as with a real
 //   continuous broadcast. Each item is asked for (speechWant) while the one before it plays, or at once on tuning in,
 //   and arrives as a WAV in base64 ('BeamNGFlightSpeech'), decoded by the browser. Kept for the next time round.
+// - Players' voice (#155, voice.js): a receiver hearing another player plays their frames into the same chain.
 // - Signal (0-1, from Lua): as it weakens, the voice gets quieter and the hiss louder (a real receiver's automatic gain
 //   turns up as the signal drops). Near the edge of reception it also breaks up, as a weak AM signal does:
 //   - flutter: the voice swells and dips a few times a second (reflections, the plane moving), deeper as it weakens;
@@ -29,6 +30,7 @@
 // weak-signal effects are ours, tuned by ear (dark, 2026-12-09).
 import { reactive } from "vue"
 import { radioAudio, radio, speechWant } from "../shared/common.js"
+import { voiceIn, voicePlay, VOICE_STATS } from "./voice.js"
 
 // the radio chain and the signal curve (dB, s, per s); tuned by ear (spec, Open 2)
 const AUDIO = {
@@ -106,7 +108,7 @@ function band(input) {
 function makeChannel() {
   const g = () => ctx.createGain()
   const ch = { input: g(), voice: g(), flutter: g(), hiss: g(), crackle: g(), tail: g(), gate: g(), volume: g(),
-    srcs: [], stationId: null, msg: null, anchor: 0, starts: [], cycle: 0, planned: new Set(), open: false, signal: 0, receiving: false, nextFlutter: 0, nextChatter: 0,
+    srcs: [], talk: null, stationId: null, msg: null, anchor: 0, starts: [], cycle: 0, planned: new Set(), open: false, signal: 0, receiving: false, nextFlutter: 0, nextChatter: 0,
     nextCrackle: 0 }
   const comp = ctx.createDynamicsCompressor()
   const c = AUDIO.compressor
@@ -136,7 +138,7 @@ function tail(ch, at, len) {
 function stopSource(ch) {
   for (const src of ch.srcs) { try { src.stop() } catch (e) { /* already stopped */ } src.disconnect() }
   ch.srcs = []
-  ch.stationId = null; ch.msg = null; ch.planned.clear()
+  ch.stationId = null; ch.msg = null; ch.planned.clear(); ch.talk = null
 }
 
 // the station's broadcast from where it is now (ageS: game seconds into it): its message's timing, anchored to the
@@ -244,6 +246,7 @@ function apply(msg) {
       const m = st.source && st.source.message
       if (ch.stationId !== st.id || (m && (!ch.msg || m.id !== ch.msgId))) startSource(ch, st)
       if (!ch.receiving) { ch.receiving = true; ch.nextFlutter = ch.nextChatter = ch.nextCrackle = ctx.currentTime }
+      voicePlay(ctx, ch)   // (a player's first frames may have come before this told who hears them)
       glide(ch.voice.gain, dbToGain(AUDIO.voiceWeakDb * (1 - s)))
       glide(ch.hiss.gain, dbToGain(AUDIO.hissDb + (AUDIO.hissWeakDb - AUDIO.hissDb) * (1 - s)))
     } else {
@@ -313,7 +316,17 @@ window.__bnfRadioInfo = () => ({
   channels: Object.fromEntries(Object.entries(channels).map(([k, c]) => [k, { station: c.stationId, playing: c.srcs.length,
     signal: c.signal, voice: c.voice.gain.value, hiss: c.hiss.gain.value, flutter: c.flutter.gain.value,
     gate: c.gate.gain.value, volume: c.volume.gain.value }])),
+  voice: VOICE_STATS, outputLatency: ctx && (ctx.outputLatency || ctx.baseLatency),
 })
+
+// the 'BeamNGFlightVoice' event: other players' voice frames (net.lua), played on the receivers that hear them
+export function voiceMessage(msg) {
+  if (!ctx) return
+  try {
+    voiceIn(ctx, msg)
+    for (const k in channels) voicePlay(ctx, channels[k])
+  } catch (e) { fail("playing voice", e) }
+}
 
 // the 'BeamNGFlightRadio' event
 export function radioMessage(msg) {

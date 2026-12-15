@@ -5,14 +5,16 @@ It joins a Flight server as a player (the companion's own network code, fed by a
 running game's plane on its COM 1 frequency, and transmits a sound as voice frames, as a companion does while push
 to talk is held: a WAV file, a test tone, or this machine's microphone.
 
-  python3 dev/talker.py [--server host[:port]] [--wav file.wav | --tone | --mic] [--seconds 5] [--talks 1]
+  python3 dev/talker.py [--server host[:port]] [--wav file.wav | --tone | --mic | --record] [--seconds 5] [--talks 1]
                         [--gap 2] [--khz 118005] [--north 1] [--agl 300] [--name talker]
 
 - Where and which frequency: from the game through dev/remote.py (its plane's position and COM 1), unless --khz /
   --lat / --lon are given. --north NM puts the talker that far north of the plane, --agl m above the ground there
   (the plane's altitude stands in for the ground: start it with the plane on the ground).
 - What it sends: --wav (any rate, mono or stereo, 16-bit; resampled to 8 kHz), --tone (a 1 kHz beep, half a second on
-  and off), --mic (the default input, the companion's mic.py). --talks N transmissions of --seconds each, --gap s
+  and off), --mic (the default input, the companion's mic.py), --record (first --seconds from the mic, with a bell
+  to start, then sent: hear your own voice as others will). The mic's sound goes through the companion's automatic
+  gain (voice.py Gain) unless --gain-db is given. --talks N transmissions of --seconds each, --gap s
   apart.
 - It prints what the server said and, at the end, the voice it heard from others (as a listener it's tuned there too).
 """
@@ -31,7 +33,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "companion"))
 
 from flightcompanion.mic import BLOCK_S, Mic, ulaw_encode            # noqa: E402
 from flightcompanion.network import NetworkService                   # noqa: E402
-from flightcompanion.voice import CODEC_ULAW, HEADER, RATE           # noqa: E402
+from flightcompanion.voice import CODEC_ULAW, HEADER, RATE, Gain     # noqa: E402
 
 FRAME = int(RATE * BLOCK_S)
 NM_DEG = 1 / 60   # degrees of latitude in a nautical mile
@@ -85,6 +87,8 @@ def main():
     src.add_argument("--wav")
     src.add_argument("--tone", action="store_true")
     src.add_argument("--mic", action="store_true")
+    src.add_argument("--record", action="store_true")
+    ap.add_argument("--gain-db", type=float)
     ap.add_argument("--seconds", type=float, default=5)
     ap.add_argument("--talks", type=int, default=1)
     ap.add_argument("--gap", type=float, default=2)
@@ -126,15 +130,24 @@ def main():
     if not net.heard:
         sys.exit("no answer from the server")
 
+    gain = Gain()
+    level = (lambda pcm: gain.apply(pcm, args.gain_db is None, 10 ** ((args.gain_db or 0) / 20)))
     mic = Mic(RATE) if args.mic else None
-    frames = None if mic else (wav_frames(args.wav) if args.wav else tone_frames(args.seconds))
+    if args.record:
+        subprocess.run(["paplay", "/usr/share/sounds/freedesktop/stereo/bell.oga"], capture_output=True)
+        rec = Mic(RATE)
+        frames = [level(rec.read()) for _ in range(int(args.seconds / BLOCK_S))]
+        rec.close()
+        print(f"recorded {args.seconds} s, gain x{gain.gain:.1f}")
+    else:
+        frames = None if mic else (wav_frames(args.wav) if args.wav else tone_frames(args.seconds))
     seq, last_state = 0, 0
     for talk in range(args.talks):
         state(True)
         start = time.monotonic()
         n = int(args.seconds / BLOCK_S)
         for i in range(n):   # (each pass waits until its frame's time, 20 ms apart)
-            pcm = mic.read() if mic else frames[i % len(frames)]
+            pcm = level(mic.read()) if mic else frames[i % len(frames)]
             seq = (seq + 1) & 0xFFFF
             net.send_bytes(HEADER.pack(b"V", CODEC_ULAW, seq, khz, 0) + ulaw_encode(pcm))
             if time.monotonic() - last_state > 1:
