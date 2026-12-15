@@ -179,6 +179,13 @@ Automating whole test runs (the smoke test first) is #92.
 - Two machines: each one's companion and game, one server; the second game can be moved with
   `beamngEarth_api.teleport(lat, lon, name)`. From the main menu into BeamNG.Earth's world:
   `freeroam_freeroam.startFreeroamByName("beamng_earth")` (the remote's answer is lost while it loads).
+- Voice (#155) without a second machine: `python3 dev/talker.py` (options in its docstring) joins a server as a
+  headless player 1 NM north of the game's plane on its COM 1 and talks: `--wav file`, `--tone`, `--mic`, or
+  `--record` (a bell, then your line, then sent: hear yourself as others will). `--listen S` stays as a listener
+  and reports frames, loss and arrival spread (run it on the second machine while the game pushes to talk:
+  `beamngFlight_core.radio("ptt", true)` / `false`). What the UI played: `window.__bnfRadioInfo().voice` (frames,
+  lost, late, restarts, `delayS` arrival to heard) through `be:executeJS`. The companion logs each talk ("voice:
+  sent N frames, gain, microphone latency") in its `run.log`; the game logs a microphone error as `net: voice:`.
 - Companion and server without the game: a fake link object (`send(msg)` collecting messages) handed to
   `NetworkService().connected(...)`, and `on_message({"t": "netServer", ...})` / `netState`.
 

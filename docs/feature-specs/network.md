@@ -3,10 +3,11 @@
 Players fly together through a **Flight server**: a small relay we publish and never host (radio spec Decided 5,
 dark 2026-12-15). Whoever runs a BeamNG.Earth or BeamMP server can run one beside it, or anyone for their friends.
 Game Lua can't reach the network, so each player's companion carries the traffic. First slice: the radio's control
-data (#154); voice next. Goals and measures: #152.
+data (#154); then voice (#155). Goals and measures: #152.
 
 Status: first slice built 2026-12-15 (#154): two players on a LAN server see each other's COM frequencies and
-positions, and hear (as a carrier, no voice yet) who transmits within line of sight.
+positions, and hear who transmits within line of sight. Voice built 2026-12-15 (#155): players talk on a frequency,
+heard through the radio chain.
 
 ## How it fits
 
@@ -31,6 +32,12 @@ game Lua (net.lua) --TCP 127.0.0.1, JSON lines--> companion (network.py) --UDP, 
   sqrt(h2)) NM, heights in ft), no service volume. Reception runs at 4 Hz, so who's transmitting shows up to
   ~0.25 s after the state arrives (LATER: at once on a change, when voice needs it).
 
+- **Voice** (#155): push to talk opens the companion's microphone (`mic.py`: ctypes, PulseAudio / PipeWire on Linux,
+  winmm waveIn on Windows) and `voice.py` sends 20 ms mu-law frames straight to the server, never through the game.
+  The server passes each frame to the players tuned to its frequency; their companion hands it to Lua (`netVoice`),
+  Lua to the UI (`BeamNGFlightVoice`), and `radio/voice.js` plays it on the receiver that hears that talker (the
+  radio's line of sight) through the radio chain. Below, "Voice".
+
 ## Decided
 
 1. **Our own server, run by anyone; we host nothing** (dark, 2026-12-15). Published with the code (`server/`), its
@@ -44,6 +51,16 @@ game Lua (net.lua) --TCP 127.0.0.1, JSON lines--> companion (network.py) --UDP, 
    through an account players already have (BeamNG's, BeamMP's).
 6. **Go** (dark, 2026-12-15, #156; the first slice was Python): Go's networking and ecosystem as the server grows
    (voice routing, later accounts), and one static binary per platform for hosts. Standard library only to start.
+
+7. **Voice from the companion's microphone** (dark, 2026-12-15): the game's UI can't open one (quirks/game-ui.md).
+   ctypes into the system's sound library, no extra program; the capture in its own thread, sending to the server
+   itself. Open only while push to talk is held (it opens in ~33 ms here).
+8. **mu-law first** (dark, 2026-12-15): works everywhere with the standard library; Opus later (smaller, the UI can
+   decode it; the companion needs an encoder on Windows: #159). Each frame names its codec.
+9. **Routed by frequency** (dark, 2026-12-15): the server sends a frame only to players whose `com` holds its
+   frequency. LATER (dark): by distance too, once the server keeps positions (the nearby filter).
+10. **Mic automatic gain, which can be turned off** (dark, 2026-12-15): microphones differ widely (the first one
+   tested gave 5% of full scale); settings `micAutoGain` (default on) and `micGainDb` by hand.
 
 ## The protocol (version 1)
 
@@ -65,7 +82,38 @@ Companion <-> server (UDP):
   (another protocol, server full).
 
 A state `s` (all optional): `com` [kHz of each COM's active frequency], `tx` kHz transmitted on (absent when not),
-`lat`, `lon` (deg), `alt` (m MSL), `agl` (m above ground).
+`lat`, `lon` (deg), `alt` (m MSL), `agl` (m above ground). The server reads `com` (voice routing); the rest is opaque.
+
+Voice (an addition within protocol 1: an older side ignores what it can't parse):
+- Game -> companion: `{"t": "voiceTx", "khz": f | absent, "autoGain", "gainDb"}` as push to talk starts / ends.
+- Companion -> game: `{"t": "voiceStatus", "state": "ok" | "error", "reason"}` (the microphone);
+  `{"t": "netVoice", "id", "khz", "seq", "codec", "d": base64}` another player's frame.
+- Companion <-> server: one binary datagram a frame, big-endian: `'V'`, codec (1 = mu-law 8 kHz), sequence (u16),
+  kHz (u32), talker id (u32; 0 from the talker, the server fills it in), then the sound (160 bytes for 20 ms).
+  `server/voice.go`.
+
+## Voice
+
+- 50 frames a second while talking, 172 bytes each (8.6 kB/s, ~10 kB/s with UDP / IP headers) to the server, and the
+  same to each listener on that frequency.
+- The listener's UI: frames that come before the radio knows who hears that talker wait (up to 0.5 s); a frame also
+  marks its talker as transmitting and has reception worked out at once (`radio.refresh`), so the first words
+  aren't lost. Then a jitter buffer: a talk starts 80 ms late, frames placed by sequence (a lost one is 20 ms of
+  silence, a late one starts the buffer over).
+- Delay, mic to speaker, LAN (2026-12-15; the server on a third LAN machine, 0.1-0.3 ms round trips):
+
+  | step | ms |
+  |---|---|
+  | mic: a 20 ms block + the sound server's buffer (PulseAudio's latency, logged at each release) | 20 + 35 |
+  | companion -> server -> companion | < 1 |
+  | companion -> Lua -> UI (one or two game frames) | ~15-30 |
+  | UI: arrival to heard (measured: waiting for reception ~90, jitter buffer 80, audio out 64-80) | 190-250 |
+  | **total** | **~0.3 s** |
+
+  The biggest part is the wait for reception at the start of each talk, which the jitter buffer carries through
+  the whole talk (#160). Over the internet: #148.
+
+## Load (#158)
 
 ## Load (#158)
 
@@ -87,9 +135,16 @@ A state `s` (all optional): `com` [kHz of each COM's active frequency], `tx` kHz
   ~2 MB/s (16 Mbit/s) up; 300, ~150 Mbit/s.
 - What would raise it, when a server needs it: the nearby filter (send each player only those in radio range:
   traffic grows with N x neighbours, not N squared), batched sends (`sendmmsg`), or more than one sender.
-  Voice (#155) adds its own load: measure it here when it exists.
+  Voice (#155) adds its own load: per talker 50 datagrams a second to each listener on the frequency (#161).
 
 ## Findings
+
+- (2026-12-15, #155) Voice test, this PC: a headless talker (`dev/talker.py`) playing an ATIS recording and a
+  recorded line reached the game's COM 1 whole (no frame lost or late), heard clearly through the radio chain
+  (dark). LAN, server on a third machine: push to talk in the game opened the companion's microphone and a headless
+  listener on the second machine got all 300 frames of a 6 s talk, arriving within 22 ms of a steady 20 ms; the
+  other way, 300 frames to the game, none lost or late. The default mic on the test PC (a raw audio
+  interface channel) gave peaks of 1.5-5% of full scale: hence the automatic gain.
 
 - (2026-12-15, #154) A level load stalls the game past the server's 10 s timeout: the player is dropped and joins
   again with a new id once the game runs (seen on both test machines). Harmless; others see them leave and return.

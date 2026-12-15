@@ -106,12 +106,13 @@ can be added without touching the core.
   swap, select); a companion gets the parts it needs (the frequency it should listen on, push-to-talk).
 - **Audio in**: a station's audio reaching a channel. `text` / `file` / `morse` are made in the UI (synthesized or
   loaded there); `external` arrives as frames from the companion through Lua: 8 kHz 16-bit mono (radio's band needs
-  no more), 20-40 ms frames, a small jitter buffer in the UI. Encoding on the wire (raw PCM or mu-law) left to the
-  companion issue.
+  no more), 20 ms frames, a small jitter buffer in the UI; mu-law on the wire (#155, network.md "Voice"):
+  `radio/voice.js` plays a player's frames on the receiver whose station they are.
 
-Companion <-> Lua framing (later, with the companion): length-prefixed messages over one TCP connection, a type byte
-(JSON state, audio frame), the stream id of an audio frame. Lua forwards audio frames to the UI as base64 through
-guihooks (cheaper than executeJS at size; ~270 bytes a frame per voice at 60 fps).
+Companion <-> Lua framing (built in #155): the companion's JSON lines, an audio frame as `netVoice` with its sound in
+base64 (~220 bytes a frame, 50 a second per talker: far below what the link carries, quirks/beamng-earth.md), so no
+binary framing was needed. Lua forwards the frames to the UI through guihooks ('BeamNGFlightVoice', once a game
+frame, all that came).
 
 ## Where code runs
 

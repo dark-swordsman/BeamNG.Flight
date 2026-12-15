@@ -72,7 +72,8 @@ export function voicePlay(ctx, ch) {
   const now = ctx.currentTime
   let t = ch.talk
   for (const f of list) {
-    // a new talk (another talker, or quiet for a while): the jitter buffer starts from here
+    // a new talk (another talker, or quiet for a while): the jitter buffer starts from here (#160: from the first
+    // frame's arrival instead would save the ~90 ms it waited for reception)
     if (!t || t.id !== m[1] || now > t.end + VOICE.newTalkS) {
       t = ch.talk = { id: m[1], seq0: f.seq, base: now + VOICE.jitterS, end: 0, next: f.seq }
     }
