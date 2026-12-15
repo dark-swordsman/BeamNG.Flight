@@ -158,9 +158,9 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
 
 ## Decision (dark, 2026-12-15)
 
-BeamMP first, behind a generic network layer of ours (radio spec Decided 5, #147): voice and our data go through one
-interface; BeamMP events to a server plugin of ours are its first backend, our own relay through the companion a
-second one only if BeamMP hits a wall (#151). Other players' planes: BeamMP's vehicles near, BeamNG.Earth's air
+Voice and our data are generic layers; the context picks the backend (radio spec Decided 5): in a BeamMP session
+they run over BeamMP (events to a server plugin of ours, built first: #147); outside BeamMP, a worldwide flight
+network of our own through the companion (#151, later). Two separate contexts, not one network. Other players' planes: BeamMP's vehicles near, BeamNG.Earth's air
 traffic beyond its draw range (#150). Server hosting, bandwidth, accounts and abuse handling are their operators'.
 Our mod already runs in a BeamMP session from the server's zip (2026-12-15).
 

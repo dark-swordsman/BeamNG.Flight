@@ -77,14 +77,15 @@ stations (GE Lua)  ->  reception (GE Lua)  ->  receivers + audio panel (GE Lua, 
    open a microphone or reach local programs, so mic capture and any network voice live there; it talks to game Lua
    over TCP on 127.0.0.1. The same companion fetches online data (METAR / D-ATIS, #28). Measured: bandwidth is no
    constraint, about a frame of delay per hop (dev/companion_probe/README.md).
-5. **Multiplayer: BeamMP first, behind our own interface** (dark, 2026-12-15, after #146). Voice and our data
-   (frequency, push-to-talk, transponder, ATC) go through one generic network layer of ours; its first backend is
-   BeamMP (events through a server plugin of ours, beside BeamNG.Earth's), and our own relay server (through the
-   companion) is a second backend, built only if BeamMP hits a wall (voice quality over the internet, player count,
-   the world being one server's). The player never sees which backend runs. Other players' planes: BeamMP's own
-   vehicles nearby; beyond its draw range, BeamNG.Earth's air traffic (asked of its API). Servers' hosting,
-   bandwidth, accounts and abuse handling are their operators'. Research: `beammp-research.md`. What goes over the
-   network is listed in the data chapter (#96).
+5. **Multiplayer: generic layers, the context picks the backend** (dark, 2026-12-15, after #146). Voice and our data
+   (frequency, push-to-talk, transponder, ATC) are layers of their own, independent of how players are connected;
+   where they run decides how they work. In a BeamMP session: over BeamMP (events through a server plugin of ours,
+   beside BeamNG.Earth's), among that server's players, built first (#147). Outside BeamMP: a worldwide flight
+   network, our own service through the companion, for anyone flying anywhere (#151, later; it may also replace the
+   BeamMP backend if that hits a wall). Two separate contexts, not one network; how far they meet is open. Other
+   players' planes: BeamMP's own vehicles nearby; beyond its draw range and on the flight network, BeamNG.Earth's air
+   traffic (asked of its API, #150). Servers' hosting, bandwidth, accounts and abuse handling are their operators'.
+   Research: `beammp-research.md`. What goes over the network is listed in the data chapter (#96).
 6. **Radio panel: an MFD page first** (RADIO; dark, 2026-12-08, #99), built so it can also become a panel of its own
    later (the UI system may be reworked down the line).
 7. **COM is generic** (dark, 2026-12-08): one receiver type, as many instances as the plane has. The first slice
