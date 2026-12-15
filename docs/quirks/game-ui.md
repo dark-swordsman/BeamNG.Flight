@@ -76,7 +76,12 @@ The CEF browser (what it can and can't reach), UI apps (Vue, frames, clicks, inp
   `running` with no click needed. An app's module is evaluated again when the app remounts (its files edited), so an
   `AudioContext` it made keeps playing under the new one unless it's closed: keep it on `window` and close the old
   one first (radio/radio.js).
-- (2026-12-08, #48) The UI's browser can't open a microphone (BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): `navigator.mediaDevices` lists the audio inputs, but
+- (2026-12-15, #147) The UI page has WebCodecs with Opus (BeamNG.drive 0.41.0, its CEF on Chromium 150; the page is
+  a secure context, origin `local://local`): `AudioDecoder.isConfigSupported` says yes for mono Opus at 8, 16 and
+  48 kHz, `AudioEncoder` at 48 kHz; 200 ms of a tone encoded to 11 packets and decoded back whole. So Opus voice can
+  be decoded in the UI, packet by packet, with no WebAssembly (which it lacks). `MediaRecorder` takes
+  `audio/webm;codecs=opus` too. Probe: JS run with `be:executeJS`, its result handed back with `bngApi.engineLua`.
+- (2026-12-08, #48; still so on 0.41.0, 2026-12-15) The UI's browser can't open a microphone (BeamNG.drive 0.40.6, BeamNG.Earth 1.11.3): `navigator.mediaDevices` lists the audio inputs, but
   `getUserMedia({audio: true})` is refused (`NotAllowedError: Permission denied`). A WebSocket to 127.0.0.1 never
   opens either (no event, no cancel line in the log), like `fetch` (2026-12-04). So voice in or out of the game goes
   through a program beside it, talking to GE Lua over LuaSocket on 127.0.0.1.
