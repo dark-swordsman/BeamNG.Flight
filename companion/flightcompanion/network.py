@@ -16,7 +16,7 @@ import time
 from .common import log
 from .service import Service
 
-PROTO = 1              # the server protocol's version (server/beamng-flight-server.py)
+PROTO = 1              # the server protocol's version (server/relay.go)
 DEFAULT_PORT = 51940
 SILENT_S = 5           # no "here" from the server this long: the link is down
 MAX_DATAGRAM = 1200

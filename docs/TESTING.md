@@ -158,8 +158,11 @@ Automating whole test runs (the smoke test first) is #92.
 
 ## Flight server (#151)
 
-- Run one: `python3 server/beamng-flight-server.py [--port 51940]` (anywhere with Python 3.8+; a LAN machine
-  makes a better test than this one). It logs joins and leaves.
+- Build and test (Go 1.22+): in `server/`, `go test -race ./...` (a real server on UDP loopback, players as
+  sockets: relay, here, bye, drop, refusals, junk); `CGO_ENABLED=0 go build -trimpath -o build/beamng-flight-server .`
+  gives one static binary (`GOOS=windows` / `darwin` for others; `-ldflags "-X main.version=..."` stamps a version).
+- Run one: `build/beamng-flight-server [-port 51940] [-max 64]` (a LAN machine makes a better test than this one).
+  It logs joins and leaves.
 - Point a game at it (needs the companion running, built with the network service: `tools/build_companion.py`, then
   install it again): `package.loaded["beamngFlight/settings"].set("netServer", "<host>")` and `.set("netName",
   "<name>")` through the remote; `package.loaded["beamngFlight/net"].ui()` shows the link and the other players.

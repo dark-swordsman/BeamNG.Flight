@@ -16,9 +16,9 @@ game Lua (net.lua) --TCP 127.0.0.1, JSON lines--> companion (network.py) --UDP, 
        +------------------------------------- the other players' states <--------------------------+ state to all
 ```
 
-- **Flight server** (`server/beamng-flight-server.py`): Python, standard library only, one file; UDP port 51940 by
-  default. Keeps only who's connected; knows nothing of the game (a state is opaque to it). Not a game folder, so
-  never in the mod zip. A port to Go before its first release to hosts (one static binary per platform; #151).
+- **Flight server** (`server/`, a Go module: `relay.go` the relay, `main.go` flags and socket): Go, standard library
+  only, one static binary; UDP port 51940 by default. Keeps only who's connected; knows nothing of the game (a state
+  is opaque to it, passed on byte for byte). Not a game folder, so never in the mod zip.
 - **Companion** (`companion/flightcompanion/network.py`): sends the game's state to the server as it comes, passes
   the server's messages to the game, tells the game how the link is.
 - **Game** (`lua/ge/extensions/beamngFlight/net.lua`): settings `netServer` (address; empty = off) and `netName`
@@ -42,7 +42,8 @@ game Lua (net.lua) --TCP 127.0.0.1, JSON lines--> companion (network.py) --UDP, 
    no shared world or anchors.
 5. **Names as players set them**; accounts and abuse handling later (dark: features first). Option then: verify
    through an account players already have (BeamNG's, BeamMP's).
-6. **Python now, Go before hosts get it** (proposed 2026-12-15, #151).
+6. **Go** (dark, 2026-12-15, #156; the first slice was Python): Go's networking and ecosystem as the server grows
+   (voice routing, later accounts), and one static binary per platform for hosts. Standard library only to start.
 
 ## The protocol (version 1)
 
