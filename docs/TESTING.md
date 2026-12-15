@@ -163,6 +163,12 @@ Automating whole test runs (the smoke test first) is #92.
   gives one static binary (`GOOS=windows` / `darwin` for others; `-ldflags "-X main.version=..."` stamps a version).
 - Run one: `build/beamng-flight-server [-port 51940] [-max 64]` (a LAN machine makes a better test than this one).
   It logs joins and leaves.
+- Load test (#158): `go build -o build/loadtest ./cmd/loadtest`, a server with room
+  (`build/beamng-flight-server -max 5000`), then `build/loadtest [-server host:port] [-players 100] [-duration 10s]`
+  (also `-interval`, `-warmup`, `-drain`, `-pid`). Prints bytes each way (total and per player), relay delay and
+  loss, the "here" round trip, and the server's CPU and memory when it runs on the same machine (found by name).
+  Watch its own CPU line: near all cores, the load test is the limit. From another machine it measures the network
+  too (no server CPU then). Results: `docs/feature-specs/network.md` "Load".
 - Point a game at it (needs the companion running, built with the network service: `tools/build_companion.py`, then
   install it again): `package.loaded["beamngFlight/settings"].set("netServer", "<host>")` and `.set("netName",
   "<name>")` through the remote; `package.loaded["beamngFlight/net"].ui()` shows the link and the other players.

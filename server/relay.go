@@ -214,6 +214,8 @@ func (s *Server) onDatagram(data []byte, addr netip.AddrPort, now time.Time) {
 	if err != nil {
 		return
 	}
+	// PERFORMANCE: one sendto per player per state, N x (N-1) a second: tops out near 350 players at 1 Hz on a
+	// desktop (#158, network.md "Load"). When a server needs more: the nearby filter, sendmmsg batches, more senders.
 	for other := range s.players {
 		if other != addr {
 			s.sendRaw(other, out)

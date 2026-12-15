@@ -67,6 +67,28 @@ Companion <-> server (UDP):
 A state `s` (all optional): `com` [kHz of each COM's active frequency], `tx` kHz transmitted on (absent when not),
 `lat`, `lon` (deg), `alt` (m MSL), `agl` (m above ground).
 
+## Load (#158)
+
+`server/cmd/loadtest` plays N headless players against a server (how to run: `docs/TESTING.md`). Results
+(2026-12-15): server and load test on one 16-thread desktop over loopback, 1 state a second each (~196 B):
+
+| players | to server | from server, total (per player) | datagrams out/s | loss | delay median / p99 | server CPU, memory |
+|---|---|---|---|---|---|---|
+| 10 | 1.9 kB/s | 18 kB/s (1.8 kB/s) | 99 | 0 | 0.2 / 0.3 ms | ~0%, 10 MB |
+| 100 | 20 kB/s | 1.9 MB/s (19 kB/s) | 10,000 | 0 | 0.4 / 1.6 ms | 4%, 10 MB |
+| 300 | 59 kB/s | 18 MB/s (59 kB/s) | 90,000 | 0 | 1.4 / 4.5 ms | 33%, 14 MB |
+| 400 | 79 kB/s | 30 MB/s (76 kB/s) | 157,000 | 7.7% | 392 / 685 ms | 112% (saturated), 13 MB |
+| 1,000 | 199 kB/s | 33 MB/s (33 kB/s) | 181,000 | 83% | 969 / 1,752 ms | 118% (saturated), 15 MB |
+
+- Traffic out grows with players squared (Decided 3): N x (N-1) datagrams a second. The relay's one goroutine
+  tops out near 150,000-180,000 datagrams a second here (one `sendto` each), so **about 350 players** at 1 Hz;
+  past that its receive buffer overflows, states are lost and late, and some players don't get their answers.
+- Memory is no concern (14 MB at 1,000). Bandwidth is the other limit for a home host: 100 players already need
+  ~2 MB/s (16 Mbit/s) up; 300, ~150 Mbit/s.
+- What would raise it, when a server needs it: the nearby filter (send each player only those in radio range:
+  traffic grows with N x neighbours, not N squared), batched sends (`sendmmsg`), or more than one sender.
+  Voice (#155) adds its own load: measure it here when it exists.
+
 ## Findings
 
 - (2026-12-15, #154) A level load stalls the game past the server's 10 s timeout: the player is dropped and joins
