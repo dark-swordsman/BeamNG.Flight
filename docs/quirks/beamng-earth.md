@@ -146,3 +146,5 @@ Its launcher and add-ons, the modding API, ground heights and map tiles, the wor
   engine's phases and its own scopes per frame (core.lua's `mark(...)`: world, far, sea+trees, net, draw, ...). Its
   window is drawn inside its `draw` scope (`drawUi`), and while open it cost ~30 ms a frame plus extra Lua GC (frames
   24 -> 66 ms): subtract it, or collapse it (`setCompact(true)`). Recipe: docs/TESTING.md "Performance".
+- (2026-12-15, #149) In BeamMP: a plane put in the air far off the block loses its speed to the drop hold (#153); other
+  players' heights are in our flat frame, curvature lower than their altitude (70 m at 30 km). beammp-research.md.

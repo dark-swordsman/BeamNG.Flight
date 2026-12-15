@@ -140,6 +140,25 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   player who teleports ~47 km gets a new anchor; the others' games switch that car off ("switched off here (far)")
   and back on when it comes near ("back on at x, y, z ... (our ground ...)"), placed in their own frame. Teleporting
   back next to the other car: both saw each other where they should be.
+- (2026-12-15, #149) **Planes in the air across anchors**: a Strato at 14,000 ft flown by one player (test pilot),
+  watched by another, both logging every 2 s. Near: the watcher's copy within ~10 m of the flier's own position (the
+  2 s samples, not a lag measurement). Different anchors (the flier rebased): still in the right place, its height
+  lower by the Earth's curvature at that range (21 m at 17 km, 70 m at 30 km: each game is a flat frame, so heights
+  from the vehicle are not altitudes; traffic must use the flier's own altitude). The flier's rebase: Earth drops its
+  packets for 1.5 s, so the plane stalls ~1.5 s on others' screens, then carries on (no jump). Far: switched off past
+  30 km (`mpanchor.FAR_M`; "far (32 km): its packets dropped"), back on just inside it at its packet height ("back on
+  at 198, -29856, z 4197 (our ground 0.00)"), not put on the ground; until then it stays active, just past the draw
+  distance (BeamMP's name tag still shows it).
+- (2026-12-15, #149) **What syncs of another player's plane**: BeamMP sends every electric that changes
+  (`MPElectricsVE.lua`: rounded to 4 decimals, minus a skip list: `_filament` lights, throttle, airspeed, altitude,
+  rpm, signals ...) and every input in `input.state` (so control surfaces and the Strato's rudder follow the flier).
+  Seen live: flaps, strobe and landing light switches reached the other game within 2 s. But only changes are sent:
+  a plane switched back on after being far showed flaps up and lights off while its pilot had them on, until they
+  next change. State we rely on (lights, gear, flaps, transponder) has to come whole from our own data layer (#147).
+- (2026-12-15, #149) **A start in the air in a session falls**: BeamNG.Earth's drop hold (a jump far off its loaded
+  block) can't pause the game in BeamMP, so it holds only our car and zeroes its velocity, and gives back gravity but
+  not the speed; that hold can also stay on (#153). Tests in a session start inside the block or move the watcher
+  instead (Earth's teleport API).
 
 ## What it means for us (first read)
 
@@ -147,7 +166,8 @@ extra programs, ports or files outside `Resources/`, which panel hosts often don
   `Resources/Server/BeamNGFlight/`. Hosts add them like BeamNG.Earth's. Players who need the companion (voice, online
   data) run it themselves, the way Earth needs its app.
 - **Other players' planes** arrive as ordinary vehicles, already placed in our frame by BeamNG.Earth's conversion:
-  traffic (#34) can read them like any vehicle. Which of their electrics BeamMP syncs is open.
+  traffic (#34) can read their position from the vehicle within 30 km, but not their altitude (curvature, Findings)
+  nor reliable switch state (only changes are sent); those come from our data layer (#147).
 - **Radio control data** (frequency, push-to-talk, who's transmitting) fits events easily. A plugin can route by
   frequency: send a talker's audio only to players tuned to it.
 - **Voice**: 8 kHz mu-law is ~8 KB/s per talker (~11 KB/s as base64), small next to what Earth already pushes. But
@@ -167,13 +187,12 @@ Our mod already runs in a BeamMP session from the server's zip (2026-12-15).
 ## Open questions
 
 1. Latency over the internet (one machine and a LAN measured, 2026-12-13): #148.
-2. Which vehicle state BeamMP syncs for other players' planes (lights, gear, flaps; transponder-like data would be
-   ours to send): #149.
+2. Answered (2026-12-15, #149): changed electrics and all inputs, not whole state (Findings).
 3. Answered (2026-12-15): a dev's unpacked copy (`beamng_flight`) and the release zip (`beamng-flight.zip`) have
    different mod names, so on joining BeamMP switches the unpacked copy off and loads the server's zip. Testing a
    change in multiplayer means packing a zip (`tools/release.sh dev --dry-run`) and `client add`; the dev mod can be
    sent the same way (as `beamng-flight-dev.zip`) to keep the remote and the test pilot in a session.
-4. Planes in the air across anchors (cars checked 2026-12-15, Findings): #149.
+4. Answered (2026-12-15, #149): they keep their height across anchors and come back on in the air (Findings).
 5. Does the game's paused / slowed clock matter in multiplayer (BeamMP generally forbids pausing)? Part of #147.
 
-#146 closed with this; the work is #147-#151.
+#146 closed with this; the work is #147-#151, under the goals in #152.
