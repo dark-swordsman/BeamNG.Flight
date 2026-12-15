@@ -11,5 +11,6 @@ BeamNG.Earth installs (beamng-flight-companion.py). During development run it un
 - link.py     the game's connection: hello, messages in and out
 - service.py  what every feature (a service) is, and the guard that keeps one failing service from stopping the rest
 - metar.py    real METARs around the plane, from aviationweather.gov
+- network.py  the flight network: this player's link to a BeamNG.Flight server (UDP)
 - main.py     the services list and the server
 """

@@ -156,6 +156,23 @@ Automating whole test runs (the smoke test first) is #92.
 - Ports, all on 127.0.0.1: 51930 the companion (shipped); dev only: 51917 remote, 51918 debug page, 51919 cpucap,
   51920 the companion probe.
 
+## Flight server (#151)
+
+- Run one: `python3 server/beamng-flight-server.py [--port 51940]` (anywhere with Python 3.8+; a LAN machine
+  makes a better test than this one). It logs joins and leaves.
+- Point a game at it (needs the companion running, built with the network service: `tools/build_companion.py`, then
+  install it again): `package.loaded["beamngFlight/settings"].set("netServer", "<host>")` and `.set("netName",
+  "<name>")` through the remote; `package.loaded["beamngFlight/net"].ui()` shows the link and the other players.
+- Push to talk: `beamngFlight_core.radio("ptt", true)` / `false`; what COM 1 hears:
+  `package.loaded["beamngFlight/radio"].message(99).rx.com1` (`station.label`, `signal`); where it would be heard:
+  `...receiveAt(khz, lat, lon, altM)`. With SYS DEBUG Radio OFF nothing is received:
+  `package.loaded["beamngFlight/radio"].setOff(false)` turns it on until the next reload.
+- Two machines: each one's companion and game, one server; the second game can be moved with
+  `beamngEarth_api.teleport(lat, lon, name)`. From the main menu into BeamNG.Earth's world:
+  `freeroam_freeroam.startFreeroamByName("beamng_earth")` (the remote's answer is lost while it loads).
+- Companion and server without the game: a fake link object (`send(msg)` collecting messages) handed to
+  `NetworkService().connected(...)`, and `on_message({"t": "netServer", ...})` / `netState`.
+
 ## BeamMP server (#146)
 
 A local BeamMP server, to learn its plugin side and test our multiplayer parts (findings: `docs/feature-specs/beammp-research.md`). Hosts run the official binary in

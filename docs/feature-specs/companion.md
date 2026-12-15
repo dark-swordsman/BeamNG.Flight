@@ -87,6 +87,9 @@ Companion -> Lua:
   (every 5 min, a new box); `{"t": "metar", "error": "..."}` when a fetch failed (the last reports stay valid).
 - `{"t": "log", "level": "I"|"W"|"E", "msg": ".."}` things Lua should put in beamng.log.
 
+The flight network's messages (`netServer`, `netState`; `netStatus`, `netPeer`, `netGone`): `network.md`. Its
+service sends UDP out to the Flight server the player set; it listens on no network port.
+
 A report, tidied from the API's fields so the Lua side has one form (any field may be missing: `nil` in Lua):
 
 | field | meaning |

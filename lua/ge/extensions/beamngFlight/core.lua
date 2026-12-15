@@ -53,6 +53,8 @@ package.loaded['beamngFlight/companion'] = nil
 local companion = require('beamngFlight/companion')   -- the link to our companion add-on (#107)
 package.loaded['beamngFlight/metar'] = nil
 local metar = require('beamngFlight/metar')     -- real METARs around the plane, through the companion (#107)
+package.loaded['beamngFlight/net'] = nil
+local net = require('beamngFlight/net')         -- the flight network: other players, through the companion (#151)
 package.loaded['beamngFlight/magvar'] = nil
 package.loaded['beamngFlight/atis'] = nil
 local atis = require('beamngFlight/atis')       -- weather stations' messages from the METARs (#61)
@@ -644,6 +646,7 @@ function M.onExtensionLoaded()
   local cok, cerr = pcall(function()
     companion.init(function(level, msg) log(level, msg) end, function() return versions().flight end)
     metar.init(function(level, msg) log(level, msg) end, companion)
+    net.init(function(level, msg) log(level, msg) end, companion, settings, radio)
   end)
   if not cok then log('E', 'companion.init: ' .. tostring(cerr)) end
 end
@@ -747,6 +750,18 @@ function M.onUpdate(dtReal, dtSim)
     if frametime.err('companion') or ms.state == 'error' then
       state.sources[#state.sources + 1] = { id = 'companion', name = 'Companion', state = 'error',
         reason = frametime.err('companion') or ms.reason }
+    end
+    -- the flight network (a part of its own, through the companion): our state out, the other players in; the radio
+    -- hears them. Shown on the status line only when refused or broken (no server set is normal)
+    part('net', function()
+      net.update(dtReal, state.fields)
+      radio.setPlayers(net.peers())
+      state.net = net.ui()
+    end)
+    local ns = net.status()
+    if frametime.err('net') or ns.state == 'error' then
+      state.sources[#state.sources + 1] = { id = 'net', name = 'Network', state = 'error',
+        reason = frametime.err('net') or ns.reason }
     end
     -- the navigator before the autopilot: NAV reads this frame's active leg
     local dok, dto = part('nav', function()

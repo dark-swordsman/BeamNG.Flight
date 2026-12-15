@@ -22,8 +22,17 @@ It fetches what the game can't. Without it the mod works, minus those features.
 | what | where | sent | received | how often |
 |---|---|---|---|---|
 | The link to the game | 127.0.0.1, port 51930 (this computer only, never the network) | the plane's latitude and longitude, every 5 s | weather reports | while both run |
+| Flying with others (optional: only once you set a Flight server's address) | the Flight server you chose (anyone can run one; BeamNG.Flight runs none), UDP port 51940 unless its address says another | the name you set, your COM radios' frequencies, the one you transmit on, your plane's latitude, longitude, altitude and height above ground, every second | the same from every other player on that server | while connected |
 | Real weather reports (METARs) for the radio's ATIS | aviationweather.gov (the US National Weather Service's Aviation Weather Center) | a box of latitude / longitude around the plane (about 90 NM each way) | the reports of the weather stations in it | every 5 minutes, and after a long move or a teleport |
 
 The requests to aviationweather.gov carry no account, name or key: only the area and the program's name and version
 (its "user agent", as the site asks). Like any web request, the site sees your IP address. To stop it: Stop the
 companion on the Add-ons page (and untick "Starts with BeamNG.Earth"), or remove it.
+
+## Flying with others
+
+Only when you set a Flight server's address (setting `netServer`; empty, the default, is off). A Flight server is a
+small program that anyone can run, the BeamNG.Flight project runs none. It passes what you send to every other
+player connected to it and keeps nothing but who's connected; whoever runs it sees your IP address and what you
+send. There are no accounts yet: your name is what you set (`netName`). To stop: clear the address.
+

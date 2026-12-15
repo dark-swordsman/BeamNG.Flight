@@ -17,6 +17,11 @@
 --   ASOS). Signal 0-1: full inside 70% of the reach (and of the ceiling), falling to 0 at the edge. The strongest
 --   station wins (real AM radios would garble two at once). No terrain shadowing yet.
 -- - Audio panel: which receivers the pilot hears and where the mic goes. Fixed to COM 1 for now.
+-- - Push to talk (a held key, 'ptt' command): transmits on the mic's COM. As on a real radio, that COM hears nothing
+--   while it transmits. No voice yet (#151): what goes out is that we transmit, on which frequency (M.netState).
+-- - Other players on the flight network (net.lua) are stations too, while they transmit: on their frequency, at
+--   their place, their antenna at their height above the ground. Their reach is the radio horizon between the two
+--   planes alone (no service volume): air-to-air VHF reaches as far as the line of sight.
 -- - Volume: the game's master volume x its Intercom slider (the co-driver voice channel, the nearest thing to a
 --   headset) x our trim (dB, setting radioTrimDb), 0 while the game is paused: the UI's sound is outside the game's
 --   mixer (docs/QUIRKS.md), so it follows the game's sliders by hand.
@@ -53,6 +58,7 @@ local VOLUMES = {
   asos = { rangeNm = 25, ceilingFtAgl = 10000 },
 }
 local KIND_NAMES = { atis = 'ATIS', awos = 'AWOS', asos = 'ASOS' }
+local PLAYER_FAR_NM = 1000     -- a player station's range bound: more than any radio horizon (LOS decides)
 
 local log = function() end
 local airports, settings, speech, atis
@@ -66,6 +72,8 @@ local paused = false
 local dirty = true             -- something the UI should hear about changed
 local off = false             -- turned off (M.setOff, SYS DEBUG)
 local forced = nil             -- tests: the signal every receiver gets (M.forceSignal), nil = the real one
+local ptt = false              -- push to talk held: the mic's COM transmits
+local players = {}             -- kHz -> { station, ... }: other players transmitting (M.setPlayers)
 
 -- COM receivers: { active, standby (kHz), volume (0-1), squelch (true: overridden, the hiss is heard), monitor
 -- (listen to standby too: stored, not heard yet) }
@@ -181,7 +189,7 @@ end
 
 -- elevation and name from the airport's full record, read once per station (when it's first in reach)
 local function details(st)
-  if st.name then return end
+  if st.name then return end   -- (players' stations come with theirs)
   local a = airports.get(st.airport)
   st.elevFt = a and a.elevFt or 0
   st.name = a and a.name or st.ident
@@ -198,21 +206,22 @@ end
 -- LATER: signal from path loss (an estimated power per station kind, about -6 dB per doubling of distance) instead of
 -- the service volume's fixed edge: the volumes are protected ones, real signals carry past them at altitude (#104)
 local function receive(khz, lat, lon, altM)
-  local list = byFreq and byFreq[khz]
-  if not list then return nil, 0 end
-  local best, bestS = nil, 0
+  local best, bestS, nearest = nil, 0, math.huge
   local altFt = altM / FT
-  for _, st in ipairs(list) do
-    local dNm = geo.distance(lat, lon, st.lat, st.lon) / NM
-    if forced then   -- (tests: the nearest station on the frequency, at the forced signal)
-      if not best or dNm < bestS then best, bestS = st, dNm end
-    elseif dNm < st.rangeNm then   -- (the service volume bounds the reach: farther ones need no more work)
-      details(st)
-      local hFt = math.max(0, altFt - st.elevFt)
-      local losNm = 1.23 * (math.sqrt(hFt) + math.sqrt(ANTENNA_FT))
-      local reach = math.min(st.rangeNm, losNm)
-      local s = fade(dNm / reach) * fade(hFt / st.ceilingFtAgl)
-      if s > bestS then best, bestS = st, s end
+  for pass = 1, 2 do   -- (the airports' stations, then the players transmitting)
+    local list = (pass == 1 and byFreq and byFreq[khz]) or (pass == 2 and players[khz]) or {}
+    for _, st in ipairs(list) do
+      local dNm = geo.distance(lat, lon, st.lat, st.lon) / NM
+      if forced then   -- (tests: the nearest station on the frequency, at the forced signal)
+        if dNm < nearest then best, nearest = st, dNm end
+      elseif dNm < st.rangeNm then   -- (the service volume bounds the reach: farther ones need no more work)
+        details(st)
+        local hFt = math.max(0, altFt - st.elevFt)
+        local losNm = 1.23 * (math.sqrt(hFt) + math.sqrt(st.antennaFt or ANTENNA_FT))
+        local reach = math.min(st.rangeNm, losNm)
+        local s = fade(dNm / reach) * fade(hFt / st.ceilingFtAgl)
+        if s > bestS then best, bestS = st, s end
+      end
     end
   end
   if forced then
@@ -232,6 +241,28 @@ local function readVolume()
   local trim = tonumber(settings and settings.get().radioTrimDb) or 0
   local v = math.max(0, math.min(1, m)) * math.max(0, math.min(1, ic)) * 10 ^ (trim / 20)
   if math.abs(v - master) > 0.001 then master = v; dirty = true end
+end
+
+-- the other players on the flight network (net.peers: id -> { name, s = { tx, lat, lon, alt, agl } }), read at each
+-- reception tick
+local peerSrc = nil
+function M.setPlayers(peers) peerSrc = peers end
+
+-- players transmitting, by frequency, as stations (see the header); a player with no position yet can't be heard
+local function buildPlayers()
+  players = {}
+  for id, p in pairs(peerSrc or {}) do
+    local s = p.s or {}
+    local khz = tonumber(s.tx)
+    if khz and tonumber(s.lat) and tonumber(s.lon) and tonumber(s.alt) then
+      local agl = math.max(0, tonumber(s.agl) or 0)
+      local l = players[khz]
+      if not l then l = {}; players[khz] = l end
+      l[#l + 1] = { id = 'player:' .. id, kind = 'player', ident = p.name, name = p.name, khz = khz,
+        lat = s.lat, lon = s.lon, elevFt = (s.alt - agl) / FT, antennaFt = agl / FT,
+        rangeNm = PLAYER_FAR_NM, ceilingFtAgl = math.huge }
+    end
+  end
 end
 
 -- ---- API ---------------------------------------------------------------------------------------------
@@ -265,15 +296,16 @@ function M.update(dtReal, dtSim, fields, isPaused)
   rxIn = rxIn - dtReal
   if rxIn > 0 then return end
   rxIn = RX_EVERY_S
+  buildPlayers()
   local lat, lon, alt = fields and fields.lat, fields and fields.lon, fields and fields.alt
   local havePos = lat and lon and alt
   if havePos then setStatus('ok', nil) else setStatus('inactive', 'no position (BeamNG.Earth only)') end
   for i, c in ipairs(com) do
     local key = 'com' .. i
     local st, s = nil, 0
-    if havePos then st, s = receive(c.active, lat, lon, alt) end
+    if havePos and not (ptt and panel.mic == key) then st, s = receive(c.active, lat, lon, alt) end
     -- (the report's time: a new METAR makes a new message, which the UI must hear of)
-    local rt = st and atis and atis.reportTime(st) or 0
+    local rt = st and st.kind ~= 'player' and atis and atis.reportTime(st) or 0
     heard[key] = { st = st, signal = s, rt = rt }
     local was = sent[key]
     if not was or was.id ~= (st and st.id) or math.abs(was.signal - s) >= SIGNAL_STEP or (s == 0) ~= (was.signal == 0)
@@ -297,7 +329,11 @@ function M.message(dtReal)
     sent[key] = { id = st and st.id, signal = h.signal, rt = h.rt }
     rx[key] = { kind = 'com', index = i, active = c.active, standby = c.standby, volume = c.volume,
       squelch = c.squelch, monitor = c.monitor, signal = h.signal,
-      station = st and {
+      station = st and st.kind == 'player' and {
+        -- a player transmitting: no voice yet (#151), so a carrier: the squelch opens, nothing is said
+        id = st.id, kind = st.kind, ident = st.ident, name = st.name, khz = st.khz, label = st.name,
+        source = { type = 'external' },
+      } or st and {
         id = st.id, kind = st.kind, ident = st.ident, name = st.name, khz = st.khz,
         label = st.ident .. ' ' .. KIND_NAMES[st.kind],
         -- how its audio is made: a looping text message written from the airport's METAR (atis.lua), spoken item by
@@ -309,7 +345,7 @@ function M.message(dtReal)
         ageS = simT + st.ageOffset,
       } or nil }
   end
-  return { status = M.status(), rx = rx, panel = panel, master = (paused or off) and 0 or master, paused = paused, off = off,
+  return { status = M.status(), rx = rx, panel = panel, ptt = ptt, master = (paused or off) and 0 or master, paused = paused, off = off,
     stations = nStations }
 end
 
@@ -348,14 +384,28 @@ end
 -- the RADIO page's nearest-station name)
 function M.receiveAt(khz, lat, lon, altM)
   local st, s = receive(khz, lat, lon, altM)
-  return st and (st.ident .. ' ' .. KIND_NAMES[st.kind]) or nil, s
+  return st and (st.kind == 'player' and st.name or (st.ident .. ' ' .. KIND_NAMES[st.kind])) or nil, s
+end
+
+-- our radio's part of the flight network's state (net.lua): the COMs' active frequencies (kHz, by number) and the
+-- one we transmit on (nil when not)
+function M.netState()
+  local list = {}
+  for i, c in ipairs(com) do list[i] = c.active end
+  local mic = com[tonumber(panel.mic:match('^com(%d+)$') or 1)]
+  return { com = list, tx = (ptt and not off and mic) and mic.active or nil }
 end
 
 -- commands (core.radio; the RADIO page later, #99; dev: python3 dev/remote.py lua 'beamngFlight_core.radio(...)'):
--- 'get' (send the state), 'standby' f, 'active' f (f in kHz or MHz), 'swap', 'volume' 0-1, 'squelch' true / false, each for COM n (default
+-- 'get' (send the state), 'ptt' true / false (push to talk held), 'standby' f, 'active' f (f in kHz or MHz), 'swap', 'volume' 0-1, 'squelch' true / false, each for COM n (default
 -- 1). Returns a message for the MFD's message line when refused.
 function M.command(cmd, a, n)
   if cmd == 'get' then dirty = true; return end   -- (the UI's audio just started: send the state next frame)
+  if cmd == 'ptt' then   -- push to talk: a held key (true while held), not saved
+    local v = a == true or a == 'true' or a == 1
+    if v ~= ptt then ptt, rxIn, dirty = v, 0, true; log('D', 'radio: push to talk ' .. (v and 'on' or 'off')) end
+    return
+  end
   local c = com[tonumber(n) or 1]
   if not c then return 'no COM ' .. tostring(n) end
   if cmd == 'standby' or cmd == 'active' then

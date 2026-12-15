@@ -12,8 +12,9 @@ import threading
 from .common import PORT, PROTO, VERSION, log
 from .link import Link, serve_link
 from .metar import MetarService
+from .network import NetworkService
 
-SERVICES = [MetarService]
+SERVICES = [MetarService, NetworkService]
 
 
 def serve(port):
