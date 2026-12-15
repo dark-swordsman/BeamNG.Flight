@@ -6,7 +6,7 @@ running game's plane on its COM 1 frequency, and transmits a sound as voice fram
 to talk is held: a WAV file, a test tone, or this machine's microphone.
 
   python3 dev/talker.py [--server host[:port]] [--wav file.wav | --tone | --mic | --record] [--seconds 5] [--talks 1]
-                        [--gap 2] [--khz 118005] [--north 1] [--agl 300] [--name talker]
+                        [--gap 2] [--khz 118005] [--north 1] [--agl 300] [--name talker] [--listen S]
 
 - Where and which frequency: from the game through dev/remote.py (its plane's position and COM 1), unless --khz /
   --lat / --lon are given. --north NM puts the talker that far north of the plane, --agl m above the ground there
@@ -17,6 +17,8 @@ to talk is held: a WAV file, a test tone, or this machine's microphone.
   gain (voice.py Gain) unless --gain-db is given. --talks N transmissions of --seconds each, --gap s
   apart.
 - It prints what the server said and, at the end, the voice it heard from others (as a listener it's tuned there too).
+  --listen S: send nothing, stay S seconds as a listener, then print the frames heard, lost (sequence gaps) and how
+  unevenly they came (the spread of their arrival times against a steady 20 ms).
 """
 import argparse
 import array
@@ -44,9 +46,10 @@ class FakeLink:
         self.msgs = []
 
     def send(self, msg):
+        msg = {**msg, "_at": time.monotonic()}   # (a copy: the service compares the status it sent with the next)
         self.msgs.append(msg)
         if msg.get("t") in ("netStatus", "netGone") or (msg.get("t") == "netPeer" and len(self.msgs) < 50):
-            print("<-", json.dumps({k: v for k, v in msg.items() if k != "d"}))
+            print("<-", json.dumps({k: v for k, v in msg.items() if k not in ("d", "_at")}))
         return True
 
     def log(self, level, msg):
@@ -79,6 +82,26 @@ def tone_frames(seconds):
     return out
 
 
+def listen_report(frames):
+    """Frames heard, lost, and arrival jitter per talk (a gap over 0.3 s starts a new one)."""
+    print(f"voice heard: {len(frames)} frames")
+    talks, cur = [], []
+    for f in frames:
+        if cur and f["_at"] - cur[-1]["_at"] > 0.3:
+            talks.append(cur)
+            cur = []
+        cur.append(f)
+    if cur:
+        talks.append(cur)
+    for n, t in enumerate(talks, 1):
+        lost = sum(((b["seq"] - a["seq"]) & 0xFFFF) - 1 for a, b in zip(t, t[1:]))
+        # arrival against a steady clock from the first frame, by sequence: how late each came
+        late = sorted(f["_at"] - t[0]["_at"] - ((f["seq"] - t[0]["seq"]) & 0xFFFF) * BLOCK_S for f in t)
+        spread = (late[-1] - late[0]) * 1000
+        print(f"talk {n}: {len(t)} frames, {lost} lost, {t[-1]['_at'] - t[0]['_at']:.2f} s, from talker "
+              f"{t[0]['id']}, arrival spread {spread:.1f} ms (p95 {(late[int(len(late) * .95)] - late[0]) * 1000:.1f})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--server", default="127.0.0.1")
@@ -97,6 +120,7 @@ def main():
     ap.add_argument("--lon", type=float)
     ap.add_argument("--north", type=float, default=1)
     ap.add_argument("--agl", type=float, default=300)
+    ap.add_argument("--listen", type=float)
     args = ap.parse_args()
 
     lat, lon, ground, khz = args.lat, args.lon, 0.0, args.khz
@@ -130,6 +154,15 @@ def main():
     if not net.heard:
         sys.exit("no answer from the server")
 
+    if args.listen:
+        end = time.monotonic() + args.listen
+        while time.monotonic() < end:   # (a state a second, as a game sends)
+            state(False)
+            time.sleep(min(1, max(0, end - time.monotonic())))
+        listen_report([m for m in link.msgs if m.get("t") == "netVoice"])
+        net.on_message({"t": "netServer", "addr": ""})
+        time.sleep(0.1)
+        return
     gain = Gain()
     level = (lambda pcm: gain.apply(pcm, args.gain_db is None, 10 ** ((args.gain_db or 0) / 20)))
     mic = Mic(RATE) if args.mic else None
