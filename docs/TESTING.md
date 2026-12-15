@@ -190,6 +190,11 @@ Debian 13): what works here (Lua plugins in `Resources/Server`, mod zips in `Res
   list, turns on Earth's "Start BeamMP with BeamNG.Earth", points it at our launcher), start Earth as usual, Direct
   Connect; afterwards, game closed, `earthmp off` puts the mod list back (joining switches mods off and BeamMP never
   turns them on again).
+- Our mod and planes in a session: `dev/beammp.sh remote <ssh host> client add <zip>...` (`rm <name>`, `list`) puts
+  client mods on the server, which sends them to each player who joins. Ours as players get it: the zip from
+  `tools/release.sh dev --dry-run` (`beamng-flight.zip`). A plane mod must be there too, or the other players don't
+  have it (only on a private dev server: plane mods aren't ours to share). A car only exists for the others once
+  spawned in the session; with none, the vehicle selector tries to replace the car the camera follows (refused).
 - Client test mod `dev/beammp/client/bngfmptest` (packed into `Resources/Client` at each start, sent on joining):
   times event round trips through the launchers and the server (ping, sizes, a 50/s voice-like stream) and lists the
   mods active in the session; results in the game's log, tag `beamngFlightMpTest`.

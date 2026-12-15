@@ -9,7 +9,7 @@
 #   dev/beammp.sh dir        print the data folder
 #   dev/beammp.sh launcher   build the BeamMP launcher for Linux (dev/beammp/launcher.Containerfile) into
 #                            ~/.local/opt/beammp-launcher (LVERSION=v2.8.1 to pick a release)
-#   dev/beammp.sh remote HOST install|update|start|stop|restart|status|logs|earth ZIP|earth off
+#   dev/beammp.sh remote HOST install|update|start|stop|restart|status|logs|earth ZIP|earth off|client add|rm|list
 #                            the server as a systemd service on another Linux host over SSH (see the command)
 #   dev/beammp.sh play [N]   start the launcher and the game on a separate user folder for multiplayer tests
 #                            (N = 2: a second player on the same machine, joining as a guest)
@@ -163,7 +163,21 @@ json.dump(d, open(p, "w"), indent=2)' "$mp/current/settings/settings.json" "$por
         update
         scp -q "$here/beammp/beammp-server.service" "root@$host:/etc/systemd/system/$unit.service"
         root "systemctl daemon-reload && systemctl enable $unit && systemctl restart $unit && systemctl is-active $unit" ;;
-      update) update && root "systemctl restart $unit && systemctl is-active $unit" ;;
+      update)
+        update
+        scp -q "$here/beammp/beammp-server.service" "root@$host:/etc/systemd/system/$unit.service"
+        root "systemctl daemon-reload && systemctl restart $unit && systemctl is-active $unit" ;;
+      client)
+        # client add <zip>... | rm <zip name>... | list: client mods the server sends to players who join (they need
+        # them to see each other's vehicles, e.g. a plane mod, and to run ours in a session). Restarts the server.
+        case ${4:-} in
+          add) shift 4; (( $# )) || { echo "client add <zip>..."; exit 1; }; scp -q "$@" "$host:server/Resources/Client/" ;;
+          rm) shift 4; (( $# )) || { echo "client rm <zip name>..."; exit 1; }
+            for z in "$@"; do [[ $z == */* ]] && { echo "a name, not a path: $z"; exit 1; }; user "rm -f ~/server/Resources/Client/$(printf %q "$z")"; done ;;
+          list) user 'ls -l ~/server/Resources/Client/'; exit ;;
+          *) echo "client add <zip>... | rm <zip name>... | list"; exit 1 ;;
+        esac
+        root "systemctl restart $unit && systemctl is-active $unit" ;;
       earth)
         # earth <server zip> | off: BeamNG.Earth's BeamMP server zip (its release asset
         # BeamNG.Earth-BeamMP-Server-<version>.zip, the same version as the players' app) unpacked over the server's
@@ -186,7 +200,7 @@ json.dump(d, open(p, "w"), indent=2)' "$mp/current/settings/settings.json" "$por
         root "systemctl restart $unit && systemctl is-active $unit" ;;
       start | stop | restart | status) root "systemctl $3 $unit" ;;
       logs) root "journalctl -u $unit -n ${4:-50} --no-pager -o cat" | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' ;;
-      *) echo "remote <ssh host> install | update | start | stop | restart | status | logs [lines] | earth <zip>|off"; exit 1 ;;
+      *) echo "remote <ssh host> install | update | start | stop | restart | status | logs [lines] | earth <zip>|off | client add|rm|list"; exit 1 ;;
     esac ;;
   *) sed -n '2,28p' "$0"; exit 1 ;;
 esac
