@@ -12,7 +12,7 @@ with sub-issues (AGENTS.md).
 The agreed order (dark); take the top one, drop it when closed.
 
 0. Multiplayer on our own flight network (dark, 2026-12-15: ahead of 0.3.0): parent #151, goals #152. #154 done
-   (the radio's control data between two players through a Flight server). Next: voice (#155), then what ATC
+   (the radio's control data between two players through a Flight server). Next: the server in Go (#156), voice (#155), then what ATC
    needs (#152 row 2). BeamMP parked (#147).
 1. Release 0.3.0 (#144, milestone `0.3.0`), after the multiplayer push: #117 rebase VS spike, #137 737 FLC, #130 the 737 patch for players, a
    bare-bones RADIO page (first part of #99), a radio step in the smoke test; then the release.
