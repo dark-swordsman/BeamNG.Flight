@@ -77,15 +77,17 @@ stations (GE Lua)  ->  reception (GE Lua)  ->  receivers + audio panel (GE Lua, 
    open a microphone or reach local programs, so mic capture and any network voice live there; it talks to game Lua
    over TCP on 127.0.0.1. The same companion fetches online data (METAR / D-ATIS, #28). Measured: bandwidth is no
    constraint, about a frame of delay per hop (dev/companion_probe/README.md).
-5. **Multiplayer: generic layers, the context picks the backend** (dark, 2026-12-15, after #146). Voice and our data
-   (frequency, push-to-talk, transponder, ATC) are layers of their own, independent of how players are connected;
-   where they run decides how they work. In a BeamMP session: over BeamMP (events through a server plugin of ours,
-   beside BeamNG.Earth's), among that server's players, built first (#147). Outside BeamMP: a worldwide flight
-   network, our own service through the companion, for anyone flying anywhere (#151, later; it may also replace the
-   BeamMP backend if that hits a wall). Two separate contexts, not one network; how far they meet is open. Other
-   players' planes: BeamMP's own vehicles nearby; beyond its draw range and on the flight network, BeamNG.Earth's air
-   traffic (asked of its API, #150). Servers' hosting, bandwidth, accounts and abuse handling are their operators'.
-   Research: `beammp-research.md`. What goes over the network is listed in the data chapter (#96).
+5. **Multiplayer: our own network first, through a Flight server anyone runs** (dark, 2026-12-15; replaces the
+   BeamMP-first plan from #146 the same day). Voice and our data (frequency, push-to-talk, transponder, ATC) go
+   through each player's companion to a **Flight server**: a program we publish with the code and never host
+   ourselves, so we're no one's failure point; whoever runs a BeamNG.Earth or BeamMP server can run one beside it, or
+   anyone for their friends. Why not BeamMP first: talkers need the companion for the mic anyway (the UI can't open
+   one), and our own link gives full control (UDP, the codec, the rate) without BeamMP's launcher quirks, its
+   game-version lock or a session switching other mods off. What's lost for now: other players' planes as vehicles
+   (BeamMP's strength); they're data (radio, traffic page, map) until BeamNG.Earth's air traffic (#150) or a later
+   feature. The layers stay generic so a BeamMP backend can come later (#147, parked). Abuse handling and accounts:
+   later (dark: features first). Every player in a session runs the companion, listeners too (game Lua can't reach
+   the network). Work: #151. Research: `beammp-research.md`. What goes over the network: the data chapter (#96).
 6. **Radio panel: an MFD page first** (RADIO; dark, 2026-12-08, #99), built so it can also become a panel of its own
    later (the UI system may be reworked down the line).
 7. **COM is generic** (dark, 2026-12-08): one receiver type, as many instances as the plane has. The first slice

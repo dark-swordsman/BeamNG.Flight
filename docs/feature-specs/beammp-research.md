@@ -184,6 +184,10 @@ network of our own through the companion (#151, later). Two separate contexts, n
 traffic beyond its draw range (#150). Server hosting, bandwidth, accounts and abuse handling are their operators'.
 Our mod already runs in a BeamMP session from the server's zip (2026-12-15).
 
+Changed later the same day (dark, 2026-12-15): our own network first, through a Flight server we publish and
+anyone runs (radio spec Decided 5, #151); BeamMP's backend parked (#147). The findings above stay for when it's
+picked up.
+
 ## Open questions
 
 1. Latency over the internet (one machine and a LAN measured, 2026-12-13): #148.
