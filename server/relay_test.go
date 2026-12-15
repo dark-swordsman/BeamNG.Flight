@@ -11,7 +11,8 @@ import (
 	"time"
 )
 
-func startServer(t *testing.T, max int) (*Server, *net.UDPAddr) {
+// startServer: a server with short timings; drop, when given, replaces its 300 ms drop time.
+func startServer(t *testing.T, max int, drop ...time.Duration) (*Server, *net.UDPAddr) {
 	t.Helper()
 	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
@@ -23,6 +24,9 @@ func startServer(t *testing.T, max int) (*Server, *net.UDPAddr) {
 		srv.log = log.New(&testWriter{t}, "", 0)
 	}
 	srv.Drop, srv.Tick = 300*time.Millisecond, 50*time.Millisecond
+	if len(drop) > 0 {
+		srv.Drop = drop[0]
+	}
 	done := make(chan struct{})
 	go func() { srv.Serve(); close(done) }()
 	t.Cleanup(func() { conn.Close(); <-done })

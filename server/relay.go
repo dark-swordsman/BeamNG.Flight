@@ -10,6 +10,10 @@
 //   - A player not heard from for Drop, or who sends {"t": "bye"}, is gone: everyone gets {"t": "gone", "id"}.
 //   - A different protocol version or a full server is answered with {"t": "refused", "reason"}; a datagram that
 //     isn't ours is ignored.
+//   - Voice (#155): a player talking sends small binary frames (voice.go, the layout there), each for one frequency;
+//     the server passes each one only to the players whose state's "com" (the frequencies their radios are tuned to)
+//     holds that frequency, with the talker's id filled in. Whether a listener hears it (distance, line of sight) is
+//     decided in their game.
 //   - No accounts or checks yet (dark, 2026-12-15: features first): names are what players set.
 //
 // One goroutine owns all of it (Serve), so nothing here is locked.
@@ -42,6 +46,7 @@ type player struct {
 	id   int
 	name string
 	seen time.Time
+	com  []uint32 // kHz their radios are tuned to (their state's "com"): the voice they are sent
 }
 
 // Server is one relay on one UDP socket. Drop and Tick are fields so tests can shorten them.
@@ -169,6 +174,10 @@ func cleanName(v any) string {
 }
 
 func (s *Server) onDatagram(data []byte, addr netip.AddrPort, now time.Time) {
+	if len(data) > 0 && data[0] == voiceMark {
+		s.onVoice(data, addr)
+		return
+	}
 	var msg inMsg
 	if json.Unmarshal(data, &msg) != nil {
 		return // (not ours, or not an object)
@@ -209,6 +218,7 @@ func (s *Server) onDatagram(data []byte, addr netip.AddrPort, now time.Time) {
 		p.name = name
 	}
 	p.seen = now
+	p.com = tunedTo(msg.S)
 	s.send(addr, hereMsg{"here", p.id, len(s.players), proto, version})
 	out, err := json.Marshal(stateMsg{"state", p.id, name, msg.S})
 	if err != nil {
