@@ -52,6 +52,9 @@ live: #124.
   generally do it and follow that, generically (no product names or one maker's layout); note deliberate differences
   and why. Check real documentation (pilot's guides, flight manual supplements, FAA handbooks, rules), not memory;
   cite it in `docs/references/`. Prefer cheap choices now that set up realism later; function first, polish later.
+- Research first, and teach it (dark, 2026-12-16: we both learn): every feature issue's first step is research into
+  how it works in real flying (the equipment, the rules, how pilots and ATC use it), from real documentation. Write
+  it up plainly as "How it works" atop its `docs/references/` file, then go through it with dark before the design.
 - The sim is the world: anything derived from the flight (ETA, timers, departure time, fuel, logs) uses game time and
   the game's clock (stoppable, pausable, slowed, set anywhere); real time is only a display option. "Local" = the
   sim's place and time zone, not the computer's.
@@ -62,8 +65,9 @@ live: #124.
 ## Knowledge
 
 - References: the real documentation a feature rests on → `docs/references/<topic>.md`, one per topic: title,
-  number / edition, where to get it, what we took (section, page). Mark secondary sources (forums, sim wikis); prefer
-  primary. Specs and code cite these files. Product names are fine there; the design stays generic. Links only.
+  number / edition, where to get it, what we took (section, page), under a plain "How it works". Mark secondary
+  sources (forums, sim wikis); prefer primary. Specs and code cite these files. Product names are fine there; the
+  design stays generic. Links only.
 - A user-preference value (sizes, steps, timings, units): one named default (e.g. the UI's `SETTINGS`), listed in
   `docs/SETTINGS.md`.
 - No personal information in tracked files: no machine paths, names, emails, machine details. Write `<game>` /
