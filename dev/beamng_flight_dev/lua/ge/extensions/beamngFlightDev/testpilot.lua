@@ -479,6 +479,9 @@ local function update(dt)
       out('I', string.format('flying after %.1f s', run.t))
       return enterStage(1)
     end
+    -- LATER: after a plan stopped on a pilot-input disconnect, restarting it without respawning the plane failed this
+    -- way twice (placed pitching up at ~21 deg/s, the elevator pinned nose down; 2026-12-16, #137); a fresh spawn
+    -- flew. Respawn (or fully reset the controls) at the start.
     if run.t > START_S then
       return startFailed(veh, string.format('not flying under the autopilot after %d s (engaged %s, vs %.0f ft/min, bank %.0f)',
         START_S, tostring(a.engaged), (f.vs or 0) / FPM, f.roll or 0))

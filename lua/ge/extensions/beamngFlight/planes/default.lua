@@ -34,6 +34,8 @@
 --   gains.roll / .pitch     kp (per degree of error), ki (per degree-second), kd (per degree/s of rate); commands are
 --                           fractions of full control travel
 --   gains.vs.kp             degrees of extra pitch per m/s of vertical speed error
+--   gains.flc               (optional) FLC: the pitch target is the current pitch plus kp degrees per m/s of IAS above
+--                           the bug plus kd seconds of the IAS trend; default kp 0.5 / kd 3 (ap.lua)
 --   gains.speed.kp / .kd    low speed protection: pitch cap of kp degrees per m/s of speed above limits.protectIas,
 --                           predicted kd seconds ahead on the current speed trend (nose down when short of it)
 --   hdgTau                  (optional) HDG / NAV roll-out time constant, s: the heading error shrinks to about a third

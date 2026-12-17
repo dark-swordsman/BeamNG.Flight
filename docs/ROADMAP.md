@@ -11,10 +11,11 @@ with sub-issues (AGENTS.md).
 
 The agreed order (dark); take the top one, drop it when closed.
 
-0. Release 0.3.0 (#144, milestone `0.3.0`; dark, 2026-12-16: focus here so players can enjoy it): #117 rebase VS
-   spike, #137 737 FLC, #130 the 737 patch for players, a bare-bones RADIO page (first part of #99), joining a Flight
+0. Release 0.3.0 (#144, milestone `0.3.0`; dark, 2026-12-16: focus here so players can enjoy it): #130
+   the 737 patch for players (waiting on its author's permission), a bare-bones RADIO page (first part of #99), joining a Flight
    server from the SYS page, #157 server binaries in releases, radio and network steps in the smoke test; then the
-   release. (#151 network, #155 voice, #156 Go server done.)
+   release. (#151 network, #155 voice, #156 Go server, #117 rebase VS spike, #137 737 FLC
+   done.)
 1. After 0.3.0, milestone `0.4.0`: what ATC needs on the flight network, parent #163 (#164 callsign and type, #165
    motion, #166 transponder, #167 freshness); each starts with research gone through with dark. Goals #152.
 

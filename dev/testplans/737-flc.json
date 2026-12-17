@@ -1,0 +1,13 @@
+{
+  "name": "737 flc",
+  "model": "737_100",
+  "start": { "alt_ft": 5000, "ias_kt": 220, "hdg": 0, "throttle": 0.7 },
+  "stages": [
+    { "name": "settle", "spd": 220, "until": { "steady": "ias", "rate": 4, "for_s": 20 }, "max_s": 240 },
+    { "name": "flc 15000 at 250", "spd": 250, "alt": 15000, "vert": "FLC", "until": { "time_s": 100 } },
+    { "name": "flc bug 230", "spd": 230, "alt": 15000, "vert": "FLC", "until": { "reach": "alt" }, "max_s": 480 },
+    { "name": "alt 15000 hold", "until": { "steady": "alt", "rate": 20, "for_s": 15 }, "max_s": 90 },
+    { "name": "flc 9000 at 250", "spd": 250, "alt": 9000, "vert": "FLC", "until": { "reach": "alt" }, "max_s": 480 },
+    { "name": "alt 9000 hold", "until": { "steady": "alt", "rate": 20, "for_s": 15 }, "max_s": 90 }
+  ]
+}

@@ -27,6 +27,11 @@ return {
     pitch = { kp = 0.03, ki = 0.01, kd = 0.008 },
     vs = { kp = 1.0 },
     speed = { kp = 1.0, kd = 3 },   -- (the low speed protection, not SPD)
+    -- FLC (speed on pitch). The defaults (kp 0.5, kd 3) kept the climb swinging, pitch -4 to +13 deg every ~24 s, IAS
+    -- -14 / +8 kt off the bug, never settling (test pilot, dev/testplans/737-flc.json, #137). Less proportional, much
+    -- more trend: after a 20 kt bug change the swing dies out in ~100 s, then IAS within 1 kt. Interim: the law itself
+    -- double-integrates the speed error, which this slow airframe shows most (#168); retune after that.
+    flc = { kp = 0.15, kd = 16 },
     -- SPD (auto-throttle). The engines follow the lever with a lag of about 3.5 s and thrust rises steeply with rpm,
     -- so the default gains (kp 0.04, ki 0.008, kd 0.08) swung the speed with a ~50 s period and 10-15 kt overshoot.
     -- Picked in a simulator fitted to the step-test recordings (#122): more proportional, less integral. Interim until
