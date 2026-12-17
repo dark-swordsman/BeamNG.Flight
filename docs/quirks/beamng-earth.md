@@ -88,6 +88,9 @@ Its launcher and add-ons, the modding API, ground heights and map tiles, the wor
   anchor). Checked in game: alt − z matched d²/2R to 1 mm. It matters fast and far from the anchor: at 950 m/s
   (Mach 2.7, 48,000 ft) the world loading fell behind ("Loading 16%"), rebases stopped keeping up, d grew past 44 km
   and the two rates differed by 6.7 m/s.
+- (2026-12-16) The frame of a rebase, `pose()`'s velocities spike: they're the GE `veh:getVelocity()`, the frame's
+  change of position, so they hold the move (z drops d²/2R, x / y the rebase distance) for exactly one frame; the
+  vehicle VM's `obj:getVelocity()` stays clean. Measured with `beamngFlightDev_rebaselog` (#117).
 - (2026-12-04) World z is not altitude: off the anchor a point at height h has z ≈ h − d²/2R (~18 m low at 15 km).
   Use `pose().alt` / `toGeo`.
 - (2026-12-04) BeamNG.Earth's heights are very likely over mean sea level, not the WGS84 ellipsoid, whatever api.lua's

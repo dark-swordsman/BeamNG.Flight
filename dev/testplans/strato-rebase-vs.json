@@ -1,0 +1,10 @@
+{
+  "name": "strato rebase vs",
+  "model": "aerobatic",
+  "start": { "alt_ft": 9000, "ias_kt": 120, "hdg": 340, "throttle": 0.9, "x": 0, "y": 0 },
+  "stages": [
+    { "name": "settle", "spd": 120, "until": { "time_s": 20 } },
+    { "name": "vs climb", "alt": 14000, "vert": "VS", "vs": 1000, "until": { "reach": "alt" }, "max_s": 480 },
+    { "name": "hold", "until": { "time_s": 20 } }
+  ]
+}

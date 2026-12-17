@@ -47,6 +47,7 @@ The world (terrain, weather, traffic, airport data) is theirs → 2-4, with 1 me
 | [Weather at a place, not only at the player](weather-at-place.md) | weather | API | 1 | worked around (companion, #107) |
 | [One repository for a mod and its companion](addon-mod-and-companion.md) | add-ons | behaviour | 1 | filed upstream (their #1679) |
 | [Rebase hitch on fast jets](rebase-hitch.md) | world | behaviour | 1 | noted (#43) |
+| [Velocities without the rebase's move](pose-velocity-rebase.md) | world | API | 1 | worked around (#117) |
 | [Town texture load errors flooding the log](town-texture-errors.md) | world | behaviour | 1 | noted |
 | [Open a web page for an add-on](open-page.md) | world | API | 1 | noted |
 | [Core limit overridden by boosts](core-limit.md) | performance | behaviour | 1 | filed upstream (their #1643) |

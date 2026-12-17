@@ -14,6 +14,15 @@ local TRACK_MIN_GS = 2.5   -- m/s (~5 kt): slower than this the track is noise; 
 local GROUND_AHEAD_S = 1
 local GROUND_HOLD_S = 1
 
+-- A rebase (or any move of the vehicle by BeamNG.Earth) shows up as velocity for one frame: pose()'s ve / vn / vu are
+-- the game-engine side's veh:getVelocity(), the frame's change of position, so the frame the vehicle is moved they hold
+-- the move itself (game z drops by d^2 / 2R: 0.35 m at 2.2 km read as 10.6 m/s up; ~5 m at 8 km as 30,000 ft/min,
+-- which started ALTS 4,000 ft early, #117). The vehicle VM's own velocity doesn't jump. So in a frame whose frame of
+-- reference changed (pose()'s anchor) or whose position jumped further than the speed can explain, the last frame's
+-- velocities stand in, as an air data computer coasts over one bad sample.
+local JUMP_SLACK_M = 50    -- m: a frame's horizontal move past 2 × speed × dt plus this is a move, not flight
+local last = nil           -- the last frame's { x, y, ve, vn, vu, anchorLat, anchorLon }
+
 local clock = 0
 local groundZ, groundAt = nil, -math.huge   -- the last ground height under the plane (game z) and when
 -- frames with a fresh ground height, frames held, the longest hold (s): for the debug page / remote.py
@@ -25,12 +34,21 @@ function M.read(ctx, dt)
   if not api then return nil, 'not loaded' end
   local major = api.version()
   if major ~= API_MAJOR then return nil, 'API version ' .. tostring(major) .. ' not supported' end
-  if not api.inWorld() then return nil, 'not in the BeamNG.Earth level' end
+  if not api.inWorld() then last = nil; return nil, 'not in the BeamNG.Earth level' end
   -- (mid-rebase the vehicle is in the new frame and pose() still in the old one: skip that frame)
   if api.has('rebase') and api.rebasing() then groundZ = nil; return nil, 'rebasing' end   -- (a held z is the old frame's)
   local p = api.pose()
   if not p then return nil, 'no position yet' end
-  if p.camera then return nil, 'following the camera (map open?)' end
+  if p.camera then last = nil; return nil, 'following the camera (map open?)' end
+  -- (the frame the vehicle was moved: the last frame's velocities, see JUMP_SLACK_M)
+  if p.x and p.y and p.ve and p.vn then
+    if last and (p.anchorLat ~= last.anchorLat or p.anchorLon ~= last.anchorLon
+        or math.sqrt((p.x - last.x) ^ 2 + (p.y - last.y) ^ 2)
+          > 2 * math.sqrt(last.ve * last.ve + last.vn * last.vn) * (dt or 0) + JUMP_SLACK_M) then
+      p.ve, p.vn, p.vu = last.ve, last.vn, last.vu
+    end
+    last = { x = p.x, y = p.y, ve = p.ve, vn = p.vn, vu = p.vu, anchorLat = p.anchorLat, anchorLon = p.anchorLon }
+  else last = nil end
   local track
   if p.ve and p.vn and p.ve * p.ve + p.vn * p.vn >= TRACK_MIN_GS * TRACK_MIN_GS then
     track = (math.deg(math.atan2(p.ve, p.vn)) + 360) % 360   -- (ve / vn: east / north, so true)

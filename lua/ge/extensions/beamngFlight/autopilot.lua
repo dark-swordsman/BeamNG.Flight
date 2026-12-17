@@ -48,6 +48,12 @@ local GRAVITY = 9.81
 local HDG_TAU_S = 6               -- HDG / NAV: default roll-out time constant (profile hdgTau), see bankForHeading
 local ALT_BAND = 50 * FT          -- ALTS becomes ALT this close to the bug; VS / FLC / PIT this close capture it at once
 local ALTS_DECEL = 0.1 * 9.81    -- m/s²: the most the level-off slows the climb / descent (0.1 g; ours, not documented)
+-- ALTS starts only on a vertical speed it can believe: one that met the capture condition on ALTS_CONFIRM frames in
+-- a row and is under VS_PLAUSIBLE. A one-frame glitch (a BeamNG.Earth rebase read 17,000 ft/min, once 1.9 million;
+-- #117) then can't start the level-off thousands of feet early. Ours: real air data computers check their outputs for
+-- reasonableness, but no documented figure.
+local ALTS_CONFIRM = 2
+local VS_PLAUSIBLE = 300          -- m/s (~59,000 ft/min): faster than any plane climbs or dives
 -- LATER: find out how real units shape the altitude capture (g limit, lead from vertical speed; certification or
 -- design documents, e.g. autopilot performance standards) and record it in docs/references/autopilot.md
 local ATOFF_MANUAL_S = 5          -- SPD switched off by the pilot: the SPD OFF caution shows this long
@@ -456,8 +462,9 @@ end
 
 -- Arming and capturing the altitude bug (ALTS), each frame. In PIT, VS and FLC with the bug set: within ALT_BAND,
 -- ALT holds the bug; closing on it and near enough that the level-off rate (levelOffRate) is no more than the current
--- vertical speed, ALTS becomes active (a smooth level-off: its target starts at the current rate and only shrinks);
--- otherwise ALTS is armed. In ALTS: within ALT_BAND, ALT. (docs/references/autopilot.md)
+-- vertical speed (on ALTS_CONFIRM frames in a row), ALTS becomes active (a smooth level-off: its target starts at the
+-- current rate and only shrinks); otherwise ALTS is armed. In ALTS: within ALT_BAND, ALT. (docs/references/autopilot.md)
+local altsSeen = 0   -- frames in a row the ALTS capture condition was met (ALTS_CONFIRM)
 local function updateVertical(f)
   ap.vertArmed = nil
   local err = ap.alt and f.alt and ap.alt - f.alt
@@ -468,13 +475,18 @@ local function updateVertical(f)
   end
   if ap.vert == 'PIT' or ap.vert == 'VS' or ap.vert == 'FLC' then
     if not err then return end
+    -- (closing on the bug, at a believable rate, fast enough that the level-off can begin: counted over frames)
+    local near = (f.vs or 0) * err > 0 and math.abs(f.vs) < VS_PLAUSIBLE and math.abs(levelOffRate(err)) <= math.abs(f.vs)
+    altsSeen = near and altsSeen + 1 or 0
     if math.abs(err) <= ALT_BAND then toAlt()
-    elseif (f.vs or 0) * err > 0 and math.abs(levelOffRate(err)) <= math.abs(f.vs) then
+    elseif altsSeen >= ALTS_CONFIRM then
+      altsSeen = 0
       log('I', string.format('autopilot: %s -> ALTS %.0f ft (%.0f ft off, vs %.0f fpm)', ap.vert, ap.alt / FT, err / FT, f.vs / FPM))
       ap.vert, ap.vertArmed = 'ALTS', 'ALT'
       ap.flash.vert = FLASH_S
     else ap.vertArmed = 'ALTS' end
   elseif ap.vert == 'ALTS' then
+    altsSeen = 0
     if not err then ap.vert = 'PIT'; ap.pitchHold = f.pitch or ap.pitchHold
     elseif math.abs(err) <= ALT_BAND then toAlt()
     else ap.vertArmed = 'ALT' end

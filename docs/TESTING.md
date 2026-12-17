@@ -12,6 +12,9 @@ released) and the scripts in `dev/`:
   BeamNG.Earth CPUs via `dev/cpucap.py`, which `dev/earth.sh` starts with BeamNG.Earth).
 - Flight recorder `beamngFlightDev_recorder` (charts at `/flight`, summaries `dev/flightlog.py`): Flight tests below.
 - Test pilot `beamngFlightDev_testpilot`: flies scripted plans (`dev/testplans/`) through our autopilot without dark.
+- Rebase logger `beamngFlightDev_rebaselog`: every frame around each BeamNG.Earth rebase (positions, the velocities
+  from each side, f.vs and its source, track) to beamng.log; load it with `extensions.load`. Its top comment has the
+  columns.
 - Debug page `http://127.0.0.1:51918/` (`/state.json` for scripts).
 - `dev/remote.py` (UDP, 127.0.0.1): reloads our code and queries the game (`lua '<GE Lua>'`, `vlua '<vehicle Lua>'`
   for the player's vehicle).
@@ -54,8 +57,9 @@ test (an autopilot step test, a climb, a steady-speed check) while dark is away.
 comment of `dev/beamng_flight_dev/lua/ge/extensions/beamngFlightDev/testpilot.lua`. The plan format and the plans
 there: `dev/testplans/README.md`.
 
-- **Where:** a plain sandbox map (smallgrid), the plane spawned at the origin. Not over BeamNG.Earth (its rebases move
-  the origin the turn-back steers to).
+- **Where:** a plain sandbox map (smallgrid), the plane spawned at the origin. Over BeamNG.Earth it works with a
+  start at `x` / `y` 0 (the anchor) and the turn-back never triggers (each rebase moves the origin to the plane):
+  `strato-rebase-vs.json` climbs through rebases (#117; `beamngEarth_core.setRebaseDistance(2000)` for many).
 - **Run:** `python3 dev/remote.py plan start dev/testplans/<plan>.json`, then `plan status`, `plan skip` (the stage
   it's in), `plan stop`. Or watch on `http://127.0.0.1:51918/flight`: a bar with the stage, what it waits for and its
   time against its limit, an expandable list of all stages and how each went, Skip and Stop; dashed lines on the
