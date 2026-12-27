@@ -42,6 +42,16 @@ each checks; names run only those). Tests are small Python files in `dev/uitests
   first when it's their game.
 - One-off questions to the page: `python3 dev/remote.py js 'return document.querySelectorAll(".bnf-box").length'`.
 
+## Guided review (#175)
+
+`python3 dev/review/review.py <tour>` steps dark through a batch of changes in the running game: it brings the UI to each
+change by itself, rings it, and a card says what it was, what it is and what to look at, with buttons for the answer
+(kept in `feedback.local/`). States that are hard to get for real (another player on the server) are made up in the page.
+Tours are data, in `dev/review/tours/`; the format, and how to use it in another project: `dev/review/README.md`.
+
+- A change players see gets a step in the batch's tour, in the same commit, with the clicks and values it was tested with.
+- Check the tour with `--auto` before giving it to dark. The game must run the build with the changes in it.
+
 ## Flight tests (#120)
 
 - The flight recorder (`beamngFlightDev_recorder`) writes a CSV per recording, in game time, to `<user folder>/beamng_flight_dev/flights/`:

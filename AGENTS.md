@@ -106,6 +106,8 @@ file ~150. Trim at the end of a working day or when a file is over budget, by `d
   "#46: SPD without the autopilot"), `set` its steps and tests as short goals, `start`. Then `split` as each is done;
   change the list with `add` / `insert` / `edit` / `remove` (`set` clears the timer).
 - Check what you can yourself first, by script (`docs/TESTING.md`: remote, UI events, screenshots).
+- A change players see gets a step in its batch's guided review (`dev/review/`, how: its README), same commit, so dark can
+  step through the batch in game; hand that over instead of a list.
 - Hook into game state, don't guess at it (dark, 2026-12-16): ask the game (`dev/remote.py lua`) and wait on events
   (a log watch or a script that exits when a condition holds, which wakes the agent), never on timed sleeps or
   screenshots of a loading screen. Missing a hook or a query for something? Add it to the dev tools.

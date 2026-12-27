@@ -1,0 +1,211 @@
+{
+  "title": "0.3.0, the work of 2026-12-27: radio page, joining a server, any vehicle, blocked tabs, texts",
+  "target": "beamng",
+  "steps": [
+    {
+      "title": "A RADIO page on the MFD",
+      "ref": "#99, dc3160c",
+      "before": "COM 1 could only be used from a cockpit radio; most planes have none.",
+      "now": "A RADIO tab: active and standby frequency with a swap button, set by typing or the wheel; volume, squelch, and what you hear.",
+      "look": "The layout and the words. Turn the wheel over the standby frequency: left of the point is MHz, right of it 25 kHz.",
+      "at": ".bnf-mfd",
+      "do": [
+        ["keep", "was", "return (jsonReadFile('/settings/beamngFlight/radio.json') or { com = { { active = 118000, standby = 118000, volume = 0.8 } } }).com[1]"],
+        ["click", ".bnf-mfd .tab", "RADIO"],
+        ["fill", ".radio .entry", "124.65"],
+        ["click", ".radio .set"],
+        ["see", ".radio .standby b", "124.650"],
+        ["wheel", ".radio .big", -1],
+        ["see", ".radio .standby b", "125.650"],
+        ["click", ".radio .swap"],
+        ["see", ".radio .active b", "125.650"]
+      ],
+      "undo": [
+        ["call", "beamngFlight_core.radio('active', ${was.active})"],
+        ["call", "beamngFlight_core.radio('standby', ${was.standby})"],
+        ["call", "beamngFlight_core.radio('volume', ${was.volume})"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "A refused frequency says why",
+      "ref": "#99, dc3160c",
+      "before": "Messages sat at the end of the tab row, where ten tabs leave no room.",
+      "now": "They get a line of their own above the bottom buttons, only while there is something to say.",
+      "look": "Is it noticed? It goes away by itself after a few seconds: AGAIN brings it back.",
+      "at": ".bnf-mfd .status.warn",
+      "values": [
+        {"name": "99.5", "typed": "99.5"},
+        {"name": "140", "typed": "140"}
+      ],
+      "do": [
+        ["keep", "was", "return (jsonReadFile('/settings/beamngFlight/radio.json') or { com = { { active = 118000, standby = 118000, volume = 0.8 } } }).com[1]"],
+        ["click", ".bnf-mfd .tab", "RADIO"],
+        ["fill", ".radio .entry", "$typed"],
+        ["click", ".radio .set"]
+      ],
+      "undo": [
+        ["call", "beamngFlight_core.radio('active', ${was.active})"],
+        ["call", "beamngFlight_core.radio('standby', ${was.standby})"],
+        ["call", "beamngFlight_core.radio('volume', ${was.volume})"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "Tune a frequency from INFO",
+      "ref": "#99, dc3160c",
+      "before": "INFO only listed the frequencies.",
+      "now": "Click one: it goes to standby on RADIO.",
+      "look": "Click an ATIS, open RADIO, swap, and listen to it.",
+      "at": ".info .frq.tune",
+      "do": [
+        ["keep", "was", "return (jsonReadFile('/settings/beamngFlight/radio.json') or { com = { { active = 118000, standby = 118000, volume = 0.8 } } }).com[1]"],
+        ["first", "n", [0, 1, 2, 3, 4, 5, 6, 7], [["click", ".bnf-mfd .tab", "NRST"], ["click", ".nrst .airport .ident", null, "$n"], ["click", ".bnf-mfd .softkey", "INFO"], ["see", ".info .frq.tune", null, 1.5]]]
+      ],
+      "undo": [
+        ["call", "beamngFlight_core.radio('active', ${was.active})"],
+        ["call", "beamngFlight_core.radio('standby', ${was.standby})"],
+        ["call", "beamngFlight_core.radio('volume', ${was.volume})"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "RADIO while flying with others",
+      "ref": "#99, dc3160c",
+      "before": "No sign on the MFD of whether anyone could hear you.",
+      "now": "Talking says whether you can be heard; on the air, the active frequency turns amber.",
+      "look": "Is it clear at a glance?",
+      "fake": "the connection and the push to talk key: nothing is joined or sent",
+      "at": ".radio .talk",
+      "values": [
+        {"name": "talking", "ptt": true, "net": {"state": "ok", "players": 2, "voice": {"state": "ok"}}},
+        {"name": "joined, silent", "ptt": false, "net": {"state": "ok", "players": 2, "voice": {"state": "ok"}}},
+        {"name": "microphone missing", "ptt": false, "net": {"state": "ok", "players": 2, "voice": {"state": "error", "reason": "no microphone found"}}}
+      ],
+      "do": [
+        ["keep", "was", "return (jsonReadFile('/settings/beamngFlight/radio.json') or { com = { { active = 118000, standby = 118000, volume = 0.8 } } }).com[1]"],
+        ["click", ".bnf-mfd .tab", "RADIO"],
+        ["force", "BeamNGFlightState", {"net": "$net"}],
+        ["force", "BeamNGFlightRadio", {"ptt": "$ptt"}]
+      ],
+      "undo": [
+        ["call", "beamngFlight_core.radio('active', ${was.active})"],
+        ["call", "beamngFlight_core.radio('standby', ${was.standby})"],
+        ["call", "beamngFlight_core.radio('volume', ${was.volume})"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "Joining a Flight server",
+      "ref": "597b6df",
+      "before": "The address had to be written into a settings file.",
+      "now": "SYS, NETWORK: your name, the server, JOIN and LEAVE.",
+      "look": "Would a new player know what to type here?",
+      "at": ".bnf-mfd .sys",
+      "do": [
+        ["click", ".bnf-mfd .tab", "SYS"],
+        ["click", ".bnf-mfd .softkey", "NETWORK"]
+      ],
+      "undo": [
+        ["click", ".bnf-mfd .softkey", "SETUP"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "How the connection is shown",
+      "ref": "597b6df",
+      "now": "The status beside the buttons; amber with the reason when it fails.",
+      "look": "The wording, and whether a failure is noticed.",
+      "fake": "the server and its answer: nothing is joined",
+      "at": ".net-status",
+      "values": [
+        {"name": "2 players", "net": {"state": "ok", "players": 2}},
+        {"name": "alone", "net": {"state": "ok", "players": 1}},
+        {"name": "no answer", "net": {"state": "error", "reason": "no answer from the server", "players": 0}}
+      ],
+      "do": [
+        ["keep", "server", "return package.loaded['beamngFlight/settings'].get().netServer"],
+        ["keep", "name", "return package.loaded['beamngFlight/settings'].get().netName"],
+        ["click", ".bnf-mfd .tab", "SYS"],
+        ["click", ".bnf-mfd .softkey", "NETWORK"],
+        ["force", "BeamNGFlightSettings", {"values": {"netServer": "flight.example.com", "netName": "Pilot"}}],
+        ["force", "BeamNGFlightState", {"net": "$net"}]
+      ],
+      "undo": [
+        ["call", "beamngFlight_core.settings('set', 'netServer', ${server})"],
+        ["call", "beamngFlight_core.settings('set', 'netName', ${name})"],
+        ["call", "beamngFlight_core.settings('get')"],
+        ["click", ".bnf-mfd .softkey", "SETUP"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "A plane the autopilot does not know",
+      "ref": "#169, 6735b44",
+      "before": "The instruments stayed off in planes we do not know.",
+      "now": "They work in any vehicle. Only the autopilot stays off, and says why.",
+      "look": "The warning text. It would move to the notifications once those exist.",
+      "fake": "the vehicle: the panel is told it has no profile",
+      "at": ".bnf-ap",
+      "do": [
+        ["force", "BeamNGFlightState", {"plane": false, "ap": {"engaged": false, "plane": {"model": "mirage", "noControls": true}}}],
+        ["see", ".bnf-ap .hint"]
+      ]
+    },
+    {
+      "title": "MFD tabs no longer blocked",
+      "ref": "#172, 87aa6f6",
+      "before": "On a fresh install the game's key hints lay invisibly over seven of the nine tabs and took the clicks.",
+      "now": "Our panels are always above other UI apps.",
+      "look": "Click the tabs yourself. Is an app you use now hidden behind our panels?",
+      "at": ".bnf-mfd .bar",
+      "do": [
+        ["click", ".bnf-mfd .tab", "FPL"],
+        ["click", ".bnf-mfd .tab", "NRST"],
+        ["click", ".bnf-mfd .tab", "UTIL"],
+        ["click", ".bnf-mfd .tab", "SYS"],
+        ["click", ".bnf-mfd .tab", "HELP"],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ],
+      "undo": [
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    },
+    {
+      "title": "Getting Started texts",
+      "ref": "#169, b1123de",
+      "before": "It said the instruments need a plane we know.",
+      "now": "Instruments and map in any plane, the autopilot in the listed ones; the 737-100 is marked experimental.",
+      "look": "Only the texts: the checklist (#171) will replace this window.",
+      "at": ".bnf-window",
+      "do": [
+        ["if", ".bnf-window", [["click", ".bnf-window .head .bnf-btn"]]],
+        ["click", ".bnf-dock .icon"],
+        ["click", ".bnf-dock .bnf-btn", "SETTINGS"],
+        ["click", ".settings .tab", "GENERAL"],
+        ["click", ".settings .bnf-btn", "OPEN GETTING STARTED"]
+      ],
+      "undo": [
+        ["if", ".bnf-window", [["click", ".bnf-window .head .bnf-btn"]]]
+      ]
+    },
+    {
+      "title": "Guide: hosting a Flight server",
+      "ref": "#157, c2f5c55",
+      "before": "Nothing on how to run a server.",
+      "now": "A chapter: get it, run it, let others in. The Mac files come with no promise.",
+      "look": "Skim it. Is the Mac wording what you meant?",
+      "at": ".bnf-mfd .help",
+      "do": [
+        ["click", ".bnf-mfd .tab", "HELP"],
+        ["if", ".help .burger:not(.on)", [["click", ".help .burger"]]],
+        ["click", ".help .menu .item", "Hosting a Flight server"]
+      ],
+      "undo": [
+        ["click", ".help .menu .item", null, 0],
+        ["if", ".help .burger.on", [["click", ".help .burger"]]],
+        ["click", ".bnf-mfd .tab", "MAP"]
+      ]
+    }
+  ]
+}

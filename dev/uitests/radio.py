@@ -17,8 +17,7 @@ def run(ui):
     try:
         ui.click('.bnf-mfd .tab', 'RADIO')
         ui.see('.radio .com')
-        ui.js('const e = document.querySelector(".radio .entry"); e.value = "124.65"; '
-              'e.dispatchEvent(new Event("input", { bubbles: true })); return true')
+        ui.fill('.radio .entry', '124.65')
         ui.click('.radio .set')
         ui.see('.radio .standby b', '124.650')
         ui.wheel('.radio .big', -1)
@@ -28,8 +27,7 @@ def run(ui):
         ui.click('.radio .swap')
         ui.see('.radio .active b', '125.625')
         ui.check('Lua has it active', com(ui)['active'] == 125625)
-        ui.js('const e = document.querySelector(".radio .entry"); e.value = "99.5"; '
-              'e.dispatchEvent(new Event("input", { bubbles: true })); return true')
+        ui.fill('.radio .entry', '99.5')
         ui.click('.radio .set')
         ui.see('.bnf-mfd .status.warn', '~outside 118.000')
         ui.click('.radio .vol-down')

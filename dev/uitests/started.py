@@ -12,7 +12,8 @@ def run(ui):
     ui.click('.bnf-window .foot .bnf-btn', 'CLOSE')
     ui.gone('.bnf-window')
     ui.click('.bnf-mfd .tab', 'HELP')
-    ui.click('.help .burger')
+    if not ui.js('return find(".help .menu .item", null).length > 0'):   # (it stays as it was last left)
+        ui.click('.help .burger')
     ui.click('.help .menu .item', nth=0)
     if ui.js('return find(".help .menu .item", null).length > 0'):
         ui.click('.help .burger')

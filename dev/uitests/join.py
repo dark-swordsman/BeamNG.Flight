@@ -4,8 +4,6 @@ Uses an address nobody answers on (127.0.0.1, a closed port), then puts back wha
 import json
 
 STORED = "package.loaded['beamngFlight/settings'].get()"
-FILL = ('const e = document.querySelector(%s); e.value = %s; '
-        'e.dispatchEvent(new Event("input", { bubbles: true })); return true')
 
 
 def run(ui):
@@ -16,8 +14,8 @@ def run(ui):
         ui.click('.bnf-mfd .tab', 'SYS')
         ui.click('.bnf-mfd .softkey', 'NETWORK')
         ui.see('.net-status', 'not joined')
-        ui.js(FILL % (json.dumps('.net-server'), json.dumps('127.0.0.1:9')))
-        ui.js(FILL % (json.dumps('.net-name'), json.dumps('Test Pilot')))
+        ui.fill('.net-server', '127.0.0.1:9')
+        ui.fill('.net-name', 'Test Pilot')
         ui.click('.net-join', 'JOIN')
         ui.see('.net-join', 'UPDATE')
         ui.gone('.net-status', 'not joined')

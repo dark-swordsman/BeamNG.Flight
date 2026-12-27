@@ -28,3 +28,6 @@ dev/voice/samples/
 
 # The companion packed into one file (tools/build_companion.py); releases build their own
 companion/build/
+
+# What players and reviews said (dev/review/ writes here): local only
+feedback.local/
