@@ -216,7 +216,7 @@ function radarAlt(f, zeroed, isPlane) {
   text(String(Math.round(ft / step) * step), x + w - 5, y, 16, C.text, "right")
   // not zeroed, on the ground and stopped (where ZERO RA works: core.lua RA_ZERO_MAX_M): say how, once it can be done
   // (#66); gone once zeroed. (The amber "RA" alone didn't tell a new pilot what was wrong.)
-  // Planes only: a vehicle that isn't one already has the red X and its own message.
+  // Planes we know only: not in cars, which get the instruments too (#169).
   if (isPlane && !zeroed && f.ra < RA_HINT_M && !(f.gs > RA_HINT_GS)) {
     const str = "ZERO RA: MFD SYS", hy = y - h / 2 - 9
     ctx.font = "bold 11px sans-serif"
@@ -401,10 +401,9 @@ function draw() {
   const f = state.fields || {}, from = state.from || {}, ap = state.ap
   attitude(f); speed(f, ap); speedFlags(ap); altitude(f, from, ap); vsi(f, ap); heading(f, from, ap, state.dto)
   radarAlt(f, num(state.raZero), state.plane === true); cdi(state.nav); dtoLine(state.nav, state.dto); corners(f); modes(ap); status(state)
-  if (state.plane === false || state.plane === undefined || state.plane === null) {
+  if (!state.vehId) {
     ctx.fillStyle = "rgba(10,12,16,0.7)"; ctx.fillRect(0, 0, W, H - 26)
-    text(state.plane === false ? "Not a plane (no airplaneSurfaces, no profile)" : (state.vehId ? "Checking the vehicle…" : "No vehicle"),
-      W / 2, H / 2 - 10, 18, C.text)
+    text("No vehicle", W / 2, H / 2 - 10, 18, C.text)
   }
 }
 

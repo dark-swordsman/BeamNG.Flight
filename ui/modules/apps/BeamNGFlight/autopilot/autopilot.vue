@@ -2,8 +2,8 @@
      `s` is the autopilot's part of the flight state (state.ap). A plane whose profile lacks the vertical modes (no
      profile: lateral only) or SPD (no throttle mapping) shows those buttons dimmed and says so in a line under the
      rows, pointing at the HELP page, before the pilot presses anything (#66; s.plane). The buttons still answer, with
-     the reason in the message line. A vehicle that isn't a plane to the mod gets every mode dimmed and a line saying
-     so (s.plane.notPlane). YD (the yaw damper, #4) sits next to AP: AP engages both, YD the yaw damper alone, YD
+     the reason in the message line. A vehicle whose controls the mod doesn't know gets every mode dimmed and a line saying
+     so (s.plane.noControls). YD (the yaw damper, #4) sits next to AP: AP engages both, YD the yaw damper alone, YD
      pressed while on turns off both (autopilot.lua); dimmed for a plane whose profile has no yawSign. -->
 <template>
   <div class="bnf-box bnf-ap">
@@ -54,11 +54,11 @@ const plane = computed(() => s.value.plane || null)
 const VERTICAL = ["ALT", "VS", "FLC"]
 function na(mode) {
   const p = plane.value
-  return !!p && (!!p.notPlane || (VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd)
+  return !!p && (!!p.noControls || (VERTICAL.includes(mode) && !p.vertical) || (mode === "SPD" && !p.spd)
     || (mode === "YD" && !p.yd))
 }
 function naTitle(mode) {
-  if (plane.value && plane.value.notPlane) return "not a plane to the mod: the autopilot can't fly it"
+  if (plane.value && plane.value.noControls) return "the autopilot doesn't know this vehicle's controls"
   if (mode === "YD") return "no yaw damper for this plane: its profile has no yawSign"
   return mode === "SPD" ? "no SPD for this plane: its profile has no throttle mapping"
     : plane.value && !plane.value.generic ? "no vertical modes for this plane: its profile has no pitchSign"
@@ -67,7 +67,7 @@ function naTitle(mode) {
 const hint = computed(() => {
   const p = plane.value
   if (!p) return ""
-  if (p.notPlane) return p.model + " isn't a plane to the mod (no airplaneSurfaces, no profile): no autopilot."
+  if (p.noControls) return "No autopilot: BeamNG.Flight doesn't know the controls of " + p.model + ". The instruments and the map work."
   // (generic: no profile of its own, the default's; else its own profile, which leaves pitchSign out)
   if (!p.vertical) return (p.generic ? "No profile for " + p.model : p.model + "'s profile has no pitchSign")
     + ": HDG and NAV only, no ALT, VS or FLC" + (p.spd ? "." : " (nor SPD).")

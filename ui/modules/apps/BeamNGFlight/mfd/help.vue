@@ -26,7 +26,7 @@
             <p><b>Getting started:</b> <a class="open" @click.stop="WELCOME.open = true">the welcome panel</a>: the basics. The plane
               icon left of the autopilot has the <b>SETTINGS</b>: the instruments' places, the screen layouts.</p>
             <p><b>Radar altimeter:</b> parked on level ground, SYS → ZERO RA. Once per plane model; until then RA reads amber.</p>
-            <p><b>Plane without a profile:</b> the autopilot flies HDG and NAV, not ALT, VS or FLC
+            <p><b>Plane without a profile:</b> the instruments work; the autopilot flies HDG and NAV at most
               (<a class="go" data-go="planes#what-a-plane-without-a-profile-gets">Planes</a>).</p>
           </section>
 

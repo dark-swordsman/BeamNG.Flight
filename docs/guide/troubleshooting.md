@@ -23,7 +23,7 @@ Inactive is often normal. Some common ones:
 | BeamNG.Earth: not loaded / not in the BeamNG.Earth level | You're not on BeamNG.Earth. The mod falls back to the plain map ("World") |
 | BeamNG.Earth: rebasing | BeamNG.Earth is moving its world origin; it clears in a moment |
 | BeamNG.Earth: following the camera (map open?) | The game's big map or free camera is open |
-| Plane probe: not a plane | The vehicle isn't a plane to the mod (see [Planes](planes.md#which-planes-work)) |
+| Plane probe: no vehicle | You're not in a vehicle |
 | Plane probe: no data from the vehicle | The plane's side is (re)loading, e.g. after Ctrl+R; it should clear in a few seconds |
 
 A part that's broken shows its error here and in the log, and the other parts keep working.
@@ -32,6 +32,8 @@ A part that's broken shows its error here and in the log, and the other parts ke
 
 The message line under the autopilot panel's buttons says why. The common ones:
 
+- **"this vehicle's controls aren't known"**: the plane has its own controls and no profile, so only the instruments and
+  the map work. See [Planes](planes.md#which-planes-work).
 - **"vertical modes need a profile for …"**: the plane has no profile. See
   [Planes](planes.md#what-a-plane-without-a-profile-gets).
 - **"too slow to engage"**: speed up first.

@@ -21,7 +21,8 @@
         model). The MFD's <b>HELP</b> page has the keys and the whole guide.</p>
 
       <h5>PLANES</h5>
-      <p>Most plane mods work; these two are the ones it's flown in most. <b>MOD PAGE</b> opens the plane in the game's
+      <p>The instruments and the map work in any plane. The autopilot needs to know a plane's
+        controls, and it knows these well. <b>MOD PAGE</b> opens the plane in the game's
         mod repository, where you can subscribe to it.</p>
       <div v-for="p in planeList" :key="p.model" class="plane">
         <span class="name">{{ p.name }}</span>

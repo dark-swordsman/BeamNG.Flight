@@ -169,11 +169,13 @@ local function atOff(ctx, reason, automatic)
   save(ctx)
 end
 
+local NO_CONTROLS = "this vehicle's controls aren't known"   -- (no airplaneSurfaces, no profile: core.lua vehicleInfo)
+
 -- SPD on: needs a plane flying, and a profile that maps its throttle. Doesn't need the autopilot.
 local function engageAt(ctx, flight)
   local f = flight and flight.fields or {}
   if not ctx.veh then say('SPD: no vehicle'); return false end
-  if not ctx.plane then say('SPD: not a plane'); return false end
+  if not ctx.plane then say('SPD: ' .. NO_CONTROLS); return false end
   local p, name = prof, profModel
   if not (p and (ap.engaged or ap.pending)) then p, name = loadProfile(ctx.model) end
   if not p then say('SPD: no plane profile'); return false end
@@ -207,7 +209,7 @@ local function engageYd(ctx, flight, quiet)
   local f = flight and flight.fields or {}
   local function no(msg) if not quiet then say(msg) end; return false end
   if not ctx.veh then return no('YD: no vehicle') end
-  if not ctx.plane then return no('YD: not a plane') end
+  if not ctx.plane then return no('YD: ' .. NO_CONTROLS) end
   local p, name = prof, profModel
   if not (p and (ap.engaged or ap.pending or ap.at)) then p, name = loadProfile(ctx.model) end
   if not p then return no('YD: no plane profile') end
@@ -237,7 +239,7 @@ local function engage(ctx, flight)
   if ap.engaged or ap.pending then return true end
   local f = flight and flight.fields or {}
   if not ctx.veh then say('no vehicle'); return false end
-  if not ctx.plane then say('not a plane'); return false end
+  if not ctx.plane then say(NO_CONTROLS); return false end
   if not (f.roll and f.pitch and f.heading) then say('no attitude yet (plane probe not ok)'); return false end
   local p, name = loadProfile(ctx.model)
   if not p then say('no plane profile, not even planes/default.lua'); return false end
@@ -502,7 +504,7 @@ function M.update(dt, ctx, flight)
              vertical = p ~= nil and p.pitchSign ~= nil, spd = p ~= nil and p.throttle ~= nil,
              yd = p ~= nil and p.yawSign ~= nil }
     -- the message line stays until the next message (a disconnect reason must stay readable), but one about the
-    -- previous vehicle ("not a plane") doesn't apply to this one
+    -- previous vehicle (NO_CONTROLS) doesn't apply to this one
     -- (known model to another known one: while a vehicle reloads its model is briefly unknown)
     if ctx.model and prevModel and ctx.model ~= prevModel then ap.msg = nil end
     prevModel = ctx.model or prevModel
@@ -608,10 +610,10 @@ function M.ui()
     flashLat = ap.flash.lat > 0 or nil, flashVert = ap.flash.vert > 0 or nil,
     hdg = ap.hdg, alt = ap.alt, vs = ap.vs, spd = ap.spd, at = ap.at, profile = prof and prof.name or nil, msg = ap.msg, lowSpeed = ap.lowSpeed,
     -- the plane's profile before engaging (look): its name, and whether it has the vertical modes and SPD; a vehicle
-    -- that said it isn't a plane (isPlane false, not just unknown yet) gets notPlane, so the panel can say so
+    -- whose controls we don't know (isPlane false, not just unknown yet) gets noControls, so the panel can say so
     plane = look.model and (look.isPlane and { model = look.model, name = look.name, generic = look.generic,
                                                vertical = look.vertical, spd = look.spd, yd = look.yd }
-                            or look.isPlane == false and { model = look.model, notPlane = true }) or nil,
+                            or look.isPlane == false and { model = look.model, noControls = true }) or nil,
   }
 end
 

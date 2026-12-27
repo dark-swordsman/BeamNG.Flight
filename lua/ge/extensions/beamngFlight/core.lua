@@ -1,6 +1,7 @@
 -- beamngFlight_core: builds the flight state every frame from the sources in sources/ and sends it to the UI
--- (docs/ARCHITECTURE.md). Also tracks the player's vehicle and whether it is a plane: a vehicle with the stock
--- airplaneSurfaces controller, or one with a plane profile (planes/<model>.lua).
+-- (docs/ARCHITECTURE.md). Also tracks the player's vehicle and whether it's a plane whose controls we know
+-- (shared.plane): one with the stock airplaneSurfaces controller, or with a plane profile (planes/<model>.lua). The
+-- instruments work in any vehicle; only the autopilot needs that (#169).
 
 local M = {}
 
@@ -101,7 +102,7 @@ local UI_PLAN_S = 5         -- and this often anyway (a UI that just opened)
 local LIGHT_EVERY_S = 1     -- how often to ask the game whether it's day or night (for the UI's Auto theme)
 local PANEL_TIMEOUT_S = 6   -- a panel that hasn't said hello for this long is gone
 local raZero              -- (defined with buildState)
-local DETECT_RETRY_S = 2    -- ask a vehicle again whether it is a plane when it hasn't answered
+local DETECT_RETRY_S = 2    -- ask a vehicle again about its controls when it hasn't answered
 local RA_ZERO_MAX_M = 10    -- the radar altimeter's zero is taken only parked: this low, this slow
 local RA_ZERO_MAX_SPEED = 0.5   -- m/s, ground and vertical speed
 
@@ -180,7 +181,7 @@ local function vehicleChanged()
   if not ok then log('E', 'nav.vehicleChanged: ' .. tostring(err)) end
 end
 
--- ask the player's vehicle whether it is a plane; the answer comes back as vehicleInfo
+-- ask the player's vehicle whether it has the stock plane controls; the answer comes back as vehicleInfo
 local function detect(veh)
   veh:queueLuaCommand([[
     obj:queueGameEngineLua(string.format('if beamngFlight_core then beamngFlight_core.vehicleInfo(%d, %s) end',
@@ -275,7 +276,7 @@ local function hasProfile(model)
     FS:fileExists('/lua/ge/extensions/beamngFlight/planes/' .. model .. '.lua')
 end
 
--- the vehicle VM's answer to detect(): a plane has the stock airplaneSurfaces controller, or a profile of ours (plane
+-- the vehicle VM's answer to detect(): a plane we can fly has the stock airplaneSurfaces controller, or a profile of ours (plane
 -- mods with their own controls: the profile's `controls` says how to fly them)
 function M.vehicleInfo(id, isPlane)
   if id ~= shared.vehId then return end
@@ -284,7 +285,8 @@ function M.vehicleInfo(id, isPlane)
   if was ~= shared.plane then
     local veh = be:getObjectByID(id)
     log('I', string.format('player vehicle %d (%s): %s', id, veh and veh:getJBeamFilename() or '?',
-      shared.plane and 'plane' or 'not a plane'))
+      shared.plane and 'plane'
+        or 'controls not known (no airplaneSurfaces, no profile): instruments only, no autopilot'))
     vehicleChanged()
   end
 end
@@ -453,7 +455,7 @@ end
 function M.raZero(cmd)
   local ok, err = pcall(function()
     local key = raZeroKey()
-    if not (key and shared.plane) then return 'RA zero: no plane' end
+    if not key then return 'RA zero: no vehicle' end
     if cmd == 'clear' then
       settings.set(key, nil)
       return 'RA zero cleared for ' .. shared.model

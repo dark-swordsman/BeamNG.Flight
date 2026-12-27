@@ -15,7 +15,8 @@ default), display-only:
 - bottom: heading tape, degrees true, with a readout box.
 - top corners: AoA and g.
 - bottom line: sources, each with a dot (green ok, amber inactive, red error) and, when not ok, the reason.
-- No plane: the display greys out and says "Not a plane (no airplaneSurfaces)".
+- Any vehicle gets the display (#169, from player feedback: many plane mods have their own controls, and measuring
+  needs none of them). No vehicle: it greys out and says "No vehicle".
 
 ## Fields (SI; see `fields.lua`)
 

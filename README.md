@@ -33,8 +33,8 @@ Planes: flown mostly in the [Strato HMX 920](https://www.beamng.com/resources/40
 New in the dev builds: the [Boeing 737-100](https://www.beamng.com/threads/boeing-737-100.103858/) (from the BeamNG
 forum), with the full autopilot; its FLC still oscillates in the climb
 ([#137](https://github.com/dark-swordsman/BeamNG.Flight/issues/137)).
-Other planes with the game's `airplaneSurfaces` controller get the instruments and the autopilot's lateral modes; the
-vertical modes need a profile for the plane.
+The instruments and the map work in any vehicle. Other planes with the game's `airplaneSurfaces` controller also get the
+autopilot's lateral modes; its vertical modes, and any autopilot in planes with their own controls, need a profile.
 
 **Tested on Linux only** (BeamNG.drive's native Linux build). Nothing in the mod is meant to be Linux-specific, but it
 has never been run on Windows: if you try it there, please say how it went (an

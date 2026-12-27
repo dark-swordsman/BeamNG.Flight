@@ -50,7 +50,8 @@ return {
 }
 ```
 
-`ctx` holds `veh` (the player's vehicle object or nil), `vehId`, `plane` (true / false / nil while not known yet)
+`ctx` holds `veh` (the player's vehicle object or nil), `vehId`, `plane` (a plane whose controls
+we know, i.e. `airplaneSurfaces` or a profile: true / false / nil while not known yet; only the autopilot needs it)
 and `log(msg)`.
 
 The core loads every file in `sources/`, runs each call in `pcall`, and keeps a status per source (`ok`, `inactive`
@@ -71,8 +72,8 @@ Today's sources:
 ## Vehicle side
 
 Physics values that only the vehicle VM has (air-relative velocity, air density) come from
-`lua/vehicle/extensions/beamngFlight/probe.lua`. The core loads it into the player's vehicle when that vehicle has the
-stock `airplaneSurfaces` controller (our definition of a plane) and unloads it when the player leaves. It knows
+`lua/vehicle/extensions/beamngFlight/probe.lua`. The core loads it into the player's vehicle, whatever it is (#169), and
+unloads it when the player leaves. It knows
 nothing about GE; it sends a flat table of numbers to `beamngFlight_core.sourceData('probe', ...)`.
 
 ## Consumers

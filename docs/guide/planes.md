@@ -5,9 +5,10 @@ autopilot and navigation. How much works depends on the plane.
 
 ## Which planes work
 
-The mod counts a vehicle as a plane if it uses the game's `airplaneSurfaces` controller (most plane mods do), or if
-the mod has a **profile** for it. A profile is a small file describing how that plane's controls work, so the
-autopilot can fly it.
+The instruments and the map work in any vehicle. The autopilot also has to know the plane's controls. It does if the
+plane uses the game's `airplaneSurfaces` controller, or if the mod has a **profile** for it: a small file describing how
+that plane's controls work. Many plane mods have their own controls, so without a profile they fly without the
+autopilot.
 
 | Plane (vehicle name) | Instruments | Autopilot lateral (ROL, HDG, NAV) | Vertical (PIT, ALT, VS, FLC) | SPD | YD (yaw damper) |
 |---|---|---|---|---|---|
@@ -17,6 +18,7 @@ autopilot can fly it.
 | [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ | ❌ (rudder not checked yet) |
 | [Boeing 737-100](https://www.beamng.com/threads/boeing-737-100.103858/) (`737_100`, dev builds) | ✅ | ✅ | ✅ (FLC oscillates in the climb, [#137](https://github.com/dark-swordsman/BeamNG.Flight/issues/137)) | ✅ | ✅ |
 | Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
+| Any other plane (its own controls) | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
 
 A plane's name links to its mod page. In the game (the MFD's HELP page), clicking it opens the mod in the game's own
 mod repository, where you can subscribe to it.
@@ -29,10 +31,13 @@ engines off and ships no gamepad bindings.
 
 ## What a plane without a profile gets
 
-The instruments and the MFD work, and the autopilot flies the lateral modes (ROL, HDG, NAV) through the stock
-`airplaneSurfaces` controls. Its profile shows as "generic (lateral only)".
+The instruments and the MFD work. What the autopilot can do depends on the plane's controls:
 
-The vertical modes stay off. Planes disagree on which way "elevator up" goes, and a wrong guess would dive when it
+- **Its own controls:** no autopilot. The panel says it doesn't know the plane's controls.
+- **The stock `airplaneSurfaces` controls:** the lateral modes (ROL, HDG, NAV). The profile shows as "generic (lateral
+  only)".
+
+The vertical modes stay off for these too. Planes disagree on which way "elevator up" goes, and a wrong guess would dive when it
 should climb. Pressing ALT, VS or FLC says `vertical modes need a profile for <vehicle>`. SPD needs to know where the
 plane keeps its throttle, so it's off too. The autopilot panel shows this as soon as you're in the plane: the buttons
 it can't use are dimmed, and a line under them says why.

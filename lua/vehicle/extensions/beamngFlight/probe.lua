@@ -1,10 +1,10 @@
 -- beamngFlight_probe (vehicle VM): measures what only the vehicle VM can (air-relative velocity, air density) plus
 -- attitude, and sends it to GE as the 'probe' source (lua/ge/extensions/beamngFlight/sources/probe.lua) ~30 times a
--- second. Loaded by GE into the player's plane; knows nothing else about the mod. Field names and units:
+-- second. Loaded by GE into the player's vehicle; knows nothing else about the mod. Field names and units:
 -- lua/ge/extensions/beamngFlight/fields.lua (SI, degrees).
 --
 -- Uses only the vehicle object (obj:getVelocity / getFlow / getDensityAtNode / getDirectionVector(Up) / getGravity),
--- nothing from the plane mod, so it works for any plane.
+-- nothing from the plane mod, so it works for any vehicle.
 
 local M = {}
 
@@ -15,7 +15,7 @@ local SEA_LEVEL_RHO = 1.225
 local sqrt, asin, atan2, deg, abs, min, max = math.sqrt, math.asin, math.atan2, math.deg, math.abs, math.min, math.max
 
 local sendIn = 0
-local active = false        -- only in a plane (set on load)
+local active = false        -- set on load
 local lastVx, lastVy, lastVz = nil, nil, nil
 local gLoad = nil
 local lastRoll, lastPitch = nil, nil
@@ -135,7 +135,7 @@ end
 M.updateGFX = updateGFX
 M.onReset = onReset
 M.onExtensionLoaded = function()
-  -- (GE loads us only into what it counts as a plane: the stock airplaneSurfaces, or a model it has a profile for)
+  -- (GE loads us into the player's vehicle only)
   active = true
   onReset()
   log('I', 'beamngFlight', 'probe loaded in vehicle ' .. obj:getID())
