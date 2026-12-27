@@ -34,9 +34,10 @@ companion on the Add-ons page (and untick "Starts with BeamNG.Earth"), or remove
 ## Flying with others
 
 Only when you join a Flight server (the MFD's **SYS** page, **NETWORK**; off by default). A Flight server is a
-small program that anyone can run, the BeamNG.Flight project runs none. It passes what you send to every other
-player connected to it and keeps nothing but who's connected; whoever runs it sees your IP address and what you
-send. There are no accounts yet: your name is what you set. To stop: press **LEAVE** there.
+small program that anyone can run ([Hosting a Flight server](hosting.md)), the BeamNG.Flight project runs none. It
+passes what you send to every other player connected to it and keeps nothing but who's connected; whoever runs it sees
+your IP address and what you send. There are no accounts yet: your name is what you set. To stop: press **LEAVE**
+there.
 
 Your voice: the companion opens your computer's default microphone only while you hold push to talk (key action
 "Push to talk (COM)"), and closes it when you let go. What it hears then goes to the Flight server, which passes it

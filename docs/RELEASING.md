@@ -25,6 +25,18 @@ issues"), plus a checklist issue (`Release 0.3.0`) with the release steps. An is
 choice; moving one out is a decision too, noted on it. The players' notes start from the issues closed in it. After
 the release, close it and open the next one (`0.4.0`) when its scope is agreed with dark.
 
+**What a release holds** (both channels; `tools/release.sh` builds and attaches all of it):
+
+| File | For |
+|---|---|
+| `beamng-flight.zip` | the mod |
+| `beamng-flight-companion.py` | the companion add-on |
+| `beamng-flight-server-linux-amd64`, `-windows-amd64.exe`, `-macos-arm64`, `-macos-amd64` | the Flight server (`server/`, #157), for whoever hosts one (`docs/guide/hosting.md`) |
+
+The server needs Go (1.22 or newer) on the releasing computer, which builds it for every system; without Go the
+script stops. The Linux one is started for a second to check its version. The Windows and macOS ones are neither
+signed nor run, which the guide says.
+
 ## Dev build
 
     tools/release.sh dev --dry-run
@@ -42,8 +54,8 @@ page installs both (dark, 2026-12-09).
    the issues closed since: grouped by feature for players, small steps folded into the feature they belong to,
    internal work (docs, tools, refactors) left out or in one line. dark reads and approves them.
 2. **Dry run**: `tools/release.sh stable --dry-run` (or `X.Y.Z`). It checks Lua, JS and JSON syntax, the in-game guide,
-   personal info, that shipped code never uses the dev-only mod, and the zip's layout, then builds the zip and the
-   companion add-on (`beamng-flight-companion.py`, its version written in) in a temp folder and prints their paths.
+   the Flight server's Go tests, personal info, that shipped code never uses the dev-only mod, and the zip's layout,
+   builds the files above (the version written into each) in a temp folder and prints their paths.
    Check that the data and network chapter (`docs/guide/data.md`) still lists every connection the release makes.
 3. **Smoke test**, below, with that zip.
 4. **Release**: `tools/release.sh stable --notes-file NOTES.md` once dark says so.
