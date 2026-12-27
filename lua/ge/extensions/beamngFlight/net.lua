@@ -4,7 +4,7 @@
 --
 -- How it works, in plain words:
 -- - Settings: netServer (the server's address, "host" or "host:port"; empty = off) and netName (what the others see
---   us as, until there are accounts). Both in settings.json; no SYS page entry yet.
+--   us as, until there are accounts). Both in settings.json, set on the MFD's SYS page (sys.vue).
 -- - Our state, whole, every STATE_EVERY_S and soon after it changes (a tuning, push-to-talk): where we are (lat, lon,
 --   alt and agl in m) and the radio's part (radio.netState: the COM frequencies, the one we transmit on). Whole, not
 --   changes: UDP may lose one, the next one makes up for it.
@@ -167,7 +167,7 @@ function M.takeVoice()
   return out
 end
 
--- for the flight state (debug page; the SYS page later)
+-- for the flight state (the SYS page, the debug page)
 function M.ui()
   local list = {}
   for id, p in pairs(peers) do

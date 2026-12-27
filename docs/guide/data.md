@@ -1,7 +1,8 @@
 # Data and network
 
 What BeamNG.Flight sends and receives, and to where. In short: the mod itself never goes on the internet. Only the
-optional companion program does, to fetch real weather reports, and it sends nothing about you.
+optional companion program does: to fetch real weather reports, for which it sends just the area around the plane, and,
+only if you join a Flight server, to send that server your name, position, radio and voice.
 
 ## The mod in the game
 
@@ -32,10 +33,10 @@ companion on the Add-ons page (and untick "Starts with BeamNG.Earth"), or remove
 
 ## Flying with others
 
-Only when you set a Flight server's address (setting `netServer`; empty, the default, is off). A Flight server is a
+Only when you join a Flight server (the MFD's **SYS** page, **NETWORK**; off by default). A Flight server is a
 small program that anyone can run, the BeamNG.Flight project runs none. It passes what you send to every other
 player connected to it and keeps nothing but who's connected; whoever runs it sees your IP address and what you
-send. There are no accounts yet: your name is what you set (`netName`). To stop: clear the address.
+send. There are no accounts yet: your name is what you set. To stop: press **LEAVE** there.
 
 Your voice: the companion opens your computer's default microphone only while you hold push to talk (key action
 "Push to talk (COM)"), and closes it when you let go. What it hears then goes to the Flight server, which passes it

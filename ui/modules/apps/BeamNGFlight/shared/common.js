@@ -133,6 +133,15 @@ export function clockText(s, { ahead = 0, withSec = false, sim = false, at = nul
     tag: tags.join(" ") }
 }
 
+// Flying with others (SYS NETWORK, sys.vue): the stored Flight server address ("" = not joined) and the name the others
+// see; Lua's net.lua reads the same two settings and does the connecting. How the link is: state.net.
+export const NET = reactive({ server: "", name: "" })
+export function setNet(server, name) {
+  NET.server = server; NET.name = name
+  storeSetting("netName", name || null)
+  storeSetting("netServer", server || null)
+}
+
 // the versions Lua reports (core.lua versions()), for the SYS page's STATUS
 export const SYS = reactive({ versions: {} })
 
@@ -140,6 +149,8 @@ export const SYS = reactive({ versions: {} })
 // aren't on offer are ignored: an old file never breaks the panel)
 export function applySettings(msg) {
   const vals = (msg && msg.values) || {}
+  NET.server = typeof vals.netServer === "string" ? vals.netServer : ""
+  NET.name = typeof vals.netName === "string" ? vals.netName : ""
   for (const list of Object.values(USER_SETTINGS)) {
     for (const s of list) {
       const v = vals[s.key]

@@ -313,6 +313,7 @@ const softkeys = computed(() => {
     const cur = (USER_SETTINGS[v] || [])[sysCur.value]
     keys = [
       { label: "SETUP", title: "settings", on: v === "SETUP", act: () => { sysView.value = "SETUP" } },
+      { label: "NETWORK", title: "fly with others: join a Flight server", on: v === "NETWORK", act: () => { sysView.value = "NETWORK" } },
       { label: "STATUS", title: "versions", on: v === "STATUS", act: () => { sysView.value = "STATUS" } },
       { label: "DEBUG", title: "switches for testing (not on real units)", on: v === "DEBUG", act: () => { sysView.value = "DEBUG" } },
       { label: "◀", title: "previous value", act: cur && (() => sysPage.value && sysPage.value.step(-1)) },

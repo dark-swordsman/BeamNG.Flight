@@ -141,13 +141,16 @@ Timers. They count game time, so they stop while the game is paused.
 
 ## SYS
 
-Three views, picked with the first three softkeys:
+Four views, picked with the first four softkeys:
 
 - **SETUP**: your settings, kept across restarts. Click a row (or scroll) to pick one, then click its value or use
   **◀ ▶** to change it. **DEFAULT** puts it back. Changed values show in cyan. Covers the theme, the time format (UTC, local 24 h or 12 h), game or real-time clock, and the data bar's four fields.
   - The **radar altimeter** section is also here: **ZERO RA** and **CLEAR** (see [Planes](planes.md#the-radar-altimeter)).
   - Moving the instruments and the game's UI layouts aren't here: they're in BeamNG.Flight's settings, from the plane
     icon (see [Getting started](getting-started.md#the-settings-and-ui-layouts)).
+- **NETWORK**: fly with others. Type your name and a Flight server's address (from whoever runs it), then press **JOIN**.
+  The line beside the buttons says whether you're connected, or what's wrong. **LEAVE** disconnects. It needs the
+  BeamNG.Flight companion; what is sent is in [Data and network](data.md#flying-with-others).
 - **STATUS**: the versions of the game, BeamNG.Earth and this mod. Useful in a bug report.
 - **DEBUG**: switches for testing that real units don't have.
 
