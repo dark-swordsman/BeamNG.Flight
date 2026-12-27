@@ -334,6 +334,21 @@ export function radioMessage(msg) {
   try { apply(msg) } catch (e) { fail("applying the radio state", e) }
 }
 
+// The browser starts no sound before the player's first click or key press in the UI (its autoplay rule). Players nearly
+// always click in the main menu first; a game started straight into a level has had none. An audio context made too
+// early stays suspended with its clock stopped, so the first click makes a new one, which joins broadcasts where they are.
+function unlock() {
+  if (!ctx || ctx.state !== "suspended") return
+  stopRadio()
+  startRadio()
+}
+function listenUnlock(on) {
+  for (const ev of ["pointerdown", "keydown"]) {
+    if (on) window.addEventListener(ev, unlock, true)
+    else window.removeEventListener(ev, unlock, true)
+  }
+}
+
 // start the audio (the app mounting). A remount (the app's files edited) makes a new module instance: the old one's
 // context is closed first, or its sound would play on under the new one.
 export function startRadio() {
@@ -351,11 +366,13 @@ export function startRadio() {
     ticker = window.__bnfRadioTicker = setInterval(() => { try { tick() } catch (e) { fail("weak-signal effects", e) } }, TICK_MS)
     RADIO.error = null
     radioAudio(null)
+    listenUnlock(true)   // (adding the same listener twice does nothing)
     radio("get")   // (the state now, rather than at Lua's next resend)
   } catch (e) { fail("starting", e) }
 }
 
 export function stopRadio() {
+  listenUnlock(false)
   if (ticker) { clearInterval(ticker); if (window.__bnfRadioTicker === ticker) window.__bnfRadioTicker = null; ticker = null }
   if (!ctx) return
   try { ctx.close() } catch (e) { /* gone */ }

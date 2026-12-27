@@ -7,7 +7,6 @@
   <div class="bnf-box bnf-mfd" @wheel.prevent.stop="wheel">
     <div ref="bar" class="bar">
       <span v-for="p in PAGES" :key="p" class="tab" :class="{ on: page === p }" @click="setPage(p)">{{ p }}</span>
-      <span class="status" :class="{ warn: !!msg }">{{ msg || apt.reason || "" }}</span>
       <span class="minimize" :title="folded ? 'unfold: show the page and softkeys' : 'fold: keep only the page bar and data bar'" @click="fold(!folded)">{{ folded ? "+" : "–" }}</span>
     </div>
     <div class="data">
@@ -23,10 +22,14 @@
       <MfdNrst v-else-if="page === 'NRST'" :list="list" :dto="dto" :selected="selected" @select="sel = $event" @dto="directTo" />
       <MfdDto v-else-if="page === 'DTO'" ref="dtoPage" :dto="dto" @dto="directTo" />
       <MfdInfo v-else-if="page === 'INFO'" :info="info" :fields="fields" :dto="dto" />
+      <MfdRadio v-else-if="page === 'RADIO'" :radio="radioState" :net="state && state.net" />
       <MfdUtil v-else-if="page === 'UTIL'" :state="state" />
       <MfdSys v-else-if="page === 'SYS'" ref="sysPage" :state="state" :view="sysView" :cursor="sysCur" @cursor="sysCur = $event" />
       <MfdHelp v-else-if="page === 'HELP'" />
     </div>
+    <!-- what a command was refused for, or why there are no airports: a line of its own, only while there's something to say
+         (ten tabs leave no room for it in the page bar) -->
+    <div v-if="msg || apt.reason" class="status" :class="{ warn: !!msg }">{{ msg || apt.reason }}</div>
     <div v-show="!folded" class="softkeys">
       <span v-for="(k, i) in softkeys" :key="i" class="bnf-btn softkey" :class="{ on: k.on, off: !k.act }"
         :title="k.title || ''" @click="k.act && k.act()">{{ k.label || "" }}</span>
@@ -47,6 +50,7 @@ import MfdFpl from "./fpl.vue"
 import MfdPlans from "./plans.vue"
 import MfdSys from "./sys.vue"
 import MfdUtil from "./util.vue"
+import MfdRadio from "./radio.vue"
 import MfdHelp from "./help.vue"
 
 const props = defineProps({
@@ -61,9 +65,12 @@ const props = defineProps({
 const folded = computed(() => !!(LAYOUT.items.mfd && LAYOUT.items.mfd.fold))
 function fold(on) { LAYOUT.items.mfd.fold = on; saveLayout() }
 
-const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "UTIL", "SYS", "HELP"]
+const PAGES = ["MAP", "FPL", "PLANS", "NRST", "DTO", "INFO", "RADIO", "UTIL", "SYS", "HELP"]
 const events = useEvents()
 const page = ref("MAP")
+// the radios (radio.lua), for the RADIO page; its sound is radio/radio.js, fed by the same message in app.vue
+const radioState = shallowRef(null)
+events.on("BeamNGFlightRadio", m => { radioState.value = m || null })
 
 // the map's range (an index into SETTINGS.mapRangesNm) and orientation, kept while on other pages
 const rangeAt = ref(Math.max(0, SETTINGS.mapRangesNm.indexOf(SETTINGS.mapRangeNm)))
@@ -399,10 +406,10 @@ function wheel(e) {
 .bar { display: flex; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--bnf-line); }
 .tab { cursor: pointer; user-select: none; padding: 2px 8px; font-weight: bold; letter-spacing: .05em; border-radius: 3px; color: var(--bnf-dim); }
 .tab.on { color: var(--bnf-text); background: var(--bnf-sel); box-shadow: inset 0 -2px 0 var(--bnf-bug); }
-.status { flex: 1; text-align: right; font-size: 11px; color: var(--bnf-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { padding: 2px 8px; font-size: 12px; color: var(--bnf-dim); border-top: 1px solid var(--bnf-line); }
 .status.warn { color: var(--bnf-warn); }
 .minimize {
-  cursor: pointer; user-select: none; margin-left: 4px; padding: 0 7px; border-radius: 3px; font-weight: bold;
+  cursor: pointer; user-select: none; margin-left: auto; padding: 0 7px; border-radius: 3px; font-weight: bold;
   color: var(--bnf-dim); line-height: 1.3;
 }
 .minimize:hover { color: var(--bnf-text); background: var(--bnf-sel); }

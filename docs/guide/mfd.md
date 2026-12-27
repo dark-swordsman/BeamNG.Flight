@@ -129,6 +129,21 @@ OurAirports and aren't complete for every airport. It shows the direct-to target
 
 - **DTO**: direct to this airport.
 - **NRST**: back to the nearest list.
+- Click a frequency to put it in the radio's standby (see RADIO).
+
+## RADIO
+
+Your COM radio. You listen and talk on the **ACTIVE** frequency. You set the next one in **STANDBY**, then press **⇄** to
+swap the two.
+
+- **Set standby**: scroll over it (left of the point: whole MHz, right of it: 25 kHz steps), type it and press **SET**, or
+  click a frequency on an airport's INFO page.
+- **Hearing**: the station you're receiving on the active frequency. Try an airport's ATIS: a spoken weather report. You
+  have to be close and high enough, as with a real radio.
+- **Volume**: **−** and **+**, or scroll over it. The game's master volume and its Intercom slider count too.
+- **Squelch**: **AUTO** keeps the static quiet. **OPEN** lets it through, with signals too weak for AUTO.
+- **Talking**: whether others can hear you. Join a Flight server first (SYS, NETWORK), set a key for "Push to talk (COM)"
+  in Options > Controls, and hold it while you speak. Others hear you if they're tuned to your frequency and in range.
 
 ## UTIL
 

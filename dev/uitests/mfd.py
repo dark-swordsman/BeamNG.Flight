@@ -1,6 +1,6 @@
 """MFD: every page opens from its tab and shows something; ZERO RA is in reach; folding keeps only the bars."""
 
-PAGES = ['FPL', 'PLANS', 'NRST', 'DTO', 'INFO', 'UTIL', 'SYS', 'HELP', 'MAP']
+PAGES = ['FPL', 'PLANS', 'NRST', 'DTO', 'INFO', 'RADIO', 'UTIL', 'SYS', 'HELP', 'MAP']
 
 
 def run(ui):

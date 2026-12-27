@@ -25,8 +25,9 @@
       </div>
       <div class="label">FREQUENCIES</div>
       <div v-if="!freqs.length" class="dim">none listed</div>
-      <!-- LATER: select one and put it in the COM's standby (#99), like a real unit's database lookup -->
-      <div v-for="(f, i) in freqs" :key="'f' + i" class="frq">
+      <!-- a click puts one in COM 1's standby (RADIO page), like a real unit's database lookup -->
+      <div v-for="(f, i) in freqs" :key="'f' + i" class="frq" :class="{ tune: f.com }"
+        :title="f.com ? 'put it in COM 1 standby' : ''" @click="f.com && radio('standby', f.khz)">
         <b class="ftype">{{ f.type }}</b>
         <span class="mhz">{{ f.mhz }}</span>
         <span class="fname">{{ f.name }}</span>
@@ -37,7 +38,7 @@
 
 <script setup>
 import { computed } from "vue"
-import { num, arr, nm, brgText, distance, bearing } from "../shared/common.js"
+import { num, arr, nm, brgText, distance, bearing, radio } from "../shared/common.js"
 
 const props = defineProps({
   info: { type: Object, default: null },
@@ -84,7 +85,8 @@ const freqs = computed(() => arr(props.info.freqs)
   .sort((a, b) => freqRank(a.f.type) - freqRank(b.f.type) || a.i - b.i)
   .map(({ f }) => ({
     type: f.type || "?",
-    mhz: mhz(f.khz),
+    mhz: mhz(f.khz), khz: f.khz,
+    com: num(f.khz) && f.khz >= 118000 && f.khz <= 136990,   // (the COM band: radio.lua)
     // (often just the type again: "CTAF", "TWR")
     name: f.name && f.name.toUpperCase() !== (f.type || "").toUpperCase() ? f.name : "",
   })))
@@ -105,6 +107,8 @@ i { font-style: normal; font-size: 11px; color: var(--bnf-dim); margin-right: 3p
 .surf { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }
 .lit { width: 22px; opacity: .7; }
 .frq { display: flex; gap: 8px; font-size: 12px; margin-top: 2px; }
+.frq.tune { cursor: pointer; border-radius: 3px; }
+.frq.tune:hover { background: var(--bnf-sel); }
 .ftype { width: 46px; }
 .mhz { width: 58px; font-variant-numeric: tabular-nums; }
 .fname { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }

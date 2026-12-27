@@ -573,7 +573,7 @@ function M.timer(cmd, arg)
 end
 
 -- radio commands (beamngFlight/radio.lua): 'get' (send the state), 'standby' / 'active' frequency (kHz or MHz), 'swap', 'volume' 0-1,
--- 'squelch' true / false; n = the COM (default 1). Until the RADIO page (#99), from the dev remote:
+-- 'squelch' true / false; n = the COM (default 1). From the MFD's RADIO page (radio.vue), or the dev remote:
 -- python3 dev/remote.py lua 'beamngFlight_core.radio("active", 124.65)'. A refusal shows in the MFD's message line.
 function M.radio(cmd, a, n)
   local ok, err = pcall(radio.command, cmd, a, n)

@@ -74,6 +74,10 @@ The release zip as a player gets it on a first install: no symlinked development
    Started panel in the middle; its layout list shows BeamNG.Flight IN USE. Close it. Check: `python3 tools/smoke.py check --version X.Y.Z --model aerobatic` passes.
 3. Fly: take off, engage HDG and ALT, set a direct-to an airport and let the autopilot follow it for a minute. The
    MFD's HELP page opens. Anything odd counts.
+   Radio: on **RADIO**, put a nearby airport's ATIS in standby (from its INFO page) and swap: it's heard, with the real
+   weather while the companion runs and "weather not available" without it.
+   Network: start the release's Flight server, join it on **SYS**, NETWORK, with a second game or `dev/talker.py`: each
+   shows as a player and hears the other on the same frequency.
 4. A plane from another mod: `python3 tools/smoke.py plane cl215 vehicles/cl215/unbranded.pc`, then
    `check --version X.Y.Z --model cl215`. The PFD reads; the autopilot engages or shows `inactive` with a reason.
 5. Another map: `python3 tools/smoke.py map west_coast_usa`, spawn a plane, `check --version X.Y.Z`. Our layout is

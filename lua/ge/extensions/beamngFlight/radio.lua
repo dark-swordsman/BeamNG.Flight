@@ -401,7 +401,7 @@ function M.netState()
   return { com = list, tx = (ptt and not off and mic) and mic.active or nil }
 end
 
--- commands (core.radio; the RADIO page later, #99; dev: python3 dev/remote.py lua 'beamngFlight_core.radio(...)'):
+-- commands (core.radio; from the MFD's RADIO page, #99; dev: python3 dev/remote.py lua 'beamngFlight_core.radio(...)'):
 -- 'get' (send the state), 'ptt' true / false (push to talk held), 'standby' f, 'active' f (f in kHz or MHz), 'swap', 'volume' 0-1, 'squelch' true / false, each for COM n (default
 -- 1). Returns a message for the MFD's message line when refused.
 function M.command(cmd, a, n)

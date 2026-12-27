@@ -146,8 +146,9 @@ const PAGES = [
   ["NRST", "nearest airports; double-click: direct-to"],
   ["DTO", "direct-to: type a code; HDG sets the heading bug"],
   ["INFO", "an airport's details, runways and frequencies"],
+  ["RADIO", "COM 1: active and standby frequency, swap, volume; talk with others"],
   ["UTIL", "timers: generic, flight, departure"],
-  ["SYS", "settings, radar altimeter zero, versions"],
+  ["SYS", "settings, radar altimeter zero, joining a server, versions"],
   ["HELP", "this quick reference and the full guide"],
 ]
 const MODES = [

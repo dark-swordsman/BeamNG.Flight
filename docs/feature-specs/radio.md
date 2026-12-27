@@ -5,8 +5,8 @@ One radio system that every radio feature plugs into: ATIS first (#61), then nav
 where the mic goes, and the UI plays it through a radio-sounding chain. Sources: `docs/references/radios.md`.
 
 Status: agreed with dark, 2026-12-08 (reception rate proposed). First slice built (#97, 2026-12-09): stations,
-reception, COM 1 and the audio out; tuning by a dev command until
-#99 (dark's choices).
+reception, COM 1 and the audio out. RADIO page, first part (#99, 2026-12-27): COM 1 on the MFD, frequencies
+from INFO into standby; the rest of the panel stays on #99.
 
 ## How real units do it (what we follow)
 
