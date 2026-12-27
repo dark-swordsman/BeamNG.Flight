@@ -9,7 +9,7 @@
 -- reverse thrust), moved by throttleup / throttledown from the keys; a throttle axis writes throttle737 directly, so
 -- the lever is held: moving the axis disconnects SPD.
 return {
-  name = 'Boeing 737-100',
+  name = 'Boeing 737-100 (experimental)',
   -- "Yaw Right" sets yaw = +VALUE: yawSign 1 (#4); its rudder hydros read yaw_smoother, a smoothed copy of yaw. yaw also
   -- steers the nose wheel (boe_lua.lua: steer = yaw), on the ground only, where the autopilot is off.
   controls = { roll = 'roll', pitch = 'pitch', yaw = 'yaw', held = true },
