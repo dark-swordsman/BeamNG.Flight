@@ -89,7 +89,8 @@ NAV and SPD have no default key: use the panel, or bind them in Options > Contro
 
 The **[player guide](docs/guide/README.md)** covers it all: [getting started](docs/guide/getting-started.md),
 [controls](docs/guide/controls.md), [the MFD](docs/guide/mfd.md), [the autopilot](docs/guide/autopilot.md),
-[planes and profiles](docs/guide/planes.md) and [troubleshooting](docs/guide/troubleshooting.md).
+[planes and profiles](docs/guide/planes.md), [troubleshooting](docs/guide/troubleshooting.md) and
+[hosting a Flight server](docs/guide/hosting.md) to fly with others.
 
 Made for BeamNG.Earth: elsewhere you get the instruments and the autopilot, but no meaningful airports or map.
 
