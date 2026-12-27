@@ -3,8 +3,8 @@
 -- localhost (its browser cancels outside URLs: "OnBeforeResourceLoad| Resource cancel"), but GE Lua has LuaSocket.
 --
 -- Request: JSON {id, kind, arg}. kind: 'reload' (a GE extension), 'vreload' (an extension in the player's vehicle),
--- 'lua' (GE Lua, an expression or statements), 'vlua' (Lua in the player's vehicle, likewise). Answer: JSON {id, ok,
--- text}. A vlua answer comes a frame or two later: the chunk is queued in the vehicle, which sends its result back
+-- 'lua' (GE Lua, an expression or statements), 'vlua' (Lua in the player's vehicle, likewise), 'js' (the body of an
+-- async function run in the game's UI page; what it returns comes back, dev/uitest.py). Answer: JSON {id, ok, text}. A vlua answer comes a frame or two later: the chunk is queued in the vehicle, which sends its result back
 -- through queueGameEngineLua to M.vreply, and the waiting request is answered from there (or times out).
 -- It runs whatever Lua it's sent: localhost only, and this mod never ships.
 
@@ -16,7 +16,8 @@ local MAX_REPLY = 60000   -- (a UDP datagram holds ~64 KB)
 local udp = nil
 local deferred = nil      -- a reload of this extension itself runs after its answer is sent
 local VLUA_WAIT_S = 3
-local vPending = {}       -- [n] = { ip, port, id, left (s) }: vlua requests waiting for the vehicle's answer
+local JS_WAIT_S = 20        -- (a UI test step may itself wait for something to show)
+local vPending = {}       -- [n] = { ip, port, id, left (s), what }: vlua / js requests waiting for their answer
 local vNext = 0
 
 local function out(level, msg) log(level, 'beamngFlightDev', msg) end
@@ -71,6 +72,17 @@ obj:queueGameEngineLua(string.format('beamngFlightDev_remote.vreply(%%d, %%q)', 
     v:queueLuaCommand(chunk)
     return 'pending', vNext
   end
+  if kind == 'js' then
+    vNext = vNext + 1
+    -- the answer goes back URL-encoded: JSON's \u escapes aren't valid in a Lua string
+    be:executeJS(string.format([[(async () => {
+  let r
+  try { const v = await (async () => { %s
+  })(); r = { ok: true, v: v === undefined ? null : v } } catch (e) { r = { ok: false, v: String((e && e.message) || e) } }
+  bngApi.engineLua("beamngFlightDev_remote.jsReply(%d, '" + encodeURIComponent(JSON.stringify(r)).replace(/'/g, "%%27") + "')")
+})()]], arg, vNext))
+    return 'pending', vNext
+  end
   return false, 'unknown kind ' .. tostring(kind)
 end
 
@@ -86,8 +98,13 @@ function M.vreply(n, s)
   if not p then return end
   vPending[n] = nil
   local ok, r = pcall(jsonDecode, s)
-  if not ok or type(r) ~= 'table' then r = { ok = false, v = 'bad answer from the vehicle: ' .. tostring(s) } end
+  if not ok or type(r) ~= 'table' then r = { ok = false, v = 'bad answer: ' .. tostring(s) } end
   if udp then sendReply({ id = p.id, ok = r.ok and true or false, text = r.v }, p.ip, p.port) end
+end
+
+-- the UI page's answer to a js request (URL-encoded JSON {ok, v})
+function M.jsReply(n, enc)
+  M.vreply(n, (enc:gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)))
 end
 
 local function stepVPending(dt)
@@ -95,7 +112,7 @@ local function stepVPending(dt)
     p.left = p.left - dt
     if p.left <= 0 then
       vPending[n] = nil
-      if udp then sendReply({ id = p.id, ok = false, text = 'no answer from the vehicle (error? see the log)' }, p.ip, p.port) end
+      if udp then sendReply({ id = p.id, ok = false, text = 'no answer from the ' .. p.what .. ' (error? see the log)' }, p.ip, p.port) end
     end
   end
 end
@@ -355,7 +372,8 @@ function M.onUpdate(dtReal)
       if not okRun then ok, text = false, tostring(ok) end
       out('I', string.format('remote: %s %s -> %s', tostring(req.kind), tostring(req.arg):sub(1, 80),
         ok == 'pending' and 'queued' or ok and 'ok' or 'failed'))
-      if ok == 'pending' then vPending[text] = { ip = ip, port = port, id = req.id, left = VLUA_WAIT_S }
+      if ok == 'pending' then vPending[text] = { ip = ip, port = port, id = req.id,
+        left = req.kind == 'js' and JS_WAIT_S or VLUA_WAIT_S, what = req.kind == 'js' and 'UI page' or 'vehicle' }
       else reply = { id = req.id, ok = ok, text = text } end
     end
     if reply then sendReply(reply, ip, port) end

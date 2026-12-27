@@ -7,6 +7,8 @@
   python3 dev/remote.py vreload beamngFlight_ap      reload an extension in the player's vehicle
   python3 dev/remote.py lua 'be:getPlayerVehicleID(0)'   run GE Lua (an expression or statements), print the result
   python3 dev/remote.py vlua 'obj:getRelativeAirDensity()'   the same in the player's vehicle (its own Lua VM)
+  python3 dev/remote.py js 'return document.title'   the body of an async function in the game's UI page, print what it
+                                                     returns (UI tests: dev/uitest.py)
   python3 dev/remote.py plan start dev/testplans/737-steps.json   fly a test plan (beamngFlightDev_testpilot, #123;
                                                      the format: dev/testplans/README.md)
   python3 dev/remote.py plan status                  its stage, what it waits for; or how the last one ended
@@ -23,12 +25,13 @@ import sys
 
 PORT = 51917
 TIMEOUT_S = 5
+JS_TIMEOUT_S = 22    # (the game gives up on the page after 20 s)
 
 
 def send(kind, arg):
     """One command to the game; returns (ok, text). Raises OSError when nothing answers."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.settimeout(TIMEOUT_S)
+    s.settimeout(JS_TIMEOUT_S if kind == 'js' else TIMEOUT_S)
     try:
         s.sendto(json.dumps({'id': 1, 'kind': kind, 'arg': arg}).encode(), ('127.0.0.1', PORT))
         data, _ = s.recvfrom(65536)
@@ -61,7 +64,7 @@ def main():
             sys.exit(str(e))
         print(t if isinstance(t, str) else json.dumps(t, indent=1))
         sys.exit(0 if ok else 1)
-    if len(sys.argv) != 3 or sys.argv[1] not in ('reload', 'vreload', 'lua', 'vlua'):
+    if len(sys.argv) != 3 or sys.argv[1] not in ('reload', 'vreload', 'lua', 'vlua', 'js'):
         sys.exit(__doc__)
     try:
         ok, t = send(sys.argv[1], sys.argv[2])

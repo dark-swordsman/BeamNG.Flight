@@ -29,6 +29,19 @@ released) and the scripts in `dev/`:
   (`obj:getRelativeAirDensity()`, `electrics.values.rpm`, a controller's state); tables come back as JSON. In Python helpers, `remote.send(kind, arg)` from `dev/remote.py`.
 - Give the log a few seconds after an action before grepping it.
 
+## UI tests (#170)
+
+`python3 dev/uitest.py` clicks through our UI in the running game and prints PASS / FAIL per test (`--list` says what
+each checks; names run only those). Tests are small Python files in `dev/uitests/`: `ui.click('.bnf-dock .icon')`,
+`ui.see('.bnf-window .head b', 'GETTING STARTED')`, `ui.check(...)`; the steps are in `dev/uitest.py`, class `UI`.
+
+- A click fails when a mouse couldn't make it: the element is off the screen, or covered (another UI app over it is
+  named). That is how a player loses a button we can still find by script.
+- It doesn't test the game's own mouse handling, nor looks: dark judges those.
+- A new page or panel gets a test here. Tests put back what they change, but they do click around on screen: tell dark
+  first when it's their game.
+- One-off questions to the page: `python3 dev/remote.py js 'return document.querySelectorAll(".bnf-box").length'`.
+
 ## Flight tests (#120)
 
 - The flight recorder (`beamngFlightDev_recorder`) writes a CSV per recording, in game time, to `<user folder>/beamng_flight_dev/flights/`:
