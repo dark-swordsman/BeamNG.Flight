@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Release BeamNG.Flight: check, build beamng-flight.zip, push main, tag it, publish a GitHub release with the zip.
+# Release BeamNG.Flight: check, build beamng-flight.zip, the companion and the Flight server, push main, tag it, publish
+# a GitHub release with them.
 # Two channels (docs/RELEASING.md): dev builds for testers (X.Y.Z-dev.N, GitHub pre-releases) and stable releases
 # (X.Y.Z), the ones players get. A version with a suffix is always published as a pre-release, so a dev build can't
 # reach BeamNG.Earth's Add-ons page, which installs the newest non-prerelease release that has this asset.
@@ -8,7 +9,7 @@
 #                                       is none since the last stable release, (its minor + 1).0-dev.1
 #   tools/release.sh stable             the current dev series' X.Y.Z as a stable release
 #   tools/release.sh X.Y.Z              a stable release of that version (another number than the dev series')
-#   --dry-run                           checks and build only (zip in a temp folder), nothing tagged or pushed
+#   --dry-run                           checks and build only (files in a temp folder), nothing tagged or pushed
 #   --notes-file FILE                   release notes. Required for a stable release (written for players, covering
 #                                       everything since the last stable release, dark approves them); a dev build
 #                                       defaults to its commits since the previous tag of either channel
@@ -21,6 +22,14 @@ ASSET=beamng-flight.zip
 # the companion add-on (docs/feature-specs/companion.md): its modules packed into one Python file
 # (tools/build_companion.py), a second asset of the same release, which BeamNG.Earth's Add-ons page installs and runs
 COMPANION_ASSET=beamng-flight-companion.py
+# the Flight server (server/, docs/feature-specs/network.md): one program per system for whoever hosts one, so they
+# don't need Go. Go's name for the system / processor, and the asset's name. Macs: arm64 is Apple silicon, amd64 Intel.
+SERVER_BUILDS=(
+  "linux/amd64 beamng-flight-server-linux-amd64"
+  "windows/amd64 beamng-flight-server-windows-amd64.exe"
+  "darwin/arm64 beamng-flight-server-macos-arm64"
+  "darwin/amd64 beamng-flight-server-macos-amd64"
+)
 GAME_DIRS=(art lua scripts settings ui)
 
 die() { echo "release: $*" >&2; exit 1; }
@@ -101,6 +110,9 @@ echo "checking JSON"
 while IFS= read -r f; do python3 -m json.tool "$f" >/dev/null || die "bad JSON in $f"; done < <(git ls-files '*.json')
 echo "checking the in-game guide is up to date (tools/guide.py)"
 python3 tools/guide.py --check || die "run python3 tools/guide.py and commit ui/.../mfd/guide.js"
+echo "checking the Flight server (its Go tests)"
+command -v go >/dev/null || die "Go isn't installed (or not on PATH): it builds the Flight server (server/, Go 1.22 or newer)"
+(cd server && go vet ./... && go test ./...) || die "the Flight server's checks failed (server/)"
 echo "checking for personal info"
 if git grep -nIE '/home/|(^|[^A-Za-z0-9_.-])/data/|Documents/github' -- ':!tools/release.sh'; then  # (/data/ only as a path's start: beamngFlight/data/ is ours)
   die "machine-specific paths in tracked files (see CLAUDE.local.md)"
@@ -147,8 +159,23 @@ EOF
 companion_path="$out/$COMPANION_ASSET"
 python3 tools/build_companion.py --version "$version" --out "$companion_path" || die "tools/build_companion.py failed"
 
+# the Flight server for each system, the release's version written in (server/relay.go `version`). No C code and no
+# paths from this machine in it.
+server_paths=()
+for b in "${SERVER_BUILDS[@]}"; do
+  read -r target name <<< "$b"
+  echo "building $name"
+  (cd server && CGO_ENABLED=0 GOOS=${target%/*} GOARCH=${target#*/} \
+    go build -trimpath -ldflags "-X main.version=$version" -o "$out/$name" .) || die "building $name failed"
+  server_paths+=("$out/$name")
+done
+# (-X says nothing when the variable is gone or renamed: start the Linux one for a second and read its first line)
+[[ $(timeout 1 "$out/beamng-flight-server-linux-amd64" -host 127.0.0.1 -port 0) = *"server $version "* ]] ||
+  die "the built Flight server doesn't start or doesn't say version $version"
+
 if [ $dry = 1 ]; then
-  echo "dry run: built $zip_path and $companion_path, nothing tagged or pushed"
+  echo "dry run, nothing tagged or pushed. Built:"
+  printf '  %s\n' "$zip_path" "$companion_path" "${server_paths[@]}"
   exit 0
 fi
 
@@ -177,5 +204,6 @@ git tag -a "$tag" -m "BeamNG.Flight $tag"
 git push origin "$tag"
 flags=()
 [ $prerelease = 1 ] && flags+=(--prerelease)
-gh release create "$tag" "$zip_path" "$companion_path" --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag "${flags[@]}"
+gh release create "$tag" "$zip_path" "$companion_path" "${server_paths[@]}" \
+  --title "BeamNG.Flight $tag" --notes-file "$notes_file" --verify-tag "${flags[@]}"
 echo "released $tag"
