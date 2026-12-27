@@ -20,8 +20,8 @@ computer that will run it (each release lists its files under "Assets"):
 There is nothing to install: the file is the whole program. The Windows (10 or newer) and Linux files are for the
 usual 64-bit Intel and AMD processors; the Mac ones need macOS 13 or newer.
 
-**Tested on Linux only.** The Windows and Mac files are built the same way, but have not been tried on a real Windows
-computer or Mac. If you try one, please [say how it went](https://github.com/dark-swordsman/BeamNG.Flight/discussions).
+**Tested on Linux only.** The Windows file has not been tried on a real Windows computer. **The Mac files come with no
+promise at all:** nobody here has a Mac, so they may not even start. If you try one, please [say how it went](https://github.com/dark-swordsman/BeamNG.Flight/discussions).
 
 The files aren't signed, which costs a yearly fee, so Windows and macOS may warn that they don't know who made the
 program. The steps below say how to run it anyway. Only do that with a file from the releases page above.
