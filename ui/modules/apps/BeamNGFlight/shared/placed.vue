@@ -8,16 +8,13 @@
                 its height follows the content's (an extra line under the AP panel makes the box taller)
      A folded part (item.fold: the MFD folded to its top bars by its own button) keeps its width and takes its
      content's height instead of the shape's.
-     A minimized part (its tab on the dock) isn't drawn, except faintly in edit mode so it can still be placed.
-     A part under another app's click-taking frame (layout.js findBlockers) says so on its label in edit mode: that
-     app gets the clicks there once edit mode ends. -->
+     A minimized part (its tab on the dock) isn't drawn, except faintly in edit mode so it can still be placed. -->
 <template>
   <div v-if="!item.min || LAYOUT.editing" class="bnf-placed" :class="{ editing: LAYOUT.editing, minimized: item.min }" :style="boxStyle">
     <div v-if="natural" ref="inner" class="inner" :style="innerStyle"><slot /></div>
     <div v-else ref="fill" class="fill" :class="{ folded: item.fold }"><slot /></div>
     <div v-if="LAYOUT.editing" class="edit" @pointerdown="start($event, 'move')">
-      <span v-if="label || under.length" class="label" :class="{ warn: under.length }">{{ label }}{{ item.min ? " (minimized)" : "" }}{{
-        under.length ? (label ? " · " : "") + "under " + under.join(", ") + ": no clicks there" : "" }}</span>
+      <span v-if="label" class="label">{{ label }}{{ item.min ? " (minimized)" : "" }}</span>
       <span v-for="c in CORNERS" :key="c" class="handle" :class="c" @pointerdown.stop="start($event, c)" />
     </div>
   </div>
@@ -58,12 +55,6 @@ onBeforeUnmount(() => { if (ro) ro.disconnect(); delete RECTS[props.id] })
 const hOf = w => props.natural ? innerH.value * w / props.natural : item.value.fold ? foldH.value : w / props.aspect
 const rect = computed(() => rectOf(props.id, hOf))
 watchEffect(() => { RECTS[props.id] = rect.value })
-
-// the other apps (LAYOUT.blockers) whose click-taking frame overlaps this part: their names
-const under = computed(() => {
-  const r = rect.value
-  return LAYOUT.blockers.filter(b => b.x < r.x + r.w && r.x < b.x + b.w && b.y < r.y + r.h && r.y < b.y + b.h).map(b => b.name)
-})
 
 const boxStyle = computed(() => {
   const r = rect.value
@@ -151,7 +142,6 @@ function end() {
   position: absolute; left: 4px; top: 4px; padding: 1px 6px; border-radius: 3px; font: bold 12px sans-serif;
   background: var(--bnf-panel); color: var(--bnf-bug); white-space: nowrap;
 }
-.label.warn { color: var(--bnf-warn); white-space: normal; max-width: 90%; z-index: 1; }
 .handle { position: absolute; width: 14px; height: 14px; background: var(--bnf-bug); border-radius: 2px; }
 .handle.tl { left: -7px; top: -7px; cursor: nwse-resize; }
 .handle.br { right: -7px; bottom: -7px; cursor: nwse-resize; }

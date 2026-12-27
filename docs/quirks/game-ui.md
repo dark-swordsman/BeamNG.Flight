@@ -139,3 +139,6 @@ The CEF browser (what it can and can't reach), UI apps (Vue, frames, clicks, inp
   `MP1FNK6XS`), not the forum's `modData.resource_id`.
 - (2026-12-08, #84) A `<select>` in a UI app doesn't open its dropdown (the game's UI draws off-screen and native
   popups never show): use a list of clickable rows instead.
+- (2026-12-27, #172) The game's own `inputHints` app is interactive and 450 x 600 px in the top right corner: stacked
+  after ours in our fresh layout, it blocked 7 of the MFD's 9 tabs while looking empty. Our app now always sits above
+  (`z-index` 2 on its `.overlay-item`, app.vue `cover`); before, only in edit mode.

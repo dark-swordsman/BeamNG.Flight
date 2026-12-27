@@ -3,7 +3,7 @@
 ## What you need
 
 - **BeamNG.drive.**
-- **A plane mod.** Any plane mod that uses the game's `airplaneSurfaces` controller gets the instruments. The ones
+- **A plane mod.** The instruments work in any of them; the autopilot only in planes whose controls it knows. The ones
   flown most with this mod are the Strato HMX 920 and the Canadair CL-215. See [Planes](planes.md).
 - **[BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth)** (recommended). The mod is built for flying over its
   real-world terrain. Airports, the moving map, navigation, the radar altimeter and airport lights all need it. On
@@ -87,10 +87,8 @@ The small plane icon left of the autopilot panel is BeamNG.Flight's own. Click i
   shape). Edges snap to the screen's edges and centre lines and to the other instruments; hold **Shift** to place
   freely. The icon can be moved too. **RESET** (press twice) puts everything back; **DONE** ends it.
 
-Some other UI apps take every click inside their box, even where it's empty. In edit mode, those that sit above
-BeamNG.Flight show as orange hatched zones with the app's name, and an instrument placed under one says so on its
-label: once you press DONE, that app gets the clicks there. Move the instrument, or move or remove the other app in the
-game's UI apps editor.
+BeamNG.Flight's instruments sit above the game's other UI apps, so another app under one can't take its clicks. Move the
+instrument if it hides something you need.
 
 Edit mode also opens with **Alt+9**, or **EDIT LAYOUT** in the settings' INSTRUMENTS tab. The layout is kept
 across restarts. Sizes and places are in proportion to the screen's height, so on another screen the instruments keep

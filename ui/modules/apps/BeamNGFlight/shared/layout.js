@@ -33,7 +33,6 @@ export const LAYOUT = reactive({
   editing: false,
   screen: { w: window.innerWidth, h: window.innerHeight, safe: 0 },   // safe: the game's UI safe zone, px (readScreen)
   guides: [],                // snap lines shown while dragging: { x } or { y }, px
-  blockers: [],              // other UI apps that take clicks over the screen above ours: { name, x, y, w, h }, px
 })
 // The window's size and the game's UI safe zone: a margin the game keeps round its apps on every side (a player
 // setting, for screens that cut their edges; the game's ui-vue App.vue sets it as --safezone on the document's root).
@@ -44,27 +43,6 @@ export function readScreen() {
   if (s.w !== window.innerWidth || s.h !== window.innerHeight || s.safe !== safe) {
     LAYOUT.screen = { w: window.innerWidth, h: window.innerHeight, safe }
   }
-}
-
-// Other UI apps whose frame takes clicks and sits above ours, where they do (shown in edit mode as zones, and as a
-// warning on a part under one). The game stacks the apps in the layout's order (each in an .overlay-item, all at the
-// same z-index), and an interactive app's frame (.ui-app-host) takes every click in its box, empty parts included;
-// an Angular app's .ui-angular-app-slot inside it does too (docs/QUIRKS.md). Apps stacked before ours are under it
-// and can't block. Small clickable parts inside an app that lets clicks through are not counted.
-export function findBlockers(rootEl) {
-  const ourItem = rootEl && rootEl.closest(".overlay-item")
-  if (!ourItem || !ourItem.parentElement) return []
-  const items = Array.from(ourItem.parentElement.children), ourAt = items.indexOf(ourItem)
-  const takes = el => !!el && getComputedStyle(el).pointerEvents !== "none"
-  const out = []
-  for (const host of document.querySelectorAll(".ui-app-host")) {
-    if (host.contains(rootEl)) continue
-    if (items.indexOf(host.closest(".overlay-item")) <= ourAt) continue   // (under ours, or not in the same stack)
-    if (!takes(host) && !takes(host.querySelector(":scope > .ui-angular-app-slot"))) continue
-    const r = host.getBoundingClientRect()
-    if (r.width >= 1 && r.height >= 1) out.push({ name: host.dataset.appName || "another UI app", x: r.x, y: r.y, w: r.width, h: r.height })
-  }
-  return out
 }
 
 // each part's last drawn rectangle (px), for the others to snap to; not reactive (read only while dragging)

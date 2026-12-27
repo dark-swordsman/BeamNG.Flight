@@ -28,10 +28,6 @@
     <Welcome v-if="WELCOME.open && !LAYOUT.editing" />
     <SettingsPanel v-if="PANEL.open && !LAYOUT.editing" :parts="PARTS" />
     <template v-if="LAYOUT.editing">
-      <div v-for="(b, i) in LAYOUT.blockers" :key="'b' + i" class="blocker"
-        :style="{ left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }">
-        <span>{{ b.name }}: takes the clicks here</span>
-      </div>
       <div v-for="(g, i) in LAYOUT.guides" :key="i" class="guide" :class="g.x !== undefined ? 'gx' : 'gy'"
         :style="g.x !== undefined ? { left: g.x + 'px' } : { top: g.y + 'px' }" />
       <div class="bnf-box editbar">
@@ -49,7 +45,7 @@
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { useEvents } from "@/services/events"
 import { BUILD, SETTINGS, hello, setting, applySettings, SYS, WELCOME, WELCOME_OFF, PANEL } from "./shared/common.js"
-import { LAYOUT, applyLayout, resetLayout, readScreen, findBlockers } from "./shared/layout.js"
+import { LAYOUT, applyLayout, resetLayout, readScreen } from "./shared/layout.js"
 import Placed from "./shared/placed.vue"
 import Dock from "./shared/dock.vue"
 import Welcome from "./shared/welcome.vue"
@@ -106,16 +102,6 @@ function reset() {
   resetLayout()
 }
 
-// In edit mode our app goes above the other UI apps: an interactive app's frame takes every click in its box, empty
-// parts included, so one placed after ours could hide an instrument's handles. Back to the game's order on DONE.
-// The other apps' click-taking frames over ours (layout.js findBlockers) are found when edit mode starts and every
-// 2 s while it lasts, and shown as zones.
-watch(() => LAYOUT.editing, on => {
-  const item = root.value && root.value.closest(".overlay-item")
-  if (item) item.style.zIndex = on ? "1000" : ""
-  LAYOUT.blockers = on ? findBlockers(root.value) : []
-})
-
 // the layout is in vh of this window: follow its size (and the game's safe zone, a snap line; also checked every 2 s,
 // as the player can change it in the options)
 function onResize() { readScreen() }
@@ -132,6 +118,11 @@ const root = ref(null)
 function cover() {
   const host = root.value && root.value.closest(".ui-app-host")
   if (!host) return
+  // Above the other UI apps, always (#172): an interactive app's frame takes every click in its box, empty parts
+  // included, so one stacked after ours silently blocked our buttons (the game's input hints over the MFD's tabs, in
+  // our own fresh layout). Ours lets clicks through everywhere but on the instruments. The game's items are z-index 1.
+  const item = host.closest(".overlay-item")
+  if (item) item.style.zIndex = "2"
   const st = host.style
   st.position = "fixed"; st.width = "100vw"; st.height = "100vh"
   st.overflow = "visible"; st.pointerEvents = "none"
@@ -153,7 +144,6 @@ onMounted(() => {
   startRadio()
   again = setInterval(() => {
     hello(true); cover(); readScreen()   // (a GE Lua reload forgets the app is open)
-    if (LAYOUT.editing) LAYOUT.blockers = findBlockers(root.value)
     if (!SYS.versions.game) setting("get")   // (asked before Lua was loaded)
   }, 2000)
 })
@@ -162,14 +152,6 @@ onBeforeUnmount(() => { clearInterval(again); clearTimeout(resetTimer); window.r
 
 <style scoped>
 .bnf-root { position: absolute; inset: 0; pointer-events: none; background: transparent; }
-.blocker {
-  position: absolute; z-index: 5; box-sizing: border-box; border: 1px solid var(--bnf-warn);
-  background: repeating-linear-gradient(45deg, rgba(255, 179, 0, 0.16) 0 8px, transparent 8px 16px);
-}
-.blocker span {
-  position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 3px; font: bold 12px sans-serif;
-  background: var(--bnf-panel); color: var(--bnf-warn);
-}
 .guide { position: absolute; background: var(--bnf-bug); opacity: .7; z-index: 20; }
 .guide.gx { top: 0; bottom: 0; width: 1px; }
 .guide.gy { left: 0; right: 0; height: 1px; }
