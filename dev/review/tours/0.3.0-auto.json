@@ -206,6 +206,13 @@
         ["if", ".help .burger.on", [["click", ".help .burger"]]],
         ["click", ".bnf-mfd .tab", "MAP"]
       ]
+    },
+    {
+      "title": "Autopilot in the Mirage 2000, AN-22 and Su-35",
+      "ref": "#78, #176",
+      "before": "These planes have their own controls, so the autopilot did not know them.",
+      "now": "All its modes and SPD work in them; the yaw damper does not.",
+      "look": "Nothing is shown here: spawn one, take off by hand, then turn on AP, HDG, ALT and SPD. Takeoff and landing were not tested."
     }
   ]
 }

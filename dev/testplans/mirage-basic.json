@@ -1,0 +1,17 @@
+{
+  "name": "mirage basic",
+  "model": "mirage",
+  "start": {"alt_ft": 10000, "ias_kt": 300, "hdg": 0, "throttle": 0.6},
+  "stages": [
+    {"name": "settle", "until": {"time_s": 30}},
+    {"name": "hdg 45", "hdg": 45, "until": {"reach": "hdg"}, "max_s": 90},
+    {"name": "hdg 45 hold", "until": {"time_s": 15}},
+    {"name": "spd 330", "spd": 330, "until": {"reach": "ias"}, "max_s": 90},
+    {"name": "spd hold", "until": {"time_s": 20}},
+    {"name": "vs up 500", "alt": 10500, "vert": "VS", "vs": 1000, "until": {"reach": "alt"}, "max_s": 100},
+    {"name": "alt hold", "until": {"time_s": 20}},
+    {"name": "flc down", "alt": 10000, "vert": "FLC", "until": {"reach": "alt"}, "max_s": 100},
+    {"name": "alt hold 2", "until": {"time_s": 20}},
+    {"name": "hdg 0", "hdg": 0, "until": {"reach": "hdg"}, "max_s": 90}
+  ]
+}

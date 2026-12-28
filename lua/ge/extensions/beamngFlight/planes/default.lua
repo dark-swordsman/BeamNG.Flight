@@ -13,13 +13,19 @@
 --                           (true: nothing rewrites them every frame, e.g. key bindings that set them directly, so
 --                           our last addition is taken out first), controller (a vehicle controller by name, for:),
 --                           holdFields (its fields set true while engaged, false after), pilotFields (its fields that
---                           show pilot input: over limits.override disconnects)
+--                           show pilot input: over limits.override disconnects), fields (true: roll / pitch name
+--                           fields of the controller instead of electrics; needs held), surface (with fields: { roll,
+--                           pitch }, the electrics of surfaces that keys leave where they put them: engaging flies on
+--                           from there). The yaw damper can't drive fields: no yawSign with them
 --   throttle                (optional) the auto-throttle's mapping (SPD; omitted: no SPD for this plane): lever (the
 --                           electrics that hold the throttle lever, all set to the same value), min / max (its range,
 --                           default 0..1), pilot (electrics that show the pilot moving the throttle), controller +
 --                           pilotFields (a controller's fields that do), held (true: nothing but the pilot and SPD
 --                           writes the lever, so the lever moving away from where SPD left it is the pilot, e.g. a
---                           throttle axis bound straight to it). Moving the throttle disconnects SPD only.
+--                           throttle axis bound straight to it), rateField (the lever is inside the controller, moved
+--                           by this field of it, -1..1 = how fast; lever is then only read) with axisField (its field
+--                           a throttle axis sets, used instead when not 0) and axisMax (max while on that axis, where
+--                           the plane scales it; omitted: max). Moving the throttle disconnects SPD only.
 --   gains.speedHold         (optional) SPD: kp (throttle per m/s of IAS error), ki (per m/s-second); default 0.04 / 0.008;
 --                           kd (per m/s² of the smoothed speed trend), default 0.08
 --   rollSign, pitchSign     the electrics sign that rolls right / raises the nose (pitchSign nil: vertical modes off,

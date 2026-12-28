@@ -17,6 +17,9 @@ autopilot.
 | [Avro Arrow](https://www.beamng.com/resources/2570/) (`arrow`) | ✅ | ✅ | ✅ (runs out of elevator, [#38](https://github.com/dark-swordsman/BeamNG.Flight/issues/38)) | ✅ | ❌ (rudder not checked yet) |
 | [Spitfire](https://www.beamng.com/resources/31314/) (`jgbspitfire`) | ✅ | ✅ | ✅ (control signs not yet checked in flight) | ✅ | ❌ (rudder not checked yet) |
 | [Boeing 737-100](https://www.beamng.com/threads/boeing-737-100.103858/) (`737_100`), experimental | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Mirage 2000](https://www.beamng.com/resources/36075/) (`mirage`), new | ✅ | ✅ | ✅ | ✅ | ❌ (rudder not checked yet) |
+| [Antonov AN-22](https://www.beamng.com/threads/antonov-an-22.110519/) (`an22`), new | ✅ | ✅ | ✅ | ✅ | ❌ |
+| [Sukhoi Su-35](https://www.beamng.com/threads/sukhoi-su-35.111758/) (`su35`), new | ✅ | ✅ | ✅ | ✅ (without afterburner) | ❌ (it damps itself) |
 | Any other `airplaneSurfaces` plane | ✅ | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
 | Any other plane (its own controls) | ✅ | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) | ❌ (no profile) |
 
@@ -25,6 +28,12 @@ mod repository, where you can subscribe to it.
 
 The 737-100 is experimental: its autopilot was tuned on a copy of the plane with more realistic thrust and drag, so it
 flies the original less well.
+
+The Mirage, AN-22 and Su-35 have basic support: the autopilot was tuned in scripted test flights in the air, in each
+one's standard version. Taking off, landing and other versions (cargo, weapons) haven't been tried. The AN-22 has a
+simple cruise mode of its own: leave it off while our autopilot flies, or the two fight over the controls.
+FLC climbs at full power, so in the Mirage a short climb runs well past the chosen speed before it settles: use VS for
+a few hundred feet.
 
 The Strato and the CL-215 are the planes flown most; the others have had less testing. The autopilot panel shows which
 profile is in use next to the NAV button once it's engaged.

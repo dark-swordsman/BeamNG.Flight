@@ -109,6 +109,7 @@ end
 local function setThrottle(veh, x)
   local t = run.prof.throttle
   if not (t and t.lever) then out('W', 'no throttle lever in the profile: throttle not set'); return end
+  if t.rateField then out('W', 'the lever is inside the plane\'s controller: throttle not set, SPD brings it up'); return end
   local parts = {}
   for _, name in ipairs(t.lever) do parts[#parts + 1] = string.format('electrics.values[%q] = %g', name, x) end
   vlua(veh, table.concat(parts, '; '))

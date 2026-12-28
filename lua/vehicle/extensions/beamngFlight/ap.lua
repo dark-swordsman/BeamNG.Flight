@@ -100,6 +100,8 @@ local yd = { rud = 0, rudF = 0, low = nil, rW = 0, added = 0, written = nil, sat
 -- up frame after frame and swung the Strato through +-20 deg of sideslip (2026-12-10). So we keep what we wrote:
 -- still there next frame, nobody rewrote it, and our addition comes out first. (Held controls: always.)
 local added = { roll = 0, pitch = 0 }      -- what we added to each electric last frame (held controls)
+local written = {}                         -- the values we left there (controls.fields)
+local surface = { roll = 0, pitch = 0 }    -- where the surfaces stood at engage (controls.surface)
 local pilotRef = { roll = 0, pitch = 0 }   -- the pilot's value at engage (held controls)
 
 local function clamp(x, lo, hi) return min(hi, max(lo, x)) end
@@ -109,16 +111,43 @@ local function report(kind, msg)
     obj:getID(), kind, msg or ''))
 end
 
+-- the controller named by controls.controller (Arrow's dm_aircraft), or nil
+local function ctlController()
+  return ctl.controller and controller.getController(ctl.controller) or nil
+end
+
+-- The stick value of axis a ('roll' / 'pitch') where this plane keeps it: an electric, or with controls.fields a field
+-- of its controller (AN-22, Su-35: aileronaxis / elevatoraxis, set by a stick's binding only when it moves; at exactly
+-- 0 their controllers take the keys' fields instead, so while we fly, 0 goes in as a hair above it).
+local function getStick(a)
+  if not ctl.fields then return electrics.values[ctl[a]] or 0 end
+  local c = ctlController()
+  return c and tonumber(c[ctl[a]]) or 0
+end
+local function setStick(a, v)
+  if not ctl.fields then electrics.values[ctl[a]] = v; return end
+  local c = ctlController()
+  if c then c[ctl[a]] = v end
+end
+
+-- the value the pilot has set on axis a: held controls keep our last addition in them (with controls.fields: unless the
+-- pilot's stick has overwritten it since)
+local function pilotValue(a)
+  local v = getStick(a)
+  if ctl.fields and v ~= written[a] then return v end
+  return ctl.held and v - added[a] or v
+end
+
 local function stop(reason, tell)
   if not engaged then return end
   -- held controls: take our last addition back out, so the surfaces go back to where the pilot left them
   if ctl.held then
     for _, a in ipairs({ 'roll', 'pitch' }) do
-      if ctl[a] and electrics.values[ctl[a]] then electrics.values[ctl[a]] = electrics.values[ctl[a]] - added[a] end
+      if ctl[a] and (ctl.fields or electrics.values[ctl[a]]) then setStick(a, pilotValue(a)) end
     end
-    added = { roll = 0, pitch = 0 }
+    added, written = { roll = 0, pitch = 0 }, {}
   end
-  local c = ctl.controller and controller.getController(ctl.controller)
+  local c = ctlController()
   for _, f in ipairs(ctl.holdFields or {}) do if c then c[f] = false end end
   engaged, tgt, ail, ele = false, nil, 0, 0
   log('I', 'beamngFlight', 'ap: disengaged: ' .. tostring(reason))
@@ -126,17 +155,6 @@ local function stop(reason, tell)
 end
 
 -- ---- called by GE ---------------------------------------------------------------------------------
-
--- the controller named by controls.controller (Arrow's dm_aircraft), or nil
-local function ctlController()
-  return ctl.controller and controller.getController(ctl.controller) or nil
-end
-
--- the value the pilot has set on axis a ('roll' / 'pitch'): held controls keep our last addition in them
-local function pilotValue(a)
-  local v = electrics.values[ctl[a]] or 0
-  return ctl.held and v - added[a] or v
-end
 
 -- the pilot moving the controls: true and which. Default: the stick and keys (input.*); held controls: the value
 -- moved since engage; plus any controller fields the profile names (controls.pilotFields).
@@ -162,21 +180,55 @@ local function applyControls(roll, pitch)
   local out = { roll = prof.rollSign * roll, pitch = prof.pitchSign and prof.pitchSign * pitch or nil }
   for _, a in ipairs({ 'roll', 'pitch' }) do
     if out[a] then
-      electrics.values[ctl[a]] = pilotValue(a) + out[a]
-      added[a] = out[a]
+      local add = out[a] + surface[a]
+      local v = pilotValue(a) + add
+      if ctl.fields and v == 0 then v = 1e-6 end
+      setStick(a, v)
+      added[a], written[a] = add, v
     end
   end
 end
 
-local function throttleRange(t) return t.min or 0, t.max or 1 end
+-- the lever's range; on a throttle axis (throttle.axisField) up to axisMax, where the plane scales the axis (the Su-35
+-- multiplies it by 1.1, so 0.99 there would light its afterburner)
+local function throttleRange(t)
+  local c = t.axisMax and controller.getController(t.controller)
+  if c and (tonumber(c[t.axisField]) or 0) ~= 0 then return t.min or 0, t.axisMax end
+  return t.min or 0, t.max or 1
+end
 
 -- the lever's position now (the first electric named)
-local function leverNow(t) return tonumber(electrics.values[t.lever[1]]) or 0 end
+local function leverNow(t)
+  local c = t.rateField and controller.getController(t.controller)
+  local axis = c and t.axisField and tonumber(c[t.axisField]) or 0
+  if axis ~= 0 then return axis end
+  return tonumber(electrics.values[t.lever[1]]) or 0
+end
+
+-- Put the lever at x. Most planes: write its electrics. With throttle.rateField (AN-22, Su-35) the lever is inside the
+-- plane's controller: keys move it by a field that says how fast (-1..1), so we do too, faster the further off it is;
+-- when a throttle axis has set axisField, the controller takes that instead, and so do we.
+local LEVER_RATE_GAIN = 5   -- 1/s-ish: low enough not to hunt at the AN-22's fastest "throttle input speed" (x4)
+local function setLever(t, x)
+  local c = t.rateField and controller.getController(t.controller)
+  if not c then
+    for _, name in ipairs(t.lever) do electrics.values[name] = x end
+  elseif t.axisField and (tonumber(c[t.axisField]) or 0) ~= 0 then
+    at.axis = max(x, 0.001)
+    c[t.axisField] = at.axis
+  else
+    at.rate = clamp((x - leverNow(t)) * LEVER_RATE_GAIN, -1, 1)
+    c[t.rateField] = at.rate
+  end
+end
 
 -- SPD off: the lever stays where SPD left it, as a real auto-throttle leaves the levers (no thrust jump). tell: report
 -- it to GE (an automatic disconnect; GE shows the SPD OFF caution)
 local function atStop(reason, tell)
   if not atProf then return end
+  local t = atProf.throttle
+  local c = t and t.rateField and controller.getController(t.controller)
+  if c and c[t.rateField] == at.rate then c[t.rateField] = 0 end   -- (ours still: stop the lever where it is)
   atProf, atTgt, at.on, at.thr = nil, nil, false, false
   log('I', 'beamngFlight', 'ap: SPD off: ' .. tostring(reason))
   if tell ~= false then report('atOff', reason) end
@@ -188,6 +240,11 @@ end
 -- lever once and SPD put it straight back (737-100, 2026-12-10). Moving the throttle disconnects SPD, as with the keys.
 local HELD_LEVER_TOLERANCE = 0.01
 local function throttlePilot(t)
+  local rc = t.rateField and controller.getController(t.controller)
+  if rc then
+    local rate, axis = tonumber(rc[t.rateField]) or 0, t.axisField and tonumber(rc[t.axisField]) or 0
+    return (rate ~= at.rate and abs(rate) > 0.05) or (axis ~= at.axis and abs(axis - (at.axis or 0)) > HELD_LEVER_TOLERANCE)
+  end
   if t.held and at.on and abs(leverNow(t) - at.lever) > HELD_LEVER_TOLERANCE then return true end
   for _, e in ipairs(t.pilot or {}) do if abs(tonumber(electrics.values[e]) or 0) > 0.05 then return true end end
   local c = t.controller and controller.getController(t.controller)
@@ -207,7 +264,7 @@ local function throttleTo(dt, m, thr)
   local lo, hi = throttleRange(t)
   local step = THROTTLE_RATE * dt
   at.lever = at.lever + clamp((thr == 'CLB' and hi or lo) - at.lever, -step, step)
-  for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
+  setLever(t, at.lever)
 end
 
 -- one step of the speed loop: PI on IAS, starting from the lever where the pilot left it, rate limited
@@ -239,7 +296,7 @@ local function speedHold(dt, m, spd)
   local want = clamp(at.base + G.kp * e + at.i - kd * at.trend, lo, hi)
   local step = THROTTLE_RATE * dt
   at.lever = at.lever + clamp(want - at.lever, -step, step)
-  for _, name in ipairs(t.lever) do electrics.values[name] = at.lever end
+  setLever(t, at.lever)
 end
 
 -- the rudder's electric now, without what YD added to it (see yd.written)
@@ -278,7 +335,11 @@ function M.ydKeep() ydAge = 0 end
 function M.engage(profile)
   prof = profile
   ctl = profile and profile.controls or DEFAULT_CONTROLS
-  added = { roll = 0, pitch = 0 }
+  added, written, surface = { roll = 0, pitch = 0 }, {}, { roll = 0, pitch = 0 }
+  -- keys that move a surface and leave it there (AN-22): fly on from where it stands, so engaging doesn't jerk it
+  for a, name in pairs(ctl.surface or {}) do
+    if getStick(a) == 0 then surface[a] = tonumber(electrics.values[name]) or 0 end
+  end
   pilotRef = { roll = pilotValue('roll'), pitch = pilotValue('pitch') }
   engaged, tgt, tgtAge, traceIn, probeAge, confirmed = true, nil, 0, 0, 0, false
   win = { roll = 0, pitch = 0, ail = 0, ele = 0 }
@@ -300,6 +361,9 @@ function M.atEngage(profile)
   if not (profile and profile.throttle and profile.throttle.lever) then return report('atOff', 'no throttle mapping') end
   atProf, atTgt, atAge, atTraceIn = profile, nil, 0, 0
   at.on, at.thr = false, false   -- (the loop starts from wherever the lever is)
+  local t = profile.throttle
+  local c = t.rateField and controller.getController(t.controller)
+  at.rate, at.axis = 0, c and t.axisField and tonumber(c[t.axisField]) or 0
   log('I', 'beamngFlight', 'ap: SPD engaged with profile ' .. tostring(profile.name))
 end
 
